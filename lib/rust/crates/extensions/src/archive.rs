@@ -10,6 +10,7 @@
 //! parents and all: a directory entry its own path, a file its parent. That directory is always
 //! inside the root, so a skipped entry, which names none, can make nothing outside it.
 use crate::Text;
+
 #[derive(Clone, Debug)]
 pub struct Entry<'a> {
     pub name: &'a [u16],
@@ -17,6 +18,7 @@ pub struct Entry<'a> {
     pub size: i64,
     pub directory: bool,
 }
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Skip,
@@ -24,6 +26,7 @@ pub enum Action {
     Copy,
     Empty,
 }
+
 impl Action {
     pub fn name(self) -> &'static str {
         match self {
@@ -34,6 +37,7 @@ impl Action {
         }
     }
 }
+
 /// What to do with one entry, and the canonical directory to make before it, with its parents
 /// (empty if none: the root itself, which the platform has already made, or a skipped entry).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,9 +45,11 @@ pub struct Step<'a> {
     pub action: Action,
     pub directory: &'a [u16],
 }
+
 pub fn names(entries: &[Text]) -> Vec<bool> {
     entries.iter().map(|name| name.len() <= 255).collect()
 }
+
 pub fn plan<'a>(root: &[u16], entries: &[Entry<'a>]) -> Vec<Step<'a>> {
     let mut prefix = root.to_vec();
     prefix.push(SLASH);
@@ -69,6 +75,7 @@ pub fn plan<'a>(root: &[u16], entries: &[Entry<'a>]) -> Vec<Step<'a>> {
         })
         .collect()
 }
+
 /// The directory to make before an entry of `action` at `path`, as [`Step`] names it.
 fn directory<'a>(root: &[u16], action: Action, path: &'a [u16]) -> &'a [u16] {
     match action {
@@ -82,6 +89,7 @@ fn directory<'a>(root: &[u16], action: Action, path: &'a [u16]) -> &'a [u16] {
         },
     }
 }
+
 /// The [`plan`] as the wire answers it: an `ExtensionArchivePlan` row per entry.
 pub fn rows(root: &[u16], entries: &[Entry<'_>]) -> Vec<Text> {
     use wire::extensions::archive_plan as row;
@@ -95,6 +103,7 @@ pub fn rows(root: &[u16], entries: &[Entry<'_>]) -> Vec<Text> {
         })
         .collect()
 }
+
 const SLASH: u16 = b'/' as u16;
 
 #[cfg(test)]
