@@ -2,6 +2,7 @@ package dev.patrickgold.florisboard.ime.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.render.inlineChipColors
 import com.jtn0123.audiowhisper.render.themePalette
 import com.jtn0123.audiowhisper.rust.ImeTheme
@@ -20,9 +21,13 @@ import org.florisboard.lib.snygg.SnyggStylesheet
  */
 class ThemeMatchTest {
     @Test fun mainsThemeManagerAndRustShowTheSameThemes() {
+        // The bundled themes the traces load, so a change to them fails here and not as a different theme.
+        GoldenTape.ofReference("theme-trace-inputs").apply { ThemeTrace.inputs(this); finish() }
         for (seed in SEEDS) {
-            val trace = ThemeTrace(seed)
+            val tape = GoldenTape.ofReference("theme-trace-$seed")
+            val trace = ThemeTrace(seed, tape)
             trace.run(STATES)
+            tape.finish()
             println("Theme trace seed $seed: $STATES states identical; ${trace.seen.toSortedMap()}")
             for (mode in ThemeMode.entries) assertTrue((trace.seen["mode $mode"] ?: 0) > 0, "seed $seed never set $mode")
             for (what in COVERED) assertTrue((trace.seen[what] ?: 0) > 0, "seed $seed never saw $what")
@@ -35,6 +40,11 @@ class ThemeMatchTest {
         assertEquals(ReferenceFlorisImeThemeBaseStyle, ThemeManager.ThemeInfo.DEFAULT.stylesheet)
         assertEquals(base, ThemeManager.ThemeInfo.DEFAULT.stylesheetJson)
         assertEquals(ReferenceThemeManager.DEFAULT, ThemeManager.ThemeInfo.DEFAULT)
+        val tape = GoldenTape.ofReference("theme-base")
+        tape.answer("base style", ReferenceFlorisImeThemeBaseStyle.toJson().getOrThrow())
+        val default = ReferenceThemeManager.DEFAULT
+        tape.answer("default", listOf(default.name, default.config, default.stylesheetJson, default.loadedDir, default.loadFailure))
+        tape.finish()
     }
 
     /** The chips' adapter sends the stylesheet, the keyboard's state and the palette as Rust reads them. */

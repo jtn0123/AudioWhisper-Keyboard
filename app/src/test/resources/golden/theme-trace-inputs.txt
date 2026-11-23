@@ -1,0 +1,8 @@
+# theme-trace-inputs: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 14
+digest 5149e3a61d376374
+at 1 3b73d911b4890524
+at 2 3370f479abc9b360
+at 4 caa819d9c2881dbe
+at 8 d9979809d91a0569

@@ -1,0 +1,22 @@
+# theme-trace-424242: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 250017
+digest efc993a367be7a09
+at 1 45d8328b5f84959e
+at 2 fb4791cdaeb5b93e
+at 4 8f01dc4139a39929
+at 8 e31fb215fef73206
+at 16 88138308821097da
+at 32 147579d4dfb2756a
+at 64 b8639307682b7570
+at 128 771d11ab153b9aa3
+at 256 b5b9867e2d2ec416
+at 512 e622e41a818e1cb9
+at 1024 b3b13b5dd89915e5
+at 2048 75a4a5aaf342e05b
+at 4096 4809bacf33bae689
+at 8192 216fe1e3118c6db3
+at 16384 bb6b241bdcad3558
+at 32768 c677112c825476a9
+at 65536 3c033ebc443a4186
+at 131072 f3e41a9db3ac1a32

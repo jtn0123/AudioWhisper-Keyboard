@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.toArgb
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.render.RendererTheme
 import com.jtn0123.audiowhisper.render.ThemePalette
 import com.jtn0123.audiowhisper.render.referenceSnyggPalette
@@ -31,9 +32,10 @@ import org.florisboard.lib.snygg.SnyggStylesheet
  * extensions that come and go, keyboard extensions that shadow them, archives whose stylesheets
  * change, fail to read, fail to parse or are cancelled, the settings, the clock and the system's
  * night mode, previews, and the service being made again. After every event the theme each shows
- * must be the same, field by field, and so must what the renderer is handed for it.
+ * must be the same, field by field, and so must what the renderer is handed for it. The theme main
+ * shows is recorded on [tape] (docs/phase6-kotlin-references.md).
  */
-internal class ThemeTrace(seed: Long) {
+internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
     private val random = Random(seed)
     val seen = mutableMapOf<String, Int>()
     private fun see(what: String) { seen[what] = (seen[what] ?: 0) + 1 }
@@ -64,6 +66,7 @@ internal class ThemeTrace(seed: Long) {
     private var updates = ThemeUpdates()
     private var active = ThemeManager.ThemeInfo.DEFAULT
     private val palettes = mutableMapOf<Pair<Color, MaterialYouFlags>, ThemePalette>()
+    private val stylesheets = mutableMapOf<String, Int>()
 
     init {
         for (extension in BUNDLED) for (component in extension.themes) {
@@ -221,6 +224,7 @@ internal class ThemeTrace(seed: Long) {
         assertEquals(expected.loadFailure?.component, active.loadFailure?.component)
         assertEquals(expected.loadFailure?.cause?.javaClass, active.loadFailure?.cause?.javaClass)
         assertEquals(expected.loadFailure?.cause?.message, active.loadFailure?.cause?.message)
+        record(expected)
         see(kind(expected))
         val density = DENSITIES.random(random)
         val (fontScale, multiplier) = random.nextFloat() + 0.5f to random.nextFloat() + 0.5f
@@ -233,6 +237,16 @@ internal class ThemeTrace(seed: Long) {
         val branch = rendererTheme(active, made, density, fontScale, multiplier, mode, shift)
         assertEquals(main, branch)
         if (accent.isUnspecified) see("system accent") else see("settings accent")
+    }
+
+    /** Records the theme shown, with its stylesheet's JSON the first time it is shown and its number after. */
+    private fun record(info: ThemeManager.ThemeInfo) {
+        tape.answer("name", info.name)
+        tape.answer("config", info.config)
+        val json = info.stylesheetJson
+        tape.answer("stylesheet", stylesheets.getOrPut(json) { tape.record(json); stylesheets.size })
+        tape.answer("dir", info.loadedDir?.name)
+        tape.answer("failure", info.loadFailure?.let { listOf(it.extension, it.component, it.cause.javaClass.name, it.cause.message) })
     }
 
     private fun palette(primary: Color, flags: MaterialYouFlags): ThemePalette =
@@ -260,6 +274,12 @@ internal class ThemeTrace(seed: Long) {
         }
         val SHEETS: Map<String, String> = BUNDLED.flatMap { e -> e.themes.map { e to it } }.associate { (e, c) ->
             c.id to File(File(root, e.meta.id), c.stylesheetPath()).readText()
+        }
+        /** Records every bundled theme file the traces read, by its path under the theme assets. */
+        fun inputs(tape: GoldenTape) {
+            for (file in root.walkTopDown().filter { it.isFile && it.extension == "json" }.sortedBy { it.invariantSeparatorsPath }) {
+                tape.answer(file.relativeTo(root).invariantSeparatorsPath, file.readText())
+            }
         }
         private const val SCHEMA = "\"\$schema\":\"https://schemas.florisboard.org/snygg/v2/stylesheet\""
         val SYNTHETIC = listOf(
