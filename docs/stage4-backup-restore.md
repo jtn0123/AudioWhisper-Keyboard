@@ -236,7 +236,8 @@ On `emulator-5558` (`aw_keyboard`, Android 16), with `42f209fca` installed by
   changed."
 * **A ZIP with a file in a folder but no entry for the folder** reads as "could not be read".
   `ZipUtils.unzip` does not make a missing parent folder. That code is unchanged, so Compose
-  failed on it too. Every backup this app writes has its folder entries.
+  failed on it too. Every backup this app writes has its folder entries. (Fixed since:
+  [zip-parent-dirs](zip-parent-dirs.md).)
 * **Restore the backup.** The screen showed its date, app version (`0.5.2-debug+42f209fca
   (117)`) and package, with no warning, and offered only the three groups it held. The dialog
   named those groups and the date. After it, "Successfully restored data!" and back to Other.
@@ -273,7 +274,8 @@ loses 32. String resources gain 33 and lose 2.
   It can change once Rust owns the preferences file ([all-rust.md](all-rust.md), phase 4).
 * **A ZIP missing its folder entries reads as unreadable.** `ZipUtils.unzip` does not make a
   missing parent folder. It is unchanged from Compose and shared with extension import. The app
-  never writes such a file, but another zip tool might.
+  never writes such a file, but another zip tool might. (Fixed since:
+  [zip-parent-dirs](zip-parent-dirs.md).)
 * **The instrumented check did not run.** `SettingsOtherThemeDevice` is updated and compiles.
   Running it needs the connected test tasks, which this step did not use.
 * **No mutations for these screens.** The existing `backup-opens-restore` mutation still

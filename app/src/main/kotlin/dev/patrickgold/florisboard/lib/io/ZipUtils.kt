@@ -136,7 +136,7 @@ object ZipUtils {
      * @throws java.io.IOException If an I/O error has occurred.
      */
     fun unzip(srcFile: FsFile, dstDir: FsDir,
-        entryPlan: (String, List<ExtensionPolicy.ArchiveEntry>) -> List<String> = ExtensionPolicy::archive,
+        entryPlan: (String, List<ExtensionPolicy.ArchiveEntry>) -> List<List<String>> = ExtensionPolicy::archive,
     ) {
         require(srcFile.exists() && srcFile.isFile) { "Given src file `$srcFile` is not valid or a directory." }
         dstDir.mkdirs()
@@ -145,17 +145,17 @@ object ZipUtils {
             val acceptedNames = ExtensionPolicy.archiveNames(entries.map { it.name })
             for ((index, entry) in entries.withIndex()) {
                 if (!acceptedNames[index]) continue
-                val destination = FsFile(dstDir, entry.name)
-                // Canonicalization is file-system I/O; Rust decides containment, lengths and size.
+                // Canonicalization is file-system I/O; Rust decides containment, lengths, size and
+                // the directory to make first. The bytes go to the canonical path Rust checked.
                 val root = dstDir.canonicalPath
-                val canonical = destination.canonicalPath
-                val action = entryPlan(root, listOf(
+                val canonical = FsFile(dstDir, entry.name).canonicalPath
+                val step = entryPlan(root, listOf(
                     ExtensionPolicy.ArchiveEntry(entry.name, canonical, entry.size, entry.isDirectory),
                 )).single()
-                when (action) {
-                    ExtensionArchiveAction.DIRECTORY -> destination.mkdir()
-                    ExtensionArchiveAction.COPY -> flexFile.copy(entry, destination)
-                    ExtensionArchiveAction.EMPTY -> destination.outputStream().close()
+                step[ExtensionArchivePlan.DIRECTORY].takeIf { it.isNotEmpty() }?.let { FsDir(it).mkdirs() }
+                when (step[ExtensionArchivePlan.ACTION]) {
+                    ExtensionArchiveAction.COPY -> flexFile.copy(entry, FsFile(canonical))
+                    ExtensionArchiveAction.EMPTY -> FsFile(canonical).outputStream().close()
                 }
             }
         }

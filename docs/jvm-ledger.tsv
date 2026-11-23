@@ -310,7 +310,7 @@ app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionValidation.kt	P
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/io/AssetManager.kt	M	125	Context.assets / File; source selection, admission and operation composition |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/io/FileRegistry.kt	P	56	portable FileRegistry domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/io/FlorisRef.kt	M	153	Context / Uri / File; scheme/subpath validation and model ownership | raised 147 to 153 (A6): imports of UtilityOp, the reference packets, UtilityReferenceKind and WireFlag, and a kind property read by name
-app/src/main/kotlin/dev/patrickgold/florisboard/lib/io/ZipUtils.kt	M	131	ContentResolver / ZipFile; archive traversal and path/admission policy |
+app/src/main/kotlin/dev/patrickgold/florisboard/lib/io/ZipUtils.kt	M	130	ContentResolver / ZipFile; archive traversal and path/admission policy |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/util/AppVersionUtils.kt	M	56	Context / Jetpref; version/changelog choice and comparison | raised 50 to 56 (A6): imports of UtilityOp, the version packets and WireFlag, and the parsed version read by field name
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/util/InputMethodUtils.kt	A	66	InputMethodManager / Settings.Secure; IME status/picker/enabler |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/util/LaunchUtils.kt	A	63	Context.startActivity / Intent / Toast; executes requested effects |

@@ -12,6 +12,7 @@ import java.util.zip.CRC32
 import org.florisboard.lib.kotlin.io.readJson
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class BackupArchiveMatchTest {
     private fun outcome(block: () -> Any?): Any? = try { block() } catch (e: Exception) {
@@ -68,6 +69,8 @@ class BackupArchiveMatchTest {
      * The extraction of every archive, checked against golden digests of the legacy extraction's
      * (docs/phase6-kotlin-references.md): each tree in path order, each message without the
      * checkout's path, and each clipboard file's size or failure, whose bytes the tree already holds.
+     * The legacy extraction failed on a missing parent; it is now made, so that golden was written
+     * from the Rust after review.
      */
     @Test fun everyArchiveExtractsAsTheLegacyExtractionDid() {
         val root = File("build/stage2-backup-utils/extractions").apply { deleteRecursively(); mkdirs() }
@@ -86,6 +89,7 @@ class BackupArchiveMatchTest {
             }
             assertFalse(File(parent, "escape").exists())
         }
+        assertTrue(File(root, "10/into/missing/parent/file").isFile)
         for ((i, bytes) in corrupt.withIndex()) {
             val parent = File(root, "corrupt-$i").apply { mkdirs() }
             val archive = File(parent, "generated.zip").apply { writeBytes(bytes) }

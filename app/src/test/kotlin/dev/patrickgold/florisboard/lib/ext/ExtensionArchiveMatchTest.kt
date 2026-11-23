@@ -48,7 +48,8 @@ class ExtensionArchiveMatchTest {
         )
         // The extraction is checked against golden digests of the reference's
         // (docs/phase6-kotlin-references.md): each tree in path order, each message without the
-        // checkout's path, each manifest as encoded.
+        // checkout's path, each manifest as encoded. The reference failed on a missing parent; the
+        // extraction now makes it, so that golden was written from the Rust after review.
         val tape = GoldenTape("extension-unzips")
         for ((i, entries) in cohorts.withIndex()) {
             val parent = File(root, i.toString()).apply { mkdirs() }
@@ -61,6 +62,7 @@ class ExtensionArchiveMatchTest {
                 tape.answer("manifest $i", stable(decoded.getOrElse { it.javaClass.name to it.message }, root))
             }
         }
+        assertTrue(File(root, "6/actual/absent/parent.txt").isFile)
         // The real ZIP reader reports this generated expanded size, without keeping a 100 MB byte array.
         val large = File(root, "large.flex")
         ZipOutputStream(large.outputStream()).use { out ->
@@ -77,16 +79,17 @@ class ExtensionArchiveMatchTest {
         assertEquals(0L, File(largeDir, "actual/large.bin").length())
     }
 
-    @Test fun seededEntryListsPreserveExactUtf16LengthContainmentSizeAndDuplicateRules() {
+    @Test fun seededEntryListsPreserveExactUtf16LengthContainmentSizeDuplicateAndParentRules() {
         val random = Random(20261113)
         val root = "/tmp/fixture"
         val names = listOf("extension.json", "../escape", "", "a/", "x".repeat(255), "x".repeat(256), "😀".repeat(128), "same", "same")
-        val paths = listOf("$root/extension.json", "$root/", root, "${root}2/outside", "/tmp/escape", "$root/" + "x".repeat(1023 - root.length - 1), "$root/" + "x".repeat(1024 - root.length - 1))
+        val paths = listOf("$root/extension.json", "$root/", root, "${root}2/outside", "/tmp/escape", "$root/" + "x".repeat(1023 - root.length - 1), "$root/" + "x".repeat(1024 - root.length - 1),
+            "$root/stylesheets/a.json", "$root/a/b/c", "$root/a/b/", "${root}2/a/b", "$root/a/" + "x".repeat(1023 - root.length - 3))
         val sizes = listOf(-1L, 0L, 1L, 99_999_999L, 100_000_000L, 100_000_001L, Long.MAX_VALUE)
         repeat(10_000) {
             val entries = List(random.nextInt(12)) { ExtensionPolicy.ArchiveEntry(names.random(random), paths.random(random), sizes.random(random), random.nextBoolean()) }
             val expected = entries.map { entry ->
-                when {
+                val action = when {
                     entry.name.length > 255 -> "skip"
                     entry.canonicalPath.length > 1023 -> "skip"
                     !entry.canonicalPath.startsWith("$root/") -> "skip"
@@ -94,6 +97,12 @@ class ExtensionArchiveMatchTest {
                     entry.size > 100000000 -> "empty"
                     else -> "copy"
                 }
+                // The directory made first: a directory entry's own path, a file's parent below the root.
+                listOf(action, when (action) {
+                    "skip" -> ""
+                    "directory" -> entry.canonicalPath
+                    else -> entry.canonicalPath.substringBeforeLast('/').takeIf { it.length > root.length }.orEmpty()
+                })
             }
             assertEquals(entries.map { it.name.length <= 255 }, ExtensionPolicy.archiveNames(entries.map { it.name }))
             assertEquals(expected, ExtensionPolicy.archive(root, entries))

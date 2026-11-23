@@ -307,7 +307,10 @@ There are 178: 150 under `app/src/test/resources/golden`, 27 under `lib/rust`'s 
 `lib/kotlin`'s. They hold 95,512 bytes for 48,336,545 answers, the largest file 798 bytes. The first
 branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes), the third 65 (30,694 bytes).
 The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust after review, 56
-bytes longer in all, with the same counts.
+bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
+`backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
+entry whose parent folder the archive does not list, and the extraction now makes it
+([zip-parent-dirs](zip-parent-dirs.md#goldens)).
 
 | Family | Generator | Files | Bytes | Answers | Tests |
 |---|---|---:|---:|---:|---|

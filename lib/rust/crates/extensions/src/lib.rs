@@ -78,10 +78,7 @@ pub fn call(operation: i32, input: &[Text]) -> Result<Vec<Text>, Error> {
                     })
                 })
                 .collect::<Result<Vec<_>, Error>>()?;
-            Ok(archive::plan(root, &entries)
-                .iter()
-                .map(|action| text(action.name()))
-                .collect())
+            Ok(archive::rows(root, &entries))
         }
         (ops::MANIFEST, [raw, canonical]) => {
             let kind = match manifest::first_discriminator(raw) {

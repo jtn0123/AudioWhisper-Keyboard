@@ -12,8 +12,8 @@ crate::declare! {
         FORMAT_MAINTAINER = 2,
         /// `ext:comp` split: a [`component`] row.
         COMPONENT_NAME = 3,
-        /// The root, then an [`archive_entry`] row for each entry: an
-        /// [`ExtensionArchiveAction`](ARCHIVE_ACTIONS) for each.
+        /// The root, then an [`archive_entry`] row for each entry: an [`archive_plan`] row for
+        /// each.
         ARCHIVE = 4,
         /// A manifest's raw and canonical JSON: a [`manifest`] row.
         MANIFEST = 5,
@@ -130,6 +130,21 @@ pub mod archive_entry {
     }
 }
 
+/// What to do with an archive entry.
+pub mod archive_plan {
+    crate::declare! {
+        /// What to do with an archive entry, and the directory to make first.
+        pub const FIELDS: fields ExtensionArchivePlan {
+            /// An [`ExtensionArchiveAction`](super::ARCHIVE_ACTIONS).
+            ACTION,
+            /// The canonical directory to make, with its parents, before the entry is written
+            /// (empty if none): a directory entry's own path, a file's parent. Always inside the
+            /// root.
+            DIRECTORY,
+        }
+    }
+}
+
 /// A manifest's kind.
 pub mod manifest {
     crate::declare! {
@@ -181,6 +196,7 @@ pub const GROUPS: &[&crate::Group] = &[
     &maintainer::FIELDS,
     &component::FIELDS,
     &archive_entry::FIELDS,
+    &archive_plan::FIELDS,
     &manifest::FIELDS,
     &group::FIELDS,
     &theme::FIELDS,

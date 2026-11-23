@@ -15,9 +15,9 @@ object ExtensionPolicy {
         /** This entry as an [ExtensionArchiveEntry] row. */
         fun packet() = with(ExtensionArchiveEntry) { row(NAME to name, CANONICAL_PATH to canonicalPath, BYTES to "$size", DIRECTORY to WireFlag.encode(directory)) }
     }
-    /** An [ExtensionArchiveAction] for each entry. */
-    fun archive(root: String, entries: List<ArchiveEntry>): List<String> =
-        call(ExtensionOp.ARCHIVE, root, *entries.flatMap { it.packet().asList() }.toTypedArray())
+    /** An [ExtensionArchivePlan] row for each entry. */
+    fun archive(root: String, entries: List<ArchiveEntry>): List<List<String>> = call(ExtensionOp.ARCHIVE, root,
+        *entries.flatMap { it.packet().asList() }.toTypedArray()).chunked(ExtensionArchivePlan.SIZE)
     /** Canonical JSON from the platform syntax reader; returns an [ExtensionManifest] row. */
     fun manifest(metadata: String, canonical: String = metadata): List<String> = call(ExtensionOp.MANIFEST, metadata, canonical)
     fun group(serialType: String): String = call(ExtensionOp.GROUP, serialType).let {

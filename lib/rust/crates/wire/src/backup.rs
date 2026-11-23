@@ -23,8 +23,8 @@ crate::declare! {
         SELECTION = 7,
         /// The fixed names: a [`names`] row.
         NAMES = 8,
-        /// The root, then a `wire::extensions::archive_entry` row for each entry: an
-        /// `ExtensionArchiveAction` for each.
+        /// The root, then a `wire::extensions::archive_entry` row for each entry: a
+        /// `wire::extensions::archive_plan` row for each.
         ARCHIVE = 9,
     }
 }

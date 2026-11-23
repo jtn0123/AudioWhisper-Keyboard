@@ -33,6 +33,8 @@ A destination must start with the canonical destination directory plus `/`. Back
 the platform file-system semantics. A file entry larger than 100,000,000 bytes creates/truncates
 an empty file, as the former `copy` did. Missing parent directories still produce the same I/O
 failure. No new aggregate limit, deduplication or stricter validation is introduced by this port.
+(Since [zip-parent-dirs](zip-parent-dirs.md) the plan names the directory each entry needs and
+the extraction makes it, so a ZIP without directory entries extracts.)
 
 The syntax reader supplies canonical JSON without converting strings through UTF-8. Rust also
 examines the raw first discriminator: the old streaming serializer selects it before a later

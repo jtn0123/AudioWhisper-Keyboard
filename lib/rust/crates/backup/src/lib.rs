@@ -218,10 +218,7 @@ pub fn call(op: i32, input: &[Text]) -> Result<Vec<Text>, &'static str> {
                     })
                 })
                 .collect::<Result<Vec<_>, &'static str>>()?;
-            extensions::archive::plan(root, &entries)
-                .iter()
-                .map(|a| text(a.name()))
-                .collect()
+            extensions::archive::rows(root, &entries)
         }
         _ => return Err("invalid backup policy transfer"),
     })

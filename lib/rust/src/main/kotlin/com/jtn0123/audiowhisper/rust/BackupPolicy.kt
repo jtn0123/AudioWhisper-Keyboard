@@ -23,6 +23,7 @@ object BackupPolicy {
     fun incoming(existing: List<Boolean>) = call(BackupOp.INCOMING, *existing.map(WireFlag::encode).toTypedArray()).map(String::toInt)
     /** A [BackupSelection] row. */
     fun selection(mask: Int) = call(BackupOp.SELECTION, "$mask")
-    fun archive(root: String, entries: List<ExtensionPolicy.ArchiveEntry>) =
-        call(BackupOp.ARCHIVE, root, *entries.flatMap { it.packet().asList() }.toTypedArray())
+    /** An [ExtensionArchivePlan] row for each entry. */
+    fun archive(root: String, entries: List<ExtensionPolicy.ArchiveEntry>) = call(BackupOp.ARCHIVE, root,
+        *entries.flatMap { it.packet().asList() }.toTypedArray()).chunked(ExtensionArchivePlan.SIZE)
 }

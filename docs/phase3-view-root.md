@@ -348,7 +348,7 @@ every run.
   scaled for a box 1 px apart), and the status bar's clock and icons. The extension's zip must
   carry a `stylesheets/` directory entry: `ZipUtils.unzip` creates no parent directories, so
   without one the theme fails to load and falls back to the base style without a log line, on
-  main too (owed, in [owed-checks](owed-checks.md)).
+  main too (fixed since: [zip-parent-dirs](zip-parent-dirs.md)).
 * **The GIF panel**'s fixture source lives in the keyboard's process only, and posing the device
   restarts that process, so the check switches the fixture in after posing. Its first run, which
   switched it in before, found no GIF tab: `GifSearch.available` was false in the new process.

@@ -54,6 +54,7 @@ Preserved behavior includes:
   name/path lengths, directory/copy/empty/skip decisions. Traversal entries are skipped;
   duplicate ZIP entries retain the existing ZIP reader's behavior. Missing explicit
   parents and corrupt ZIP/JSON remain failures of the unchanged platform I/O/codec.
+  (Missing parents are made since [zip-parent-dirs](zip-parent-dirs.md).)
 
 Rust supplies semantic error/warning keys and the exact missing-metadata message.
 Android maps keys to the existing localized resources and retains the existing
