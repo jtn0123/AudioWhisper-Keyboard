@@ -151,4 +151,23 @@ shown on the host (`ZipParentsTest`, 5 of 5 failing) and was seen on this emulat
 
 ## Gate
 
-The gate command, on this branch's commit, is recorded in the commit after it.
+**The gate**, on 94a3a24c2's tree, rebased on a794e7512 (`--stacktrace test :app:lintDebug
+:lib:rust:check :app:checkNativeDeclarations :app:checkJvmLedger :app:checkMutationCases
+:app:checkComposeFreeRender assembleDebug :app:assembleDebugAndroidTest`): green in 10 m 40 s,
+at a load average of 3.2 at its start and 7.7 at its end. Of 365 actionable tasks 74 ran and 291
+were up to date; every JVM test task, the cargo tests, clippy, rustfmt, both lints, the four
+checks and R8 on the androidTest APK ran. The commit after it changes only Markdown.
+
+| | This branch | Main (a794e7512) |
+|---|---|---|
+| JVM | 1,062 tests in 262 result files, 0 failures, 0 errors, 0 skipped | 1,057 in 261 |
+| Cargo | 1,655 passed, 0 failed, 0 ignored | 1,650 |
+| Natives | 464, none hand-written and none mismatched | 464 |
+| Ledger | 405 files, 405 rows | 405 |
+| Lint | only the allowed IDs: AndroidGradlePluginVersion ×4, NewerVersionAvailable ×3, ChromeOsAbiSupport ×1, GradleDependency ×1 | the same |
+| Mutation cases | 34 scripts, every case applies; the check's 38 unit tests pass | 33 |
+| The no-Compose check | 96 classes in the render package, 23 from `ImeRoot` files, none naming Compose | the same |
+| The androidTest APK | built and shrunk by R8 | the same |
+
+The five new JVM tests are `ZipParentsTest`'s, in one new result file; the five new cargo tests
+are `archive::tests`.
