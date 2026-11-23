@@ -14,17 +14,17 @@ import org.florisboard.lib.color.MaterialYouFlags
 import org.florisboard.lib.snygg.SnyggStylesheet
 
 /**
- * Seeded traces of theme updates, each run by main's theme manager (frozen in
- * ReferenceThemeManager.kt) and by Rust's (lib/rust/crates/imetheme, through ThemeUpdates) side by
- * side: the theme shown after every event, and what the renderer is handed for it, must match
- * exactly. See docs/phase3-theme-subtype.md.
+ * Seeded traces of theme updates, each run by Rust's theme manager (lib/rust/crates/imetheme, through
+ * ThemeUpdates): the theme shown after every event must be the one main's theme manager showed (golden
+ * digests, docs/phase6-kotlin-references.md), and what the renderer is handed for it must be what main
+ * handed it. See docs/phase3-theme-subtype.md.
  */
 class ThemeMatchTest {
     @Test fun mainsThemeManagerAndRustShowTheSameThemes() {
         // The bundled themes the traces load, so a change to them fails here and not as a different theme.
-        GoldenTape.ofReference("theme-trace-inputs").apply { ThemeTrace.inputs(this); finish() }
+        GoldenTape.check("theme-trace-inputs") { ThemeTrace.inputs(it) }
         for (seed in SEEDS) {
-            val tape = GoldenTape.ofReference("theme-trace-$seed")
+            val tape = GoldenTape("theme-trace-$seed")
             val trace = ThemeTrace(seed, tape)
             trace.run(STATES)
             tape.finish()
@@ -36,15 +36,12 @@ class ThemeMatchTest {
 
     @Test fun theBaseStyleRustHoldsIsMainsKotlinBaseStyle() {
         val base = ImeTheme.rules(ImeThemeRule.BASE).single()
-        assertEquals(ReferenceFlorisImeThemeBaseStyle.toJson().getOrThrow(), base)
-        assertEquals(ReferenceFlorisImeThemeBaseStyle, ThemeManager.ThemeInfo.DEFAULT.stylesheet)
         assertEquals(base, ThemeManager.ThemeInfo.DEFAULT.stylesheetJson)
-        assertEquals(ReferenceThemeManager.DEFAULT, ThemeManager.ThemeInfo.DEFAULT)
-        val tape = GoldenTape.ofReference("theme-base")
-        tape.answer("base style", ReferenceFlorisImeThemeBaseStyle.toJson().getOrThrow())
-        val default = ReferenceThemeManager.DEFAULT
-        tape.answer("default", listOf(default.name, default.config, default.stylesheetJson, default.loadedDir, default.loadFailure))
-        tape.finish()
+        GoldenTape.check("theme-base") { tape ->
+            tape.answer("base style", base)
+            val default = ThemeManager.ThemeInfo.DEFAULT
+            tape.answer("default", listOf(default.name, default.config, default.stylesheetJson, default.loadedDir, default.loadFailure))
+        }
     }
 
     /** The chips' adapter sends the stylesheet, the keyboard's state and the palette as Rust reads them. */

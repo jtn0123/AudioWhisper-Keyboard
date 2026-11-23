@@ -23,17 +23,16 @@ import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import org.florisboard.lib.color.MaterialYouFlags
-import org.florisboard.lib.kotlin.io.FsDir
 import org.florisboard.lib.snygg.SnyggStylesheet
 
 /**
- * One seeded trace of theme updates, run by main's frozen theme manager ([ReferenceThemeManager])
- * and by [ThemeUpdates] over Rust (crates/imetheme) side by side in one synthetic world: theme
- * extensions that come and go, keyboard extensions that shadow them, archives whose stylesheets
- * change, fail to read, fail to parse or are cancelled, the settings, the clock and the system's
- * night mode, previews, and the service being made again. After every event the theme each shows
- * must be the same, field by field, and so must what the renderer is handed for it. The theme main
- * shows is recorded on [tape] (docs/phase6-kotlin-references.md).
+ * One seeded trace of theme updates, run by [ThemeUpdates] over Rust (crates/imetheme) in one
+ * synthetic world: theme extensions that come and go, keyboard extensions that shadow them, archives
+ * whose stylesheets change, fail to read, fail to parse or are cancelled, the settings, the clock and
+ * the system's night mode, previews, and the service being made again. After every event the theme
+ * shown, field by field, is recorded on [tape], which holds it to the theme main's theme manager
+ * showed (docs/phase6-kotlin-references.md), and what the renderer is handed for it must be what main
+ * handed it.
  */
 internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
     private val random = Random(seed)
@@ -60,9 +59,7 @@ internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
     private var accent = Color.Unspecified
     private var system = Color(0xFF6750A4)
 
-    private var referenceDirs = 0
     private var productionDirs = 0
-    private var reference = ReferenceThemeManager(platform())
     private var updates = ThemeUpdates()
     private var active = ThemeManager.ThemeInfo.DEFAULT
     private val palettes = mutableMapOf<Pair<Color, MaterialYouFlags>, ThemePalette>()
@@ -97,9 +94,6 @@ internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
     }
 
     private fun update(clear: Boolean = false) {
-        reference.previewThemeId.value = previewId
-        reference.previewThemeInfo.value = previewInfo
-        if (clear) reference.updateActiveTheme { reference.clearCache() } else reference.updateActiveTheme()
         val sourcesNow = themes.map { ThemeSource(it.meta, sources[it] == true, it.themes) }
         val facts = ThemeFacts(mode, day, night, sunrise.toNanoOfDay(), sunset.toNanoOfDay(), now.toNanoOfDay(),
             uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES, previewId)
@@ -114,21 +108,6 @@ internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
         if (next?.loadedDir != null && !loaded) see("cached")
     }
 
-    private fun platform() = object : ReferenceThemeManager.Platform {
-        override val mode get() = this@ThemeTrace.mode
-        override val dayThemeId get() = day
-        override val nightThemeId get() = night
-        override val sunriseTime get() = sunrise
-        override val sunsetTime get() = sunset
-        override val now get() = this@ThemeTrace.now
-        override val uiMode get() = this@ThemeTrace.uiMode
-        override fun getExtensionById(id: String): Any? =
-            keyboards.find { it == id }?.let { KEYBOARD } ?: themes.find { it.meta.id == id }
-        override fun sourceRefOf(extension: ThemeExtension): Any? = if (sources[extension] == true) extension else null
-        override fun newLoadedDir(): FsDir = File("dir-${referenceDirs++}")
-        override fun read(extension: ThemeExtension, dir: FsDir, path: String) = read(extension, path)
-    }
-
     private fun read(extension: ThemeExtension, path: String): String {
         val text = files[extension.meta.id to path] ?: throw FileNotFoundException(path)
         if (text == CANCEL) throw CancellationException("cancelled")
@@ -137,7 +116,6 @@ internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
 
     private fun recreate() {
         see("recreated")
-        reference = ReferenceThemeManager(platform())
         updates = ThemeUpdates()
         active = ThemeManager.ThemeInfo.DEFAULT
         update(clear = true)
@@ -215,24 +193,15 @@ internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
     }
 
     private fun compare() {
-        val expected = reference.activeThemeInfo
-        assertEquals(expected.name, active.name)
-        assertEquals(expected.config, active.config)
-        assertEquals(expected.stylesheet, active.stylesheet)
-        assertEquals(expected.loadedDir?.name, active.loadedDir?.name)
-        assertEquals(expected.loadFailure?.extension, active.loadFailure?.extension)
-        assertEquals(expected.loadFailure?.component, active.loadFailure?.component)
-        assertEquals(expected.loadFailure?.cause?.javaClass, active.loadFailure?.cause?.javaClass)
-        assertEquals(expected.loadFailure?.cause?.message, active.loadFailure?.cause?.message)
-        record(expected)
-        see(kind(expected))
+        record(active)
+        see(kind(active))
         val density = DENSITIES.random(random)
         val (fontScale, multiplier) = random.nextFloat() + 0.5f to random.nextFloat() + 0.5f
         val (mode, shift) = MODES.random(random) to SHIFTS.random(random)
         // Main handed the renderer the active theme's JSON and the palette Compose made from the
         // settings' accent, or the system's when unspecified, and the theme's Material You flags.
-        val palette = palette(if (accent.isUnspecified) system else accent, expected.config.materialYouFlags)
-        val main = RendererTheme(expected.stylesheetJson, palette.names, palette.colors, density, fontScale, multiplier, mode, shift)
+        val palette = palette(if (accent.isUnspecified) system else accent, active.config.materialYouFlags)
+        val main = RendererTheme(active.stylesheetJson, palette.names, palette.colors, density, fontScale, multiplier, mode, shift)
         val made = themePalette(if (accent.isUnspecified) null else accent.toArgb(), system.toArgb(), active.config.materialYouFlags)
         val branch = rendererTheme(active, made, density, fontScale, multiplier, mode, shift)
         assertEquals(main, branch)
@@ -263,7 +232,6 @@ internal class ThemeTrace(seed: Long, private val tape: GoldenTape) {
 
     companion object {
         private const val CANCEL = "\u0000cancel"
-        private val KEYBOARD = Any()
         private val DENSITIES = listOf(1f, 2.625f, 3f, 0.75f)
         private val MODES = listOf("characters", "symbols", "numeric", "phone")
         private val SHIFTS = listOf("unshifted", "shifted_manual", "caps_lock")
