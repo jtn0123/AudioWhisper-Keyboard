@@ -1,0 +1,20 @@
+# renderer-touch-seeded: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 43169
+digest 8e01205888bd6ab7
+at 1 6bdabf0447ed20a9
+at 2 24a94801646e96b3
+at 4 c8a19664fa6c2868
+at 8 7e96dca8abde07b0
+at 16 5aebde606be7bb8e
+at 32 eced79e11f5576ff
+at 64 e50e33b520ff4db7
+at 128 a0513b2f2400690a
+at 256 7a8b75f7e180f3dd
+at 512 dc914cbe12232893
+at 1024 f0a60f7074c7ee4f
+at 2048 54b18455a958b60a
+at 4096 22493a16a31bed72
+at 8192 da2708488af3901c
+at 16384 0c043dd0c80f8f20
+at 32768 fd7d874a4be457a1

@@ -1,0 +1,7 @@
+# renderer-touch-overshoot: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 4
+digest a6058ccb96482cff
+at 1 6bdabf0447ed20a9
+at 2 26c68cadba2b004c
+at 4 a6058ccb96482cff

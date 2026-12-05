@@ -1,0 +1,6 @@
+# renderer-touch-fresh-down-time: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 3
+digest fe1afcc76cc14fdb
+at 1 6bdabf0447ed20a9
+at 2 fa8a61c503e3e4aa

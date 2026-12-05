@@ -1,0 +1,14 @@
+# renderer-touch-recorded: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 624
+digest 49b4b5b7dd7ca9b5
+at 1 6bdabf0447ed20a9
+at 2 922b43bbce5c3726
+at 4 530b8a80ac68d349
+at 8 d7b9e89ddbeebf2d
+at 16 1b5d472551c1d5d5
+at 32 f7999325f440b4c5
+at 64 1d184b643a34b516
+at 128 53a915f4c902cf82
+at 256 cb75bd361b2b72fb
+at 512 6fd1e65c43e2edbf
