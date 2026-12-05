@@ -7,11 +7,7 @@ own tests too.
 Left out: four faults no JVM trace reaches, which the crates' own cargo tests set up directly and
 catch (key-graph-mutations.py runs them there): a key still waiting on its case going on, a
 popup mapping parsed again rather than reused, a character-width child made optional, and a
-smartbar slot with no action asking about a key. This runner counts JVM tests only.
-
-Left out as equivalent: passing the key's answered icon for every action rather than only for a
-key-icon one. The icon token reads that argument only when the action's icon is the key's, the
-one case the rule already passes it for."""
+smartbar slot with no action asking about a key. This runner counts JVM tests only."""
 COMPUTE = 'lib/rust/crates/keygraph/src/compute.rs'
 CONTEXT = 'lib/rust/crates/keygraph/src/context.rs'
 GRAPH_RS = 'lib/rust/crates/keygraph/src/graph.rs'
@@ -155,7 +151,7 @@ CASES = [
      'key_icon: kind == kind::KEY,', 'smartbar'),
     ('bridge-enables-every-key', BRIDGE, 'enabled: action.enabled,',
      'enabled: true,', 'smartbar'),
-    ('key-icon-token-lost', ACTIONS, 'text(icons::smartbar_token(action.icon, key_icon))',
+    ('key-icon-token-lost', ACTIONS, 'text(icons::smartbar_token(action.icon, answer.icon))',
      'text(icons::smartbar_token(action.icon, 0))', 'smartbar'),
     ('action-always-enabled', CALLS, 'answered[action_answer::ENABLED] = wire::flag::utf16(answer.enabled);',
      'answered[action_answer::ENABLED] = wire::flag::utf16(true);', 'smartbar'),

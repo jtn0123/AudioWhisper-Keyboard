@@ -156,7 +156,7 @@ CASES = [
     ('key-icon-flag-ignored', ACTIONS, 'key_icon: kind == kind::KEY && answer.icon != 0,', 'key_icon: kind == kind::KEY,',
      BAR),
     ('bridge-enables-every-key', BRIDGE, 'enabled: action.enabled,', 'enabled: true,', [BAR_MATCH]),
-    ('key-icon-token-lost', ACTIONS, 'text(icons::smartbar_token(action.icon, key_icon))',
+    ('key-icon-token-lost', ACTIONS, 'text(icons::smartbar_token(action.icon, answer.icon))',
      'text(icons::smartbar_token(action.icon, 0))', BAR),
     # The overflow and editor panels' questions about each action's key.
     ('action-always-enabled', CALLS, 'answered[action_answer::ENABLED] = wire::flag::utf16(answer.enabled);',
