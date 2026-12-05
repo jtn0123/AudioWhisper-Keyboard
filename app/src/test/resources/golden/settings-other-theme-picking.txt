@@ -1,0 +1,18 @@
+# settings-other-theme-picking: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 8228
+digest 70f8cb47855974fe
+at 1 a4e901dd4f2b6504
+at 2 73861d6fc54d555d
+at 4 ea331c5baa82024d
+at 8 e65cb2c43713fd6d
+at 16 e4c8ba109d1be92d
+at 32 66f2c1d676e1d466
+at 64 27744c68fbd3113f
+at 128 c6d3a4113400c545
+at 256 82333370919295ec
+at 512 590cd176d7250586
+at 1024 d58e70bc4231f647
+at 2048 73e3e5d7aedaaa90
+at 4096 3b5387b2c6316bb9
+at 8192 c0fd98449ea46903

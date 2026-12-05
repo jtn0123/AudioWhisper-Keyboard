@@ -1,6 +1,7 @@
 package dev.patrickgold.florisboard.app
 
 import androidx.compose.ui.graphics.Color
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import com.jtn0123.audiowhisper.settings.SettingsTimeSerializer
 import dev.patrickgold.jetpref.datastore.model.LocalTime
@@ -21,12 +22,15 @@ class SettingsDerivationMatchTest {
     @Test fun colorsAndTimeEncodingRangesAndMalformedValuesMatch() {
         val random=Random(1713)
         val colors=List(5000) {random.nextLong().toULong().toString(16)}+listOf("","+1","-1","0x1","0","f","ABCDEF","00000000000000000","\ud800")
+        val tape=GoldenTape.ofReference("settings-colour-serializer")
         for(raw in colors) {
             val old=runCatching {ReferenceColorSerializer.serialize(ReferenceColorSerializer.deserialize(raw))}
             val new=runCatching {ColorPreferenceSerializer.serialize(ColorPreferenceSerializer.deserialize(raw))}
             assertEquals(old.isSuccess,new.isSuccess,"synthetic color index ${colors.indexOf(raw)}")
             if(old.isSuccess) assertEquals(old.getOrThrow(),new.getOrThrow())
+            tape.answer("colour",listOf(old.isSuccess,old.getOrNull()))
         }
+        tape.finish()
         for(hour in -1..24) for(minute in listOf(-1,0,1,59,60)) for(second in listOf(-1,0,59,60)) for(ms in listOf(-1,0,999,1000)) {
             val raw="%02d:%02d:%02d.%03d".format(java.util.Locale.ROOT,hour,minute,second,ms)
             assertEquals(LocalTime.parse(raw).getOrNull(),SettingsTimeSerializer.deserialize(raw))

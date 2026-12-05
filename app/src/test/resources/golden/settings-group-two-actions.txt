@@ -1,0 +1,17 @@
+# settings-group-two-actions: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 4169
+digest 6b17994e7caed8bf
+at 1 d2e44876079e2acb
+at 2 80a36c858871c144
+at 4 529b68cc080aec6c
+at 8 21a909d050b8f309
+at 16 edaccb04b4cb045c
+at 32 dbe62b9e44fa75e0
+at 64 bdb4ed74b2002a2c
+at 128 97566a246e009b55
+at 256 580910043260d070
+at 512 68d1779677fb6342
+at 1024 5abea5e033f0fe7d
+at 2048 ea4a1d7cf2514978
+at 4096 de6e1af7aa08db3f

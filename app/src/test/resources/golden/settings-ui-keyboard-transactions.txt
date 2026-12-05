@@ -1,0 +1,16 @@
+# settings-ui-keyboard-transactions: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 3533
+digest db633297f0c6b5a5
+at 1 645d60f985012663
+at 2 32b98c460977ebc2
+at 4 2f3de399e2c60c72
+at 8 3cbbdad1cab866a4
+at 16 347b01fb4b0a28a9
+at 32 aa4863b5a26c772d
+at 64 e0a7a91d8d4d453c
+at 128 5e1656dd20df58ac
+at 256 79584f72de0d7ab3
+at 512 8a8d54536f018c48
+at 1024 b10a3a729e636787
+at 2048 fe9f919e0b5d7f9c

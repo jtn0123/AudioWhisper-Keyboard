@@ -1,0 +1,20 @@
+# settings-other-theme-rows: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 60384
+digest 52f95e25ebaec134
+at 1 3b603bc4d2a216bd
+at 2 f488758d1304419e
+at 4 22e7fcba984a4672
+at 8 523e316b4355d6fd
+at 16 900eb079bfa077d3
+at 32 78167fb41dc6372a
+at 64 1d2aed1c021d9f65
+at 128 677a2f03bba5cbb3
+at 256 1edead81aae30acf
+at 512 2db8ad5d75115cef
+at 1024 083ccafcce7a572a
+at 2048 e45db861b6c05535
+at 4096 81811e252245db93
+at 8192 3339efe2ad54e5ae
+at 16384 97747bb227b08ca9
+at 32768 699835f7e23ad2a9

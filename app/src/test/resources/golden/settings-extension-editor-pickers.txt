@@ -1,0 +1,6 @@
+# settings-extension-editor-pickers: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 2
+digest 2607652e4b41b4e9
+at 1 59220e4c3dd9ff6d
+at 2 2607652e4b41b4e9

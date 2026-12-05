@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.settingsui
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import com.jtn0123.audiowhisper.rust.SettingsUiOp
 import dev.patrickgold.florisboard.app.FlorisPreferenceModelImpl
@@ -9,6 +10,10 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.test.*
 
+/**
+ * Home and Keyboard as Rust draws them, driven by Rust's own nodes: the rows, their roles, which open a dialog and
+ * what each dialog holds. Every answer is held to [ReferenceSettingsScreens] and recorded on a golden tape.
+ */
 class SettingsUiMatchTest {
     private val ref = ReferenceSettingsScreens
     private fun <T : Any> raw(p: PreferenceData<T>) = p.serializer.serialize(p.default).orEmpty()
@@ -16,6 +21,11 @@ class SettingsUiMatchTest {
     private fun state(native: KeyboardRenderer, op: SettingsUiOp = SettingsUiOp.SAVE, vararg input: String) = Json.parseToJsonElement(native.settings(op, arrayOf(*input))[0]).jsonObject
     private fun nodes(s: JsonObject) = s.getValue("nodes").jsonArray.map { it.jsonObject }
     private fun effects(s: JsonObject) = s.getValue("effects").jsonArray.map { a -> a.jsonArray.map { it.jsonPrimitive.content } }
+    private fun JsonObject.int(key: String) = getValue(key).jsonPrimitive.int
+    private fun JsonObject.bool(key: String) = getValue(key).jsonPrimitive.boolean
+    private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+    /** The screen's rows, 1000 on. */
+    private fun rows(s: JsonObject) = nodes(s).filter { it.int("id") in 1000 until 2000 }
     private fun prepare(n: KeyboardRenderer, values: Map<String,String>) {
         n.settings(SettingsUiOp.PREFERENCES, values.flatMap { listOf(it.key,it.value) }.toTypedArray())
         n.settings(SettingsUiOp.CONFIG, arrayOf("1080","8192","1","1","4294967295","4278190080","4283782485","4281558681","4291611852","4293848814","true","true"))
@@ -32,11 +42,20 @@ class SettingsUiMatchTest {
                 "settings/about/third-party-licenses","settings/about/project-license","settings/other","settings/theme",
                 "settings/other/backup","settings/other/restore") + languageRoutes + wordRoutes + themeRoutes + "setup" + themeEditorRoutes +
                 extensionRoutes
-            for (i in ref.home.indices) {
-                assertTrue(ref.home[i] in native, ref.home[i])
-                assertEquals(ref.home[i],state(n,SettingsUiOp.ACTIVATE,(100+i).toString()).getValue("route").jsonPrimitive.content)
-                assertEquals("settings/home",state(n,SettingsUiOp.BACK,"3","0").getValue("route").jsonPrimitive.content)
+            val tape=GoldenTape.ofReference("settings-ui-home")
+            run {
+                val home=nodes(state(n)).map { it.int("id") }.filter { it in 100 until 200 }
+                assertEquals(ref.home.indices.map { 100+it },home)
+                tape.answer("rows",home.size)
+                for (id in home) {
+                    val route=state(n,SettingsUiOp.ACTIVATE,id.toString()).getValue("route").jsonPrimitive.content
+                    assertTrue(route in native,route)
+                    assertEquals(ref.home[id-100],route)
+                    tape.answer("route",ref.home[id-100])
+                    assertEquals("settings/home",state(n,SettingsUiOp.BACK,"3","0").getValue("route").jsonPrimitive.content)
+                }
             }
+            tape.finish()
             val keyboard=state(n,SettingsUiOp.ACTIVATE,"102")
             assertEquals("settings/keyboard",keyboard.getValue("route").jsonPrimitive.content)
             state(n,SettingsUiOp.BACK,"0","0"); state(n,SettingsUiOp.BACK,"1","0.8"); val cancelled=state(n,SettingsUiOp.BACK,"2","0")
@@ -46,53 +65,86 @@ class SettingsUiMatchTest {
         }
     }
     @Test fun everyKeyboardVisibilityEnableStateAndControlRoleMatchesFrozenCompose() {
+        val tape=GoldenTape.ofReference("settings-ui-keyboard-rows")
         repeat(64) { mask ->
             val p=defaults().toMutableMap()
             listOf("number_row","utility_key_enabled","one_handed_mode_enabled","hinted_number_row_enabled","hinted_symbols_enabled","popup_enabled")
                 .forEachIndexed { i,key -> p["keyboard__$key"]=(mask and (1 shl i)!=0).toString() }
             KeyboardRenderer(emptyArray()).use { n ->
                 prepare(n,p); val s=state(n,SettingsUiOp.NAVIGATE,"settings/keyboard")
-                val actual=nodes(s).filter { it.getValue("id").jsonPrimitive.int in 1000..1022 }
-                assertEquals(ref.rows.indices.filter { ref.visible(it,p) }.map { 1000+it },actual.map { it.getValue("id").jsonPrimitive.int })
+                val actual=rows(s)
+                assertEquals(ref.rows.indices.filter { ref.visible(it,p) }.map { 1000+it },actual.map { it.int("id") })
+                tape.answer("rows",ref.rows.indices.filter { ref.visible(it,p) }.map { 1000+it })
                 for (node in actual) {
-                    val i=node.getValue("id").jsonPrimitive.int-1000
-                    assertEquals(ref.enabled(i,p),node.getValue("enabled").jsonPrimitive.boolean, "enabled row $i mask $mask")
-                    assertEquals(when(ref.rows[i].kind){"toggle"->"toggle";"heading"->"heading";else->"button"},node.getValue("role").jsonPrimitive.content)
-                    if (!node.getValue("enabled").jsonPrimitive.boolean) assertTrue(node.getValue("actions").jsonArray.isEmpty(), "disabled row $i offers an action")
-                    if(ref.rows[i].kind=="toggle") assertEquals(p.getValue(ref.rows[i].key).toBoolean(),node.getValue("checked").jsonPrimitive.boolean)
+                    val i=node.int("id")-1000
+                    assertEquals(ref.enabled(i,p),node.bool("enabled"), "enabled row $i mask $mask")
+                    tape.answer("enabled",ref.enabled(i,p))
+                    val role=when(ref.rows[i].kind){"toggle"->"toggle";"heading"->"heading";else->"button"}
+                    assertEquals(role,node.text("role"))
+                    tape.answer("role",role)
+                    if (!node.bool("enabled")) assertTrue(node.getValue("actions").jsonArray.isEmpty(), "disabled row $i offers an action")
+                    if(role=="toggle") {
+                        assertEquals(p.getValue(ref.rows[i].key).toBoolean(),node.bool("checked"))
+                        tape.answer("checked",p.getValue(ref.rows[i].key).toBoolean())
+                    }
                 }
             }
         }
+        tape.finish()
     }
     @Test fun togglesListsSlidersConfirmCancelAndDefaultsMatchOriginalTransactions() {
         val random=Random(20261114)
+        val tape=GoldenTape.ofReference("settings-ui-keyboard-transactions")
         KeyboardRenderer(emptyArray()).use { n ->
-            val defaults=defaults();val p=defaults.toMutableMap();prepare(n,p);state(n,SettingsUiOp.NAVIGATE,"settings/keyboard")
+            val defaults=defaults();val p=defaults.toMutableMap();prepare(n,p);var screen=state(n,SettingsUiOp.NAVIGATE,"settings/keyboard")
             repeat(1000) {
-                val i=ref.rows.indices.filter { ref.visible(it,p)&&ref.enabled(it,p)&&ref.rows[it].kind !in listOf("heading","route") }.random(random)
+                // Every row Rust offers a click on: a toggle, a list, a slider or a route.
+                val offered=rows(screen).filter { it.bool("enabled")&&it.text("role")!="heading" }.map { it.int("id")-1000 }
+                assertEquals(ref.rows.indices.filter { ref.visible(it,p)&&ref.enabled(it,p)&&ref.rows[it].kind!="heading" },offered)
+                tape.answer("offered",offered)
+                val i=offered.random(random)
                 val row=ref.rows[i]
                 var reply=state(n,SettingsUiOp.ACTIVATE,(1000+i).toString())
-                if(row.kind=="toggle") {
+                if(reply.text("route")!="settings/keyboard") {
+                    assertEquals("route",row.kind)
+                    tape.answer("kind","route")
+                    assertEquals("settings/keyboard",state(n,SettingsUiOp.BACK,"3","0").text("route"))
+                } else if(!reply.bool("popup")) {
+                    assertEquals("toggle",row.kind)
                     p[row.key]=(!p.getValue(row.key).toBoolean()).toString()
                     assertEquals(listOf(listOf("write",row.key,p.getValue(row.key))),effects(reply))
+                    tape.answer("toggle",listOf(listOf("write",row.key,p.getValue(row.key))))
                 } else {
-                    assertTrue(reply.getValue("popup").jsonPrimitive.boolean)
+                    val dialog=nodes(reply)
+                    val radios=dialog.count { it.text("role")=="radio" }
+                    val sliders=dialog.filter { it.text("role")=="slider" }.sortedBy { it.int("id") }
+                    assertEquals(row.kind,if(radios>0)"choice" else "slider")
+                    tape.answer("kind",row.kind)
                     val reset=random.nextInt(5)==0;val cancel=random.nextInt(4)==0
                     val expected=mutableListOf<List<String>>()
                     val keys=if(row.kind=="choice") listOf(row.key,row.switch).filter { it.isNotEmpty() } else listOf(row.key,row.second).filter { it.isNotEmpty() }
                     var choice=""
                     val sliderValues=mutableMapOf<String,String>()
-                    var switchValue=if(row.switch.isEmpty())true else p.getValue(row.switch).toBoolean()
+                    val switch=dialog.firstOrNull { it.int("id")==8 }
+                    assertEquals(row.switch.isNotEmpty(),switch!=null)
+                    var switchValue=switch?.bool("checked") ?: true
+                    assertEquals(if(row.switch.isEmpty())true else p.getValue(row.switch).toBoolean(),switchValue)
                     if(row.kind=="choice") {
+                        assertEquals(ref.choices(i).size,radios)
+                        tape.answer("choices",ref.choices(i).size)
                         if(!switchValue) {state(n,SettingsUiOp.ACTIVATE,"8");switchValue=true}
-                        val options=ref.choices(i);val at=random.nextInt(options.size)
-                        reply=state(n,SettingsUiOp.ACTIVATE,(3000+at).toString());choice=options[at]
-                        assertEquals(1,nodes(reply).count { it.getValue("role").jsonPrimitive.content=="radio" && it.getValue("selected").jsonPrimitive.boolean })
-                        if(row.switch.isNotEmpty() && random.nextInt(3)==0){reply=state(n,SettingsUiOp.ACTIVATE,"8");switchValue=!switchValue
-                            assertTrue(nodes(reply).filter { it.getValue("role").jsonPrimitive.content=="radio" }.all { it.getValue("enabled").jsonPrimitive.boolean==switchValue })}
+                        val at=random.nextInt(radios)
+                        reply=state(n,SettingsUiOp.ACTIVATE,(3000+at).toString());choice=ref.choices(i)[at]
+                        assertEquals(1,nodes(reply).count { it.text("role")=="radio" && it.bool("selected") })
+                        if(switch!=null && random.nextInt(3)==0){reply=state(n,SettingsUiOp.ACTIVATE,"8");switchValue=!switchValue
+                            assertTrue(nodes(reply).filter { it.text("role")=="radio" }.all { it.bool("enabled")==switchValue })}
                     } else {
+                        assertEquals(keys.size,sliders.size)
                         val (min,max,step)=ref.bounds.getValue(i)
                         for((slot,key) in keys.withIndex()) {
+                            val range=sliders[slot].getValue("range").jsonArray.map { it.jsonPrimitive.float }
+                            assertEquals(listOf(min,max),range.take(2))
+                            tape.answer("range",listOf(min,max))
                             val input=min-10f+random.nextFloat()*(max-min+20f)
                             val value=(min+((input.coerceIn(min,max)-min)/step).roundToInt()*step).coerceIn(min,max)
                             state(n,SettingsUiOp.SLIDER,(4000+slot).toString(),input.toString())
@@ -109,11 +161,14 @@ class SettingsUiMatchTest {
                         }
                         reply=state(n,SettingsUiOp.ACTIVATE,if(cancel)"6"else"7")
                     }
-                    assertFalse(reply.getValue("popup").jsonPrimitive.boolean)
+                    assertFalse(reply.bool("popup"))
                     assertEquals(expected,effects(reply),"transaction row $i")
+                    tape.answer("effects",expected)
                 }
+                screen=state(n)
             }
         }
+        tape.finish()
     }
     @Test fun defaultImmediatelyResetsAndClosesLikeTheOriginalJetprefDialog() {
         KeyboardRenderer(emptyArray()).use { n ->
@@ -126,6 +181,14 @@ class SettingsUiMatchTest {
     }
     @Test fun dpadAndTabTraversalRevealEveryEligibleControlAtLargeFontScale() {
         val p=defaults()
+        // What Tab can reach, read off the screen in a window tall enough to hold every row: the app bar's three,
+        // then each row Rust offers a click on, with its linked switch.
+        val reachable=KeyboardRenderer(emptyArray()).use { probe ->
+            prepare(probe,p)
+            val s=state(probe,SettingsUiOp.NAVIGATE,"settings/keyboard")
+            val ids=nodes(s).map { it.int("id") }.toSet()
+            3+rows(s).filter { it.bool("enabled")&&it.text("role")!="heading" }.sumOf { 1+(if (it.int("id")+1000 in ids) 1 else 0) }
+        }
         KeyboardRenderer(emptyArray()).use { n ->
             prepare(n,p)
             n.settings(SettingsUiOp.CONFIG,arrayOf("480","640","1","2","4294967295","4278190080","4283782485","4281558681","4291611852","4293848814","true","true"))
@@ -137,14 +200,20 @@ class SettingsUiMatchTest {
                 }
                 add(2);add(3)
             }
+            assertEquals(expected.size,reachable)
             var scrolled=false
-            repeat(expected.size*2) { at ->
-                val result=state(n,SettingsUiOp.KEY,"0","61","0","false")
-                val id=result.getValue("focus").jsonPrimitive.int
-                assertEquals(expected[at%expected.size],id)
-                assertTrue(nodes(result).any { it.getValue("id").jsonPrimitive.int==id },"focus must be visible")
-                scrolled=scrolled||result.getValue("scroll").jsonPrimitive.float>0f
+            val tape=GoldenTape.ofReference("settings-ui-keyboard-focus")
+            run {
+                repeat(reachable*2) { at ->
+                    val result=state(n,SettingsUiOp.KEY,"0","61","0","false")
+                    val id=result.getValue("focus").jsonPrimitive.int
+                    assertEquals(expected[at%expected.size],id)
+                    tape.answer("focus",expected[at%expected.size])
+                    assertTrue(nodes(result).any { it.getValue("id").jsonPrimitive.int==id },"focus must be visible")
+                    scrolled=scrolled||result.getValue("scroll").jsonPrimitive.float>0f
+                }
             }
+            tape.finish()
             assertTrue(scrolled)
         }
     }

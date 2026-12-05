@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.settingsui
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import com.jtn0123.audiowhisper.settingsui.ThemeEditorNatives.configure
 import com.jtn0123.audiowhisper.settingsui.ThemeEditorNatives.effects
@@ -30,7 +31,7 @@ import kotlin.test.*
  * `extension.json` Rust hands Kotlin to write is the same, byte for byte, as the one Compose wrote; Save refuses the meta
  * data Compose refused, and a component Compose's `build()` threw on is named instead of crashing. Then each component's
  * box, a copy's id and each folder's picker against ExtensionComponentView, CreateComponentScreen and
- * ExtensionEditFilesScreen. Every name and id is made up.
+ * ExtensionEditFilesScreen. Every answer is recorded on a golden tape. Every name and id is made up.
  */
 class SettingsExtensionEditorMatchTest {
     private val random = Random(2026)
@@ -72,7 +73,22 @@ class SettingsExtensionEditorMatchTest {
         s.getValue("nodes").jsonArray.map { it.jsonObject }.singleOrNull { it.getValue("id").jsonPrimitive.content == "$id" }
             ?.getValue("label")?.jsonPrimitive?.content
 
+    /** What Save did, as Rust's effects say: wrote a manifest, named a component `build()` threw on, or refused the meta data. */
+    private fun saved(effects: List<List<String>>, id: String): List<String> {
+        val work = effects.lastOrNull { it[0] == SettingsUiFileEffect.WORK }
+        if (work == null) {
+            val thrown = effects.lastOrNull { it[0] == SettingsUiFileEffect.TOAST } == listOf(SettingsUiFileEffect.TOAST, INVALID)
+            return listOf(if (thrown) "thrown" else "refused")
+        }
+        assertEquals(SettingsUiJob.EXT_SAVE, work[SettingsUiWork.JOB])
+        assertEquals("ws", work[SettingsUiWork.EXTENSION])
+        assertEquals("$id.flex", work[SettingsUiWork.NAME])
+        assertEquals(id, work[SettingsUiWork.TARGET])
+        return listOf("written", work[SettingsUiWork.TEXT])
+    }
+
     @Test fun saveWritesTheManifestComposeWroteByteForByte() {
+        val tape = GoldenTape.ofReference("settings-extension-editor-save")
         val outcomes = IntArray(3)
         repeat(400) {
             val ext = extension()
@@ -105,8 +121,16 @@ class SettingsExtensionEditorMatchTest {
                         assertEquals(ext.meta.id, work[SettingsUiWork.TARGET])
                     }
                 }
+                val expected = when {
+                    compose == null -> listOf("refused")
+                    compose.isFailure -> listOf("thrown")
+                    else -> listOf("written", compose.getOrThrow())
+                }
+                assertEquals(expected, saved(effects, ext.meta.id))
+                tape.answer("save", expected)
             }
         }
+        tape.finish()
         assertTrue(outcomes.all { it > 40 }, "refused, thrown, written: ${outcomes.toList()}")
     }
 
@@ -127,6 +151,7 @@ class SettingsExtensionEditorMatchTest {
     /** Each component's box says what ExtensionComponentView said of the component ExtensionEditScreen held: its label
      * over `<extension>:<component>`, then its authors, whether it is a night theme and its stylesheet, untrimmed. */
     @Test fun eachComponentBoxSaysWhatExtensionComponentViewSaid() {
+        val tape = GoldenTape.ofReference("settings-extension-editor-boxes")
         repeat(150) {
             val ext = extension()
             val editor = ext.edit()
@@ -137,16 +162,19 @@ class SettingsExtensionEditorMatchTest {
                     assertEquals(component.label, label(s, box), "box $c")
                     assertEquals("${ext.meta.id}:${component.id}", label(s, box + 1), "box $c")
                     assertEquals(ReferenceExtensionScreens.componentText(component), label(s, box + 2), "box $c")
+                    tape.answer("text", ReferenceExtensionScreens.componentText(component))
                 }
                 assertNull(label(s, COMP_ID + 8 * editor.themes.size), "no box past the last component")
             }
         }
+        tape.finish()
     }
 
     /** Create component's copy of one of the extension's own themes takes the id CreateComponentScreen gave it, among
      * ids that already carry its suffixes. */
     @Test fun aCopyOfItsOwnThemeTakesTheIdComposeGaveIt() {
         val pool = listOf("night", "night_1", "night_2", "day", "day_1", "night_1_1")
+        val tape = GoldenTape.ofReference("settings-extension-editor-copies")
         repeat(150) {
             val ids = pool.shuffled(random).take(1 + random.nextInt(4))
             val ext = ThemeExtension(meta().copy(id = "local.themes.1", version = "1.0.0", title = "Mine", license = "mit",
@@ -168,20 +196,26 @@ class SettingsExtensionEditorMatchTest {
                 val sync = effects(state(n, SettingsUiOp.FILES, *done)).last { it[0] == SettingsUiExtEditorEffect.SYNC }
                 val copied = decodeDraft(sync[2]).themes
                 assertEquals(ids + expected, copied.map { it.id }, "copy of ${ids[i]} among $ids")
+                tape.answer("copy", expected)
             }
         }
+        tape.finish()
     }
 
     /** Each folder's Add asks the picker for what ExtensionEditFilesScreen's filter took. */
     @Test fun eachFoldersPickerTakesWhatComposesFilterTook() {
+        val tape = GoldenTape.ofReference("settings-extension-editor-pickers")
         for ((f, folder) in listOf(SettingsUiExtEditorFolder.FONTS, SettingsUiExtEditorFolder.IMAGES).withIndex()) {
             KeyboardRenderer(arrayOf(font)).use { n ->
                 open(n, extension())
                 state(n, SettingsUiOp.ACTIVATE, "$FILES_ID")
                 val pick = effects(state(n, SettingsUiOp.ACTIVATE, "${FOLDER_ID + 1000 * f + 1}")).single()
-                assertEquals(listOf("pick", "open", ReferenceExtensionEditor.MIME_TYPES.getValue(folder).types.joinToString("|"), ""), pick)
+                val types = ReferenceExtensionEditor.MIME_TYPES.getValue(folder).types.joinToString("|")
+                assertEquals(listOf("pick", "open", types, ""), pick)
+                tape.answer("types", types)
             }
         }
+        tape.finish()
     }
 
     private companion object {

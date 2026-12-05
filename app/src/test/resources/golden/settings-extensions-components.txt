@@ -1,0 +1,11 @@
+# settings-extensions-components: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 70
+digest a91590e555cb973c
+at 1 b93efc34ca88a927
+at 2 9422754511105a0d
+at 4 919bab5f56522854
+at 8 4fe6f710668bd72e
+at 16 b2575fb92671e420
+at 32 4fc3a80af8c0aa25
+at 64 40793902f5f34ff7

@@ -1,0 +1,17 @@
+# settings-colour-serializer: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 5009
+digest 90c897db399f2eab
+at 1 e87489905660d353
+at 2 b0b5fcdda8fbdee6
+at 4 e377cc7b5a236761
+at 8 dafe405f7fb001a7
+at 16 1db5d716d63b2355
+at 32 bd644aeef3fc3d2c
+at 64 2ca8e208fecc6a96
+at 128 a4aa5a19d71b4adc
+at 256 0bcf59ce14285e70
+at 512 ea39d85a27d7f9e2
+at 1024 107b99705d2aab65
+at 2048 d6b329934b1aa5f9
+at 4096 0d4e75151f7abded

@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.settingsui
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardExtension
 import dev.patrickgold.florisboard.ime.nlp.LanguagePackComponent
@@ -23,8 +24,8 @@ internal val extensionRoutes = listOf("ext", "ext/list/EXT_THEME", "ext/list/EXT
 
 /**
  * The extension screens through the real native settings, their report built by SettingsExtensions' own
- * [extensionRows], against what the frozen Compose screens did with the same index ([ReferenceExtensionScreens]).
- * Every id, title and address is made up.
+ * [extensionRows], against what the frozen Compose screens did with the same index ([ReferenceExtensionScreens]),
+ * every answer recorded on a golden tape. Every id, title and address is made up.
  */
 class SettingsExtensionsMatchTest {
     private val font = File("../fastlane/staging/fonts/Roboto-Light.ttf").absolutePath
@@ -78,6 +79,7 @@ class SettingsExtensionsMatchTest {
     @Test fun searchForUpdatesLinksWhatGenerateUpdateUrlLinkedForEachScreen() {
         val routes = listOf("ext", "ext/check-updates", "ext/list/EXT_THEME?showUpdate=true", "ext/list/EXT_KEYBOARD?showUpdate=true",
             "ext/list/EXT_LANGUAGEPACK?showUpdate=true")
+        val tape = GoldenTape.ofReference("settings-extensions-update-links")
         repeat(30) {
             val index = index()
             for (route in routes) KeyboardRenderer(arrayOf(font)).use { n ->
@@ -85,8 +87,10 @@ class SettingsExtensionsMatchTest {
                 val listed = ReferenceExtensionScreens.listed(route, index.keyboards, index.themes, index.packs)
                 val link = effects(state(n, SettingsUiOp.ACTIVATE, "200002")).single()
                 assertEquals(listOf("url", ReferenceExtensionScreens.updateUrl(listed)), link, route)
+                tape.answer("url", ReferenceExtensionScreens.updateUrl(listed))
             }
         }
+        tape.finish()
     }
 
     /** Fix: Compose dropped the comma after an extension `equals` to the list's last, so two alike keyboard
@@ -107,25 +111,32 @@ class SettingsExtensionsMatchTest {
     @Test fun eachListShowsItsIndexWithTheBoxesItsRouteAsks() {
         val routes = extensionRoutes.filter { it.startsWith("ext/list/") }.flatMap { listOf(it, "$it?showUpdate=true", "$it?showUpdate=false") } +
             listOf("ext", "ext/check-updates")
+        val tape = GoldenTape.ofReference("settings-extensions-lists")
         repeat(20) {
             val index = index()
             for (route in routes) KeyboardRenderer(arrayOf(font)).use { n ->
                 val s = open(n, index, route)
                 assertEquals(ReferenceExtensionScreens.showsImport(route), node(s, 200001) != null, route)
+                tape.answer("import", ReferenceExtensionScreens.showsImport(route))
                 assertEquals(ReferenceExtensionScreens.showsUpdate(route), node(s, 200002) != null, route)
+                tape.answer("update", ReferenceExtensionScreens.showsUpdate(route))
                 if (route.startsWith("ext/list/")) {
                     val listed = ReferenceExtensionScreens.listed(route, index.keyboards, index.themes, index.packs)
                     val titles = listed.indices.map { e -> node(s, 210_000 + 8 * e)?.text("label") }
                     assertEquals(listed.map { it.meta.title }, titles, route)
                     assertNull(node(s, 210_000 + 8 * listed.size), route)
+                    tape.answer("titles", listed.map { it.meta.title })
                     // Compose disabled Edit on an extension it could not delete; Rust leaves it out.
                     assertEquals(listed.map { it.meta.id in index.deletable }, listed.indices.map { e -> node(s, 210_004 + 8 * e) != null })
+                    tape.answer("edit", listed.map { it.meta.id in index.deletable })
                 }
             }
         }
+        tape.finish()
     }
 
     @Test fun thePageShowsWhatExtensionViewScreenShowed() {
+        val tape = GoldenTape.ofReference("settings-extensions-pages")
         repeat(40) {
             val index = index()
             for (ext in index.all) KeyboardRenderer(arrayOf(font)).use { n ->
@@ -136,9 +147,11 @@ class SettingsExtensionsMatchTest {
                 assertEquals(m.description?.takeIf { it.isNotEmpty() }, node(s, 300_000)?.text("label"))
                 for ((k, value) in listOf(1 to m.id, 2 to m.version, 6 to m.license)) assertEquals(value, node(s, 300_020 + k)!!.text("state"))
                 assertEquals(ReferenceExtensionScreens.showsKeywords(m.keywords), node(s, 300_013) != null)
+                tape.answer("keywords", ReferenceExtensionScreens.showsKeywords(m.keywords))
                 for ((k, link) in listOf(4 to m.homepage, 5 to m.issueTracker)) {
                     assertEquals(ReferenceExtensionScreens.showsLink(link), node(s, 300_020 + k) != null, "$k $link")
                     assertEquals(ReferenceExtensionScreens.showsLink(link), node(s, 300_010 + k) != null, "$k $link")
+                    tape.answer("link", ReferenceExtensionScreens.showsLink(link))
                     if (ReferenceExtensionScreens.showsLink(link)) assertEquals(listOf("host of $link", link, "link"),
                         node(s, 300_020 + k)!!.let { l -> listOf(l.text("label"), l.text("state"), l.text("role")) })
                 }
@@ -146,14 +159,17 @@ class SettingsExtensionsMatchTest {
                     val chip = node(s, 301_000 + i)!!
                     assertEquals(maintainer.name, chip.text("label"))
                     assertEquals(if (ReferenceExtensionScreens.maintainerEnabled(maintainer)) "button" else "text", chip.text("role"))
+                    tape.answer("chip", if (ReferenceExtensionScreens.maintainerEnabled(maintainer)) "button" else "text")
                 }
                 assertEquals(ext.meta.id in index.deletable, node(s, 300_030) != null)
                 assertNotNull(node(s, 300_031))
             }
         }
+        tape.finish()
     }
 
     @Test fun aMaintainersDialogOffersWhatExtensionMaintainerChipsDialogOffered() {
+        val tape = GoldenTape.ofReference("settings-extensions-maintainers")
         repeat(20) {
             val index = index()
             for (ext in index.all) for ((i, maintainer) in ext.meta.maintainers.withIndex()) KeyboardRenderer(arrayOf(font)).use { n ->
@@ -161,13 +177,19 @@ class SettingsExtensionsMatchTest {
                 val s = state(n, SettingsUiOp.ACTIVATE, (301_000 + i).toString())
                 val links = ReferenceExtensionScreens.maintainerLinks(maintainer)
                 assertEquals(links.map { it.removePrefix("mailto:") }, links.indices.map { c -> node(s, 3000 + c)?.text("label") })
-                if (links.isNotEmpty()) assertEquals(listOf(listOf("url", links.last())),
-                    effects(state(n, SettingsUiOp.ACTIVATE, (3000 + links.lastIndex).toString())))
+                assertNull(node(s, 3000 + links.size))
+                tape.answer("links", links.map { it.removePrefix("mailto:") })
+                if (links.isNotEmpty()) {
+                    assertEquals(listOf(listOf("url", links.last())), effects(state(n, SettingsUiOp.ACTIVATE, (3000 + links.lastIndex).toString())))
+                    tape.answer("opens", links.last())
+                }
             }
         }
+        tape.finish()
     }
 
     @Test fun eachComponentSaysWhatExtensionComponentViewSaid() {
+        val tape = GoldenTape.ofReference("settings-extensions-components")
         repeat(30) {
             val index = index()
             for (ext in index.themes + index.packs) KeyboardRenderer(arrayOf(font)).use { n ->
@@ -175,9 +197,11 @@ class SettingsExtensionsMatchTest {
                 val components = (ext as? ThemeExtension)?.themes ?: (ext as LanguagePackExtension).items
                 assertEquals(components.map { ReferenceExtensionScreens.componentText(it) },
                     components.indices.map { c -> node(s, 310_002 + 4 * c)?.text("label") })
+                tape.answer("components", components.map { ReferenceExtensionScreens.componentText(it) })
                 assertEquals(components.isEmpty(), node(s, 300_041) != null)
             }
         }
+        tape.finish()
     }
 
     /** Improvement: FlorisConfirmDeleteDialog was held in a plain `remember`, so recreation closed it. */

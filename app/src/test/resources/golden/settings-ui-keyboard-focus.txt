@@ -1,0 +1,10 @@
+# settings-ui-keyboard-focus: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 52
+digest 9aa3779d3a884cbd
+at 1 57d701878f1a6e38
+at 2 3291cced8efcf538
+at 4 f24f6427abcd7c11
+at 8 b73afa1bf482d581
+at 16 10dda8375caa540d
+at 32 51a2f60d1359224d

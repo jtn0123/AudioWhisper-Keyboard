@@ -1,0 +1,18 @@
+# settings-group-two-rows: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 9241
+digest 9cb50975b6b8d933
+at 1 ea47e3f9d8644825
+at 2 76740b3aa80c18dd
+at 4 19bcd211257d207d
+at 8 02ffaabbe30a56aa
+at 16 c910bd195bbfaa24
+at 32 03795e7bf5de75c0
+at 64 dbb68c4bc9622a13
+at 128 b8239163e33f04d5
+at 256 88f568471527fed6
+at 512 8bd99d0da7bac724
+at 1024 2fbdf39cc6c0002b
+at 2048 a036d479baff19f0
+at 4096 7399a46fce0ed30b
+at 8192 46622b82335dc12a

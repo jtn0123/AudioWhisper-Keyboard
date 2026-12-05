@@ -1,0 +1,9 @@
+# settings-group-two-facts: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 30
+digest c779b3c93f6c3735
+at 1 e0e0710a4d4fbbe0
+at 2 82d6845292772495
+at 4 41ea8bb14327f8ed
+at 8 8340d4464e4feaa5
+at 16 b90e1cbff6f9a8a5

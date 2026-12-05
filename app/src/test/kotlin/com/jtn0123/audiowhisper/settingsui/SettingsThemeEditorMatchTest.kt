@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import com.jtn0123.audiowhisper.settingsui.ThemeEditorNatives.removeProperty
 import dev.patrickgold.florisboard.R
@@ -344,5 +345,6 @@ class SettingsThemeEditorMatchTest {
         val map = ReferenceThemeEditor.PropertyNameMap.map { (k, v) -> k to stringNames.getValue(v) }
         val rust = Regex("""\(\s*"([^"]+)",\s*"([^"]+)",?\s*\)""").findAll(rustArray("PROPERTIES")).map { it.groupValues[1] to it.groupValues[2] }.toList()
         assertEquals(map, rust)
+        GoldenTape.ofReference("settings-theme-property-names").apply { answer("names", map); finish() }
     }
 }

@@ -1,0 +1,8 @@
+# settings-ui-home: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 13
+digest c6746bb1ed67334b
+at 1 a53eb04cdd01f0a6
+at 2 07ea9911e3fde83d
+at 4 36f97dd83413146e
+at 8 8a05f272a1e2e891

@@ -1,0 +1,12 @@
+# settings-extension-editor-boxes: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 242
+digest da90daac783db87f
+at 1 1e66707fdc283d6b
+at 2 1642ce6efd7a4847
+at 4 64136f86a794fa0d
+at 8 2016787cae326d94
+at 16 a827b5a206d30820
+at 32 6bc0e8a953a1452a
+at 64 77a87a5aac2c0142
+at 128 9c82cd795b293bf2

@@ -1,0 +1,8 @@
+# settings-other-theme-routes: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 12
+digest 749e73ff5e6c6346
+at 1 4fae20eebb118c99
+at 2 5564ab36bda9765d
+at 4 4fcf0e5973168cef
+at 8 1044a60d03fb2257
