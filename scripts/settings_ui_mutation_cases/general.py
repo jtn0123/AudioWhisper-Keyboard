@@ -106,6 +106,15 @@ CASES = [
      'queue.exclusive { withContext(io) { restore { steps++ } } }', 'queue.exclusive { restore { steps++ } }'),
     ('restore-failure-stops-the-queue', SETTINGS_UI / 'SettingsWrites.kt',
      'enqueue { result.completeWith(runCatching { block() }) }', 'enqueue { result.complete(block()) }'),
+    # Backing up copies the store in its turn among the writes, off the main thread: each must fail BackupRestoreTurnTest.
+    ('backup-skips-the-queue', APP / 'settings/advanced/BackupWork.kt',
+     'queue.exclusive { withContext(io) { copy() } }', 'queue.run { withContext(io) { copy() } }'),
+    ('backup-copies-on-main', APP / 'settings/advanced/BackupWork.kt',
+     'queue.exclusive { withContext(io) { copy() } }', 'queue.exclusive { copy() }'),
+    ('backup-packs-on-main', APP / 'settings/advanced/BackupWork.kt',
+     'val archive = withContext(io) { pack() }', 'val archive = pack()'),
+    ('backup-failure-names-nothing-packed', APP / 'settings/advanced/BackupWork.kt',
+     'queue.exclusive { withContext(io) { copy() } }', 'runCatching { queue.exclusive { withContext(io) { copy() } } }'),
     # Third-party licences: each must fail SettingsLicencesMatchTest, or a Rust test where named.
     ('licence-set-file-order', LIC / 'data.rs', '    order.sort();\n', '    order.sort_by_key(|o| o.1);\n'),
     ('library-order-code-points', LIC / 'data.rs', 'a.encode_utf16().cmp(b.encode_utf16())', 'a.cmp(b)'),

@@ -153,7 +153,7 @@ Each one is deliberate.
 | The clipboard box on Restore counts only the clips the backup can restore. | A clip that cannot be ticked should not leave the box partly ticked. |
 | This app's own package gets no vendor warning. FlorisBoard's still gets none. Any other still does. | See improvement 6. |
 | A newer backup gets "made by a newer version". Compose showed the general "another version" warning. | It says what will be lost. |
-| Backing up still runs on the main thread, as in Compose. Restoring ran there too until [settings-owed](settings-owed.md#restoring-runs-off-the-main-thread-in-its-turn-among-the-writes) moved it off, in its turn among the settings writes. | Moving each was its own change. |
+| Backing up and restoring run off the main thread, each in its turn among the settings writes. Compose ran both on the main thread. [settings-owed](settings-owed.md#restoring-runs-off-the-main-thread-in-its-turn-among-the-writes) moved restoring and [settings-owed-2](settings-owed-2.md#backing-up-runs-off-the-main-thread-in-its-turn-among-the-writes) moved backing up. | A large clipboard could stall the screen, and a backup or restore beside the writes could see a plan half-written. |
 
 ## Data safety
 
@@ -283,7 +283,7 @@ loses 32. String resources gain 33 and lose 2.
 * **Restoring on the main thread**, as Compose did. A large clipboard could make the screen
   stall while it restores. (Fixed since: it runs off the main thread, in its turn among the
   settings writes, [settings-owed](settings-owed.md#restoring-runs-off-the-main-thread-in-its-turn-among-the-writes).
-  Backing up still runs on the main thread.)
+  Backing up followed, [settings-owed-2](settings-owed-2.md#backing-up-runs-off-the-main-thread-in-its-turn-among-the-writes).)
 * **Erase clears the whole clipboard history**, even if only some clipboard groups are ticked.
   This is Compose's behaviour, kept so the plan matches. The dialog now warns about it.
 * **A shared archive stays in the cache** until the next share or backup, because the app that

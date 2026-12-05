@@ -21,6 +21,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -28,7 +29,8 @@ import kotlin.test.*
 
 /**
  * A restore runs off the main thread, in its turn among the settings writes: the writes queued before it land first,
- * and those queued after wait for it. One that stops part-way says how many steps ran, and the writes go on.
+ * and those queued after wait for it. One that stops part-way says how many steps ran, and the writes go on. A backup
+ * copies the store in its turn the same way, so it never reads one plan half-written, then packs off the main thread.
  */
 class BackupRestoreTurnTest {
     /** Holds the first write once armed, so plans queue behind it. */
@@ -123,5 +125,57 @@ class BackupRestoreTurnTest {
         writes.enqueue(listOf(listOf("write", delay.key, "405")))
         assertNotNull(withTimeoutOrNull(5_000) { while (queue.pending > 0) kotlinx.coroutines.yield() }, "the queue runs on")
         assertTrue(writer.writes.any { "${delay.key};405" in it }, "a write queued after the failed restore lands")
+    }
+
+    @Test fun aBackupCopiesTheStoreInItsTurnAndPacksOffTheMainThread() = onMain { model, writer, queue, writes, io ->
+        val delay = model.keyboard.longPressDelay
+        val numberRow = model.keyboard.numberRow
+        writer.armed = true
+        // One plan of two writes, held at its first: a backup between them would read it half-written.
+        writes.enqueue(listOf(listOf("write", delay.key, "401"), listOf("write", numberRow.key, "${!numberRow.default}")))
+        assertNotNull(withTimeoutOrNull(5_000) { writer.entered.await() }, "the plan's first write reached the writer")
+
+        var copied: Pair<Int, Boolean>? = null
+        val ranOn = mutableListOf<String>()
+        val made = async(start = CoroutineStart.UNDISPATCHED) {
+            BackupFiles.backup(queue, io, copy = {
+                ranOn += Thread.currentThread().name.substringBefore(" @")
+                copied = delay.get() to numberRow.get()
+            }) {
+                ranOn += Thread.currentThread().name.substringBefore(" @")
+                File("backup.zip")
+            }
+        }
+        writes.enqueue(listOf(listOf("write", delay.key, "402")))
+        assertNull(copied, "the backup waits for the plan queued before it")
+        assertEquals(3, queue.pending, "the backup's copy is one plan among the writes")
+        writer.release.complete(Unit)
+
+        val report = assertNotNull(withTimeoutOrNull(5_000) { made.await() }, "the backup ended")
+        assertEquals(SettingsUiJob.BACKUP_PREPARE, report[SettingsUiDone.JOB])
+        assertEquals(SettingsUiJobResult.OK, report[SettingsUiDone.RESULT])
+        assertEquals("backup.zip", report[SettingsUiDone.NAME])
+        assertEquals(401 to !numberRow.default, copied, "the backup read the whole plan before it, and nothing after")
+        assertEquals(listOf("io", "io"), ranOn, "copying and packing are off the main thread")
+        assertNotNull(withTimeoutOrNull(5_000) { while (queue.pending > 0) kotlinx.coroutines.yield() })
+        assertEquals(402, delay.get(), "the write queued after the backup lands")
+    }
+
+    @Test fun aBackupThatFailsSaysSoAndTheWritesGoOn() = onMain { model, writer, queue, writes, io ->
+        val delay = model.keyboard.longPressDelay
+        var packed = false
+        val report = assertNotNull(withTimeoutOrNull(5_000) {
+            BackupFiles.backup(queue, io, copy = { throw IOException("a theme folder went missing") }) {
+                packed = true
+                File("backup.zip")
+            }
+        }, "a backup that throws still reports")
+        assertEquals(SettingsUiJobResult.FAILED, report[SettingsUiDone.RESULT])
+        assertEquals("", report[SettingsUiDone.NAME])
+        assertFalse(packed, "a copy that failed is not packed")
+
+        writes.enqueue(listOf(listOf("write", delay.key, "406")))
+        assertNotNull(withTimeoutOrNull(5_000) { while (queue.pending > 0) kotlinx.coroutines.yield() }, "the queue runs on")
+        assertTrue(writer.writes.any { "${delay.key};406" in it }, "a write queued after the failed backup lands")
     }
 }

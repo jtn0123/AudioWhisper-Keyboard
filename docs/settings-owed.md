@@ -119,8 +119,8 @@ Nothing in the restore needs the main thread. The preference store is loaded at 
 `Dispatchers.Default`, and the import goes through the same store; the clipboard's changes are
 queued to its own IO scope.
 
-Backing up still runs on the main thread, as Compose's did. It was not part of this item and is
-listed in [owed-checks](owed-checks.md#not-device-checks-but-still-owed).
+Backing up still ran on the main thread, as Compose's did. It was not part of this item. (Fixed
+since: it takes the same turn, [settings-owed-2](settings-owed-2.md#backing-up-runs-off-the-main-thread-in-its-turn-among-the-writes).)
 
 **Test.** `BackupRestoreTurnTest` uses the production model with a writer that holds the first
 write, a thread named `main` and one named `io`:

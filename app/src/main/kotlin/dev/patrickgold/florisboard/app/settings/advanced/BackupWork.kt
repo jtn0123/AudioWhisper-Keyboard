@@ -42,8 +42,8 @@ object Backup {
     )
 }
 
-/** The archive steps, done as Compose's Back up and Restore did them, and the turn a restore runs in: no Android
- * in them. */
+/** The archive steps, done as Compose's Back up and Restore did them, and the turns a backup and a restore run in:
+ * no Android in them. */
 internal object BackupFiles {
     /** Writes [metadata] beside the files in [input] and zips them into [output]: the archive. */
     fun pack(input: File, output: File, metadata: Backup.Metadata): File {
@@ -92,6 +92,20 @@ internal object BackupFiles {
         }
     }
 
+    /** Backs up by [copy] as one plan on [queue], so it reads the store as the writes queued before it left it and
+     * before any queued after, then makes the archive by [pack]; both on [io]. A `BACKUP_PREPARE` report naming the
+     * archive. Packing reads only the copy, so it runs after the turn and holds up no write. */
+    suspend fun backup(queue: SettingsWriteQueue, io: CoroutineContext, copy: suspend () -> Unit, pack: () -> File): Array<String> {
+        val job = SettingsUiJob.BACKUP_PREPARE
+        return try {
+            queue.exclusive { withContext(io) { copy() } }
+            val archive = withContext(io) { pack() }
+            done(job, SettingsUiJobResult.OK, SettingsUiDone.NAME to archive.name)
+        } catch (e: Exception) {
+            done(job, SettingsUiJobResult.FAILED)
+        }
+    }
+
     /** A `DONE` report: [job] ended with [result]; fields not given are empty. */
     fun done(job: String, result: String, vararg fields: Pair<Int, String>): Array<String> {
         val given = fields.toMap()
@@ -103,9 +117,8 @@ internal object BackupFiles {
     }
 }
 
-/** Back up's and Restore's file work, as Rust asks for it. Backing up runs on the main thread as Compose ran it;
- * restoring runs in its turn among the settings writes, off the main thread. Copying, zipping and unzipping run on the
- * IO dispatcher. */
+/** Back up's and Restore's file work, as Rust asks for it. Backing up and restoring each read or write the store in
+ * their turn among the settings writes, off the main thread; copying, zipping and unzipping run on the IO dispatcher. */
 internal object BackupWork {
     private const val AUTHORITY = "${BuildConfig.APPLICATION_ID}.provider.file"
     /** A backup made and waiting for a place, one a share target may still be reading, one read. */
@@ -127,22 +140,18 @@ internal object BackupWork {
         }
     }
 
+    /** Backs up off the main thread, copying the store in its turn among the settings writes. */
     private suspend fun prepare(context: Context, mask: Int): Array<String> {
-        val job = SettingsUiJob.BACKUP_PREPARE
         made?.close()
         made = null
         val workspace = context.cacheManager().value.backupAndRestore.new()
-        return try {
-            BackupIO.backup(context, workspace.inputDir, mask)
+        val report = BackupFiles.backup(settingsWrites, Dispatchers.IO, copy = { BackupIO.backup(context, workspace.inputDir, mask) }) {
             val metadata = Backup.Metadata(BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE,
                 BuildConfig.VERSION_NAME, System.currentTimeMillis())
-            workspace.zipFile = withContext(Dispatchers.IO) { BackupFiles.pack(workspace.inputDir, workspace.outputDir, metadata) }
-            made = workspace
-            BackupFiles.done(job, SettingsUiJobResult.OK, SettingsUiDone.NAME to workspace.zipFile.name)
-        } catch (e: Exception) {
-            workspace.close()
-            BackupFiles.done(job, SettingsUiJobResult.FAILED)
+            BackupFiles.pack(workspace.inputDir, workspace.outputDir, metadata).also { workspace.zipFile = it }
         }
+        if (report[SettingsUiDone.RESULT] == SettingsUiJobResult.OK) made = workspace else workspace.close()
+        return report
     }
 
     private suspend fun write(context: Context, uri: Uri?): Array<String> {
