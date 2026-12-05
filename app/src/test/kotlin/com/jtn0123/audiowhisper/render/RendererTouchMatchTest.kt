@@ -170,9 +170,11 @@ class RendererTouchMatchTest {
         r.finger(0,longArrayOf(DOWN),250f,70f)
         assertTrue(CURSOR_RIGHT in r.finger(2,longArrayOf(DOWN+16*MS),290f,70f))
         r.keys(letterAt(2))
-        // Steps under half the swipe distance, which only a precise swipe under way takes.
-        val after=r.finger(2,longArrayOf(DOWN+32*MS),300f,70f)+r.finger(2,longArrayOf(DOWN+48*MS),310f,70f)
-        assertTrue(CURSOR_RIGHT in after,"$after")
+        // Steps of 10 dp, under half the swipe distance, each of which only a precise swipe under way takes.
+        for((i,x) in listOf(300f,310f).withIndex()) {
+            val step=r.finger(2,longArrayOf(DOWN+(32+16*i)*MS),x,70f)
+            assertTrue(CURSOR_RIGHT in step,"$step")
+        }
         val lift=r.finger(1,longArrayOf(DOWN+64*MS),310f,70f)
         assertTrue(SWIPE_ACTION !in lift,"$lift")
     }
@@ -181,8 +183,10 @@ class RendererTouchMatchTest {
         r.finger(0,longArrayOf(DOWN),350f,70f)
         assertTrue(SELECT_CHARACTERS in r.finger(2,longArrayOf(DOWN+16*MS),310f,70f))
         r.keys(letterAt(3))
-        val after=r.finger(2,longArrayOf(DOWN+32*MS),300f,70f)+r.finger(2,longArrayOf(DOWN+48*MS),290f,70f)
-        assertTrue(SELECT_CHARACTERS in after,"$after")
+        for((i,x) in listOf(300f,290f).withIndex()) {
+            val step=r.finger(2,longArrayOf(DOWN+(32+16*i)*MS),x,70f)
+            assertTrue(SELECT_CHARACTERS in step,"$step")
+        }
         // DELETE_CHARACTERS_PRECISELY deletes what it selected at the lift.
         val lift=r.finger(1,longArrayOf(DOWN+64*MS),290f,70f)
         assertTrue(DELETE_SELECTION in lift && SWIPE_ACTION !in lift,"$lift")
