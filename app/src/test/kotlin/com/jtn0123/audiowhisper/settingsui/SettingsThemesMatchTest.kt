@@ -15,7 +15,8 @@ internal val themeRoutes = listOf("settings/theme/manage/SELECT_DAY", "settings/
 /**
  * The theme manager through the real native settings, its report built by SettingsThemes' own [themeRow], against
  * what the frozen ThemeManagerScreen did with the same index: the same boxes in the same order, and the same
- * preference value written when a theme is tapped. Every id and label is made up.
+ * preference value written when a theme is tapped. The boxes are checked against the frozen screen's
+ * answers in golden/settings-themes-grouping.txt. Every id and label is made up.
  */
 class SettingsThemesMatchTest {
     private val font = File("../fastlane/staging/fonts/Roboto-Light.ttf").absolutePath
@@ -27,11 +28,6 @@ class SettingsThemesMatchTest {
 
     /** An extension of the index: its id, title and themes as (id, label, night). */
     private data class Ext(val id: String, val title: String, val themes: List<Triple<String, String, Boolean>>)
-
-    /** ThemeManagerScreen's grouping: `buildMap { put(ext.meta.id, ext.themes) }`, each sorted by label. */
-    private fun reference(index: List<Ext>): List<Pair<String, List<String>>> =
-        buildMap { for (ext in index) put(ext.id, ext.themes) }.mapValues { (_, t) -> t.sortedBy { it.second } }
-            .map { (id, t) -> id to t.map { it.second } }
 
     private fun report(index: List<Ext>) = index.flatMap { ext ->
         themeRow(SettingsUiThemeKind.EXTENSION, ext.id, label = ext.title).toList() +
@@ -47,8 +43,7 @@ class SettingsThemesMatchTest {
         return state(n, SettingsUiOp.THEMES, *report(index))
     }
 
-    @Test fun theBoxesListTheIndexAsThemeManagerScreenGroupedAndSortedIt() {
-        val tape = GoldenTape.ofReference("settings-themes-grouping")
+    @Test fun theBoxesListTheIndexAsThemeManagerScreenGroupedAndSortedIt() = GoldenTape.check("settings-themes-grouping") { tape ->
         val random = Random(4242)
         val labels = listOf("Zed", "apple", "Éclair", "Ölfarbe", "zed", "Zed", "🌙 Moon", "ﬃ", "a", "A", "")
         repeat(40) {
@@ -59,12 +54,9 @@ class SettingsThemesMatchTest {
             }
             KeyboardRenderer(arrayOf(font)).use { n ->
                 val radios = nodes(open(n, index)).filter { it.text("role") == "radio" }.map { it.text("label") }
-                val expected = reference(index).flatMap { it.second }
-                assertEquals(expected, radios)
-                tape.record(expected)
+                tape.record(radios)
             }
         }
-        tape.finish()
     }
 
     @Test fun aTapWritesWhatTheComponentSerializerStoresAndThePreviewNamesIt() {
