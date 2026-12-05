@@ -1,0 +1,98 @@
+"""The five inline copies in lib/rust's Match tests: the cases ReferenceChromeSizing,
+ReferenceOneHanded, ReferenceSegmentation, ReferencePanelScroll and ReferenceSubtypePanel, each
+declared inside its test, caught. No other script covers this code; the crates' own tests cover
+some of it."""
+CRATES = 'lib/rust/crates/'
+CHROME, BIND = CRATES + 'render/src/ime_chrome.rs', CRATES + 'awnative/src/render_chrome.rs'
+SEGMENTS = CRATES + 'dictation/src/segmentation.rs'
+SCROLL, ORACLE = CRATES + 'render/src/panel_scroll.rs', CRATES + 'awnative/src/panel_oracle.rs'
+PANEL, SUBTYPES = CRATES + 'render/src/subtype_panel.rs', CRATES + 'awnative/src/render_subtypes.rs'
+MODULE = ':lib:rust'
+TARGETS = {
+    'chrome': ['*ChromeSizingMatchTest'],
+    'one-handed': ['*OneHandedMatchTest'],
+    'segmentation': ['*DictationSegmentationMatchTest'],
+    'scroll': ['*PanelScrollMatchTest'],
+    'subtypes': ['com.jtn0123.audiowhisper.rust.SubtypeMatchTest'],
+}
+CASES = [
+    # The chrome's font scale and row heights.
+    ('font-scaled-when-off', CHROME, 'if enabled && portrait {', 'if enabled || portrait {', 'chrome'),
+    ('font-percent-off-by-one', CHROME, 'base as f32 / 100.0', '(base - 1) as f32 / 100.0', 'chrome'),
+    ('font-arguments-swapped', BIND, '        c[0],\n        c[1],\n        c[2] != 0,',
+     '        c[1],\n        c[0],\n        c[2] != 0,', 'chrome'),
+    ('rows-orientation-swapped', CHROME, 'let factor = if is_landscape {', 'let factor = if !is_landscape {',
+     'chrome'),
+    ('landscape-rows-compacted', CHROME, '        landscape as f32 / 100.0\n    } else {',
+     '        landscape as f32 / 100.0 * if enabled { scale as f32 / 100.0 } else { 1.0 }\n    } else {', 'chrome'),
+    ('rows-never-compacted', CHROME, 'portrait as f32 / 100.0 * if enabled { scale as f32 / 100.0 } else { 1.0 }',
+     'portrait as f32 / 100.0', 'chrome'),
+    ('smartbar-a-whole-row', CHROME, '[row, row * 0.753]', '[row, row]', 'chrome'),
+    ('smartbar-share-rounded', CHROME, 'row * 0.753', 'row * 0.75', 'chrome'),
+    ('rows-arguments-swapped', BIND, 'row_heights(base, c[0], c[1], c[2], c[3] != 0, c[4] != 0)',
+     'row_heights(base, c[1], c[0], c[2], c[3] != 0, c[4] != 0)', 'chrome'),
+    # The one-handed weights and side buttons.
+    ('one-handed-in-landscape', CHROME, 'let keyboard = if !enabled || landscape {', 'let keyboard = if !enabled {',
+     'one-handed'),
+    ('one-handed-sides-swapped', CHROME, 'if enabled && !landscape && end {', 'if enabled && !landscape && !end {',
+     'one-handed'),
+    ('one-handed-scale-off-by-one', CHROME, '        scale as f32 / 100.0\n    };',
+     '        (scale + 1) as f32 / 100.0\n    };', 'one-handed'),
+    ('close-button-full-height', CHROME, 'let close = width.min(height);', 'let close = height;', 'one-handed'),
+    ('move-button-full-height', CHROME, 'rect(0.0, close, width, (height - close).max(0.0)),',
+     'rect(0.0, close, width, height),', 'one-handed'),
+    ('one-handed-arguments-swapped', BIND, 'one_handed(c[0] != 0, c[1] != 0, c[2], c[3] != 0)',
+     'one_handed(c[1] != 0, c[0] != 0, c[2], c[3] != 0)', 'one-handed'),
+    # Dictation's audio history, lead-in and previews.
+    ('lead-in-a-sample-short', SEGMENTS, 'self.slice(start - LEAD_IN, start)', 'self.slice(start - LEAD_IN + 1, start)',
+     'segmentation'),
+    ('phrase-end-forgotten', SEGMENTS, 'self.last_end = start + samples.len() as i64;', 'self.last_end = start;',
+     'segmentation'),
+    ('speech-kept-after-a-phrase', SEGMENTS, '        self.speech_from = None;\n        audio\n', '        audio\n',
+     'segmentation'),
+    ('first-preview-at-once', SEGMENTS, 'self.next_preview = now + PREVIEW_EVERY / 2;', 'self.next_preview = now;',
+     'segmentation'),
+    ('previews-every-half-second', SEGMENTS, 'self.next_preview = now + PREVIEW_EVERY;',
+     'self.next_preview = now + PREVIEW_EVERY / 2;', 'segmentation'),
+    ('preview-unbounded', SEGMENTS, 'Some(self.slice(from.max(now - PREVIEW_MAX), now))',
+     'Some(self.slice(from, now))', 'segmentation'),
+    ('silence-keeps-the-speech-start', SEGMENTS, '        if !detected {\n            self.speech_from = None;\n',
+     '        if !detected {\n', 'segmentation'),
+    ('lead-in-overlaps-the-last-phrase', SEGMENTS, 'self.last_end.max(now - DETECTION_DELAY - LEAD_IN)',
+     '(now - DETECTION_DELAY - LEAD_IN)', 'segmentation'),
+    ('detection-delay-without-the-window', SEGMENTS,
+     '(SAMPLE_RATE as f32 * MIN_SPEECH_SECONDS) as i64 + VAD_WINDOW as i64;',
+     '(SAMPLE_RATE as f32 * MIN_SPEECH_SECONDS) as i64;', 'segmentation'),
+    ('history-a-second-short', SEGMENTS, 'SAMPLE_RATE * (MAX_SPEECH_SECONDS as usize + 5);',
+     'SAMPLE_RATE * (MAX_SPEECH_SECONDS as usize + 4);', 'segmentation'),
+    ('slice-past-the-end', SEGMENTS, 'let last = until.min(self.end);', 'let last = until;', 'segmentation'),
+    ('slice-before-the-start', SEGMENTS, 'let first = from.max(self.end - HISTORY as i64).max(0);',
+     'let first = from.max(self.end - HISTORY as i64);', 'segmentation'),
+    # The panels' fling spline.
+    ('friction-doubled', SCROLL, 'let coefficient = 0.015 * (386.0878', 'let coefficient = 0.03 * (386.0878', 'scroll'),
+    ('rate-in-double-precision', SCROLL, '(0.78_f64.ln() / 0.9_f64.ln()) as f32 as f64',
+     '(0.78_f64.ln() / 0.9_f64.ln())', 'scroll'),
+    ('duration-in-seconds', SCROLL, '(1000.0 * (logarithm / (rate - 1.0)).exp()) as i64',
+     '((logarithm / (rate - 1.0)).exp()) as i64', 'scroll'),
+    ('spline-start-tension', SCROLL, '(1.0 - x) * 0.175 + x * 0.350_000_02', '(1.0 - x) * 0.17 + x * 0.350_000_02',
+     'scroll'),
+    ('spline-end-tension', SCROLL, 'coefficient * ((1.0 - x) * 0.5 + x) + x * x * x',
+     'coefficient * ((1.0 - x) * 0.5 + x * 0.9) + x * x * x', 'scroll'),
+    ('spline-ends-a-step-early', SCROLL, 'if index >= 100 {', 'if index >= 99 {', 'scroll'),
+    ('time-unclamped-below', SCROLL, 'let time = time.clamp(0.0, 1.0);', 'let time = time.min(1.0);', 'scroll'),
+    ('interpolated-from-the-next-sample', SCROLL, '    table[index]\n        + (time',
+     '    table[index + 1]\n        + (time', 'scroll'),
+    ('fling-ignores-direction', ORACLE, 'distance * c[1].signum() * render::panel_scroll::fraction(c[2]),',
+     'distance * render::panel_scroll::fraction(c[2]),', 'scroll'),
+    # The subtype panel's rows.
+    ('rows-reversed', PANEL, '        .zip(labels)\n        .map(', '        .zip(labels)\n        .rev()\n        .map(',
+     'subtypes'),
+    ('first-row-dropped', PANEL, '        .zip(labels)\n        .map(', '        .zip(labels)\n        .skip(1)\n        .map(',
+     'subtypes'),
+    ('selected-by-position', PANEL, '        .map(|(&id, label)| (id, label.clone(), id == selected))',
+     '        .enumerate()\n        .map(|(i, (&id, label))| (id, label.clone(), i as i64 == selected))', 'subtypes'),
+    ('negative-id-never-selected', PANEL, '(id, label.clone(), id == selected)',
+     '(id, label.clone(), id == selected && selected >= 0)', 'subtypes'),
+    ('ids-read-unsigned', SUBTYPES, '[id.to_string(), label, selected.to_string()]',
+     '[(id as u64).to_string(), label, selected.to_string()]', 'subtypes'),
+]
