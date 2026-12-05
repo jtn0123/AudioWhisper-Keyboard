@@ -5,6 +5,7 @@
 stopped and a field is focused, the keyboard window slides in with no keys, sometimes black.
 
 1. [Why the window slides in empty](#why-the-window-slides-in-empty)
+2. [A frame its buffers do not fit waits for them](#a-frame-its-buffers-do-not-fit-waits-for-them)
 
 ## Why the window slides in empty
 
@@ -100,3 +101,50 @@ that time the key area is black.
 | Warm | 0 | 0 | 1 |
 
 Every cold start logged `post_error` on its first surface.
+
+## A frame its buffers do not fit waits for them
+
+**Before.** The render thread drew every scene it was given. A scene taller than its buffers could
+not be posted, so the thread logged `post_error` and ended. `surfaceChanged` then detached the
+worker, joining its thread on the main thread, and attached a new one, which acquired the surface
+again.
+
+**Now.**
+
+* The render thread draws a scene only when its buffers are the scene's size (`Sizing` in
+  `render_sizing.rs`). A scene of another size is held, undrawn; a newer scene takes its place.
+* `surfaceChanged` no longer detaches: it attaches again. `render::attach` finds the worker
+  already drawing to that native window, as a SurfaceView keeps its surface when it is resized,
+  and tells its thread the new size (`Worker::resized`). The thread makes its buffers and its CPU
+  renderer that size and draws the held scene, or a newer one, whole.
+* A new worker is still made for a new surface, for a worker whose thread has ended on an error,
+  and for the GPU renderer (`hybrid`, in no build that ships), which cannot be resized.
+* The Rust settings screen attaches on every `surfaceChanged` too, so its worker is now resized
+  rather than replaced. Its frame of the new size, made in `onSizeChanged`, is held until then
+  ([decisions](decisions.md#a-frame-its-buffers-do-not-fit-waits-for-them-2026-12-05)).
+
+**Test.** `render_sizing.rs` has 6 tests:
+
+* a cold start, replayed with the native session's own scenes. The buffers are made for the scene
+  without keys. The scene with q above a, whose popups need headroom, is held. The resize draws
+  it, once;
+* a newer scene that comes with the resize is drawn in the held one's place;
+* a scene that fits drops one held before it;
+* a held scene waits for the resize that fits it;
+* a scene of another width, or a shorter one, is held too;
+* a resize with nothing held draws nothing.
+
+With the old rule, every scene drawn whatever its size, five of the six fail, the cold start among
+them. The thread and the view that use the rule run only on Android; the emulator's cold starts
+check them.
+
+**Mutations** (`cold-start-mutations.py`, all caught):
+
+| Case | Fault |
+|---|---|
+| `drawn-at-any-size` | every scene is drawn whatever its size, the rule before |
+| `resize-ignored` | a resize does not change the buffers' size |
+| `held-never-drawn` | a held scene is dropped at the resize, not drawn |
+| `held-before-newest` | the held scene is drawn before a newer one |
+| `superseded-scene-kept` | a scene that fits does not drop the one held before it |
+| `width-ignored` | only the heights are compared |

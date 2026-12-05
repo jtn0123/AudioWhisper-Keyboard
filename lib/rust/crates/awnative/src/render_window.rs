@@ -10,6 +10,7 @@ use std::{
     time::Instant,
 };
 
+use crate::render_sizing::{Size, Sizing};
 use crate::surface_bounds::Rect as ARect;
 #[repr(C)]
 struct Buffer {
@@ -68,6 +69,19 @@ fn dirty(scene: &Scene, damage: Rect) -> ARect {
 }
 
 impl Window {
+    /// Makes the buffers `size`, RGBA_8888 (format 1); false if the platform refuses.
+    fn configure(&self, (width, height): Size) -> bool {
+        // SAFETY: the window is live; only its owner, before its thread starts or on it, calls this.
+        unsafe {
+            ANativeWindow_setBuffersGeometry(
+                self.raw as *mut c_void,
+                width.into(),
+                height.into(),
+                1,
+            ) == 0
+        }
+    }
+
     fn post(&self, scene: &Scene, pixels: &[u8], damage: Rect) -> bool {
         let window = self.raw as *mut c_void;
         let mut dirty = dirty(scene, damage);
@@ -121,10 +135,12 @@ impl Window {
     }
 }
 
-/// The next scene to draw, with its touch time, Choreographer frame time and vsync id.
+/// The next scene to draw, with its touch time, Choreographer frame time and vsync id, and the
+/// size the surface was resized to.
 #[derive(Debug, Default)]
 struct Pending {
     next: Option<(Scene, i64, i64, i64)>,
+    resize: Option<Size>,
     stop: bool,
 }
 
@@ -132,6 +148,10 @@ struct Pending {
 pub struct Worker {
     shared: Arc<(Mutex<Pending>, Condvar)>,
     thread: Option<JoinHandle<()>>,
+    /// The native window the thread draws to, kept only to know it again in [`Worker::resized`].
+    window: usize,
+    /// What it was started with: `hybrid` and `timeline`.
+    mode: (bool, bool),
 }
 
 impl Worker {
@@ -153,24 +173,14 @@ impl Worker {
             return Err(illegal("could not acquire surface"));
         }
         let generation = NEXT_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let window = Window {
-            raw: window as usize,
-            generation,
-        };
+        let raw = window as usize;
+        let window = Window { raw, generation };
         let live = LIVE_WINDOWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         log(&format!(
             "window acquired generation={generation} live={live}"
         ));
-        // SAFETY: window is owned and no render thread is using it yet. Format 1 is WINDOW_FORMAT_RGBA_8888.
-        if unsafe {
-            ANativeWindow_setBuffersGeometry(
-                window.raw as *mut c_void,
-                width as i32,
-                height as i32,
-                1,
-            )
-        } != 0
-        {
+        // No render thread is using the window yet.
+        if !window.configure((width, height)) {
             return Err(illegal("could not configure native buffer"));
         }
         let shared = Arc::new((Mutex::new(Pending::default()), Condvar::new()));
@@ -192,7 +202,47 @@ impl Worker {
         Ok(Self {
             shared,
             thread: Some(thread),
+            window: raw,
+            mode: (hybrid, timeline),
         })
+    }
+
+    /// Whether this worker already draws to `surface`'s native window, as `mode` asks, on the
+    /// CPU. If so, its thread makes its buffers `size` before its next frame and goes on: a
+    /// SurfaceView keeps its surface when it is resized, so `surfaceChanged` comes here. A worker
+    /// on the GPU renderer (`hybrid`), or one whose thread has ended on an error, is replaced
+    /// instead, as every worker used to be.
+    pub fn resized(
+        &self,
+        env: *mut JNIEnv,
+        surface: jobject,
+        size: Size,
+        mode: (bool, bool),
+    ) -> Result<bool> {
+        let running = self.thread.as_ref().is_some_and(|t| !t.is_finished());
+        if !running
+            || mode.0
+            || mode != self.mode
+            || surface.is_null()
+            || size.0 == 0
+            || size.1 == 0
+        {
+            return Ok(false);
+        }
+        // SAFETY: JNI Surface is a live local reference; fromSurface acquires an independent native reference.
+        let window = unsafe { ANativeWindow_fromSurface(env, surface) };
+        if window.is_null() {
+            return Err(illegal("could not acquire surface"));
+        }
+        let same = window as usize == self.window;
+        // SAFETY: the reference fromSurface just acquired; the worker holds its own.
+        unsafe { ANativeWindow_release(window) };
+        if same {
+            let (lock, ready) = &*self.shared;
+            lock.lock().unwrap_or_else(|e| e.into_inner()).resize = Some(size);
+            ready.notify_one();
+        }
+        Ok(same)
     }
 
     pub fn submit(&self, scene: Scene, touch: i64, frame: i64, vsync: i64) {
@@ -235,22 +285,11 @@ fn run(
         None
     };
     let mut engine =
-        gpu.unwrap_or_else(|| Engine::Cpu(Box::new(Raster::shared(width, height, fonts))));
+        gpu.unwrap_or_else(|| Engine::Cpu(Box::new(Raster::shared(width, height, fonts.clone()))));
     crate::render_profile::heap(3, 0, width as usize * height as usize * 4);
     // Declared after `window` (a parameter), so it is dropped, and detached, first.
     let mut presenter = match &engine {
-        Engine::Cpu(_) if timeline => {
-            let presenter = crate::render_surface::SurfacePresenter::new(
-                window.raw as *mut c_void,
-                width,
-                height,
-            );
-            log(&format!(
-                "surface_control={}",
-                u8::from(presenter.is_some())
-            ));
-            presenter
-        }
+        Engine::Cpu(_) if timeline => timeline_presenter(&window, (width, height)),
         _ => None,
     };
     let mut previous = Scene::default();
@@ -263,19 +302,48 @@ fn run(
             initialization.elapsed().as_nanos()
         ));
     }
+    let mut sizing = Sizing::new((width, height));
     let (lock, ready) = &*shared;
     loop {
         let mut pending = lock.lock().unwrap_or_else(|e| e.into_inner());
-        while pending.next.is_none() && !pending.stop {
+        while pending.next.is_none() && pending.resize.is_none() && !pending.stop {
             pending = ready.wait(pending).unwrap_or_else(|e| e.into_inner());
         }
         if pending.stop {
             break;
         }
-        let Some((scene, touch, frame, vsync)) = pending.next.take() else {
+        let resized = pending.resize.take();
+        let newest = pending.next.take();
+        drop(pending);
+        if let Some(size) = resized {
+            // The presenter holds buffers of the old size, so it goes before they change.
+            presenter = None;
+            if !window.configure(size) {
+                log("resize_error");
+                break;
+            }
+            // Only a worker on the CPU is resized (`Worker::resized`). It draws the next scene whole.
+            if let Some(raster) = engine.cpu() {
+                *raster = Raster::shared(size.0, size.1, fonts.clone());
+                raster.set_profiling(profiling);
+                if timeline {
+                    presenter = timeline_presenter(&window, size);
+                }
+            }
+            previous = Scene::default();
+            log(&format!(
+                "window resized generation={} size={}x{}",
+                window.generation, size.0, size.1
+            ));
+        }
+        let newest = newest.map(|next| {
+            let size = (next.0.width, next.0.buffer_height());
+            (next, size)
+        });
+        // A scene its buffers do not fit yet is held until a resize makes them its size.
+        let Some((scene, touch, frame, vsync)) = sizing.wake(resized, newest) else {
             continue;
         };
-        drop(pending);
         let regions = previous.damage_regions(&scene);
         let Some(damage) = regions.iter().copied().reduce(render::scene::union) else {
             continue;
@@ -322,7 +390,8 @@ fn run(
         };
         let posted = monotonic_ns();
         if previous.width == 0 {
-            crate::render_profile::heap(4, 0, width as usize * height as usize * 4);
+            let bytes = usize::from(scene.width) * usize::from(scene.buffer_height()) * 4;
+            crate::render_profile::heap(4, 0, bytes);
         }
         if profiling && let Some(raster) = engine.cpu() {
             let p = raster.profile();
@@ -377,6 +446,20 @@ fn run(
         ));
         previous = scene;
     }
+}
+
+/// The timeline's presenter for buffers `size`, if the platform gives one.
+fn timeline_presenter(
+    window: &Window,
+    (width, height): Size,
+) -> Option<crate::render_surface::SurfacePresenter> {
+    let presenter =
+        crate::render_surface::SurfacePresenter::new(window.raw as *mut c_void, width, height);
+    log(&format!(
+        "surface_control={}",
+        u8::from(presenter.is_some())
+    ));
+    presenter
 }
 
 pub(crate) fn profile_enabled() -> bool {

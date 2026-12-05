@@ -41,6 +41,8 @@ mod render_content;
 mod render_fonts;
 mod render_input;
 mod render_profile;
+#[cfg(any(target_os = "android", test))]
+mod render_sizing;
 pub(crate) mod render_smartbar;
 #[cfg(target_os = "android")]
 mod render_surface;

@@ -292,7 +292,8 @@ pub fn popup(native: i64, key: i32, labels: &[Vec<u16>], codes: &[i32]) -> Resul
 }
 
 /// Draws to `surface`, an Android `Surface`, from a worker thread, which owns the native window
-/// it acquires.
+/// it acquires, in buffers the scene's size. Attached again to the same surface, after a resize,
+/// the worker resizes its buffers and goes on (E72, docs/cold-start-blank.md).
 pub fn attach(
     env: &Env,
     native: i64,
@@ -303,13 +304,19 @@ pub fn attach(
     session(native, |s| {
         #[cfg(target_os = "android")]
         {
+            let size = (s.scene.width, s.scene.buffer_height());
+            if let Some(worker) = &s.worker
+                && worker.resized(env.raw(), surface, size, (hybrid, timeline))?
+            {
+                return Ok(());
+            }
             s.worker.take();
             s.worker = Some(crate::render_window::Worker::new(
                 env.raw(),
                 surface,
                 s.fonts.clone(),
-                s.scene.width,
-                s.scene.buffer_height(),
+                size.0,
+                size.1,
                 hybrid,
                 timeline,
             )?);

@@ -244,7 +244,10 @@ and `surfaceChanged` starts a new one with buffers of the new size. The scene ch
 narrower, taller frame could write rows past the buffer's end. Scaling or cropping the odd frame
 was not worth it: it is one frame, mid-resize, drawn into buffers about to be replaced. **Would
 change if** the phone shows a blank frame when the Rust settings screen rotates or resizes; then
-keep the worker and skip only that frame, or remake the buffers in `onSizeChanged`.
+keep the worker and skip only that frame, or remake the buffers in `onSizeChanged`. **Changed
+2026-12-05:** a frame of another size no longer ends the worker. It is held until
+`surfaceChanged` resizes the same worker's buffers, and then drawn
+([below](#a-frame-its-buffers-do-not-fit-waits-for-them-2026-12-05)). The copy's checks stay.
 
 ## The auto-commit reuses the strip's decode when nothing has changed (2026-11-16)
 
@@ -1047,3 +1050,19 @@ from Rust for them.
 
 **Would change if** looking a name up on every system-language change were measurable. It is one
 ICU lookup a change, against main's one a subtype switch.
+
+## A frame its buffers do not fit waits for them (2026-12-05)
+
+The keyboard's render thread draws a scene only into buffers of the scene's size. It holds a scene
+of another size, undrawn, until `surfaceChanged` makes the buffers that size; then the same
+thread, on the same native window, remakes its buffers and its CPU renderer and draws the scene
+whole (`render_sizing.rs`, `Worker::resized`). It used to draw the scene, fail to post it and
+end, and `surfaceChanged` replaced the worker. On a cold start that cost every start a second
+surface and a join on the main thread, and kept the keys off the screen until the second worker's
+first frame (E72, [cold-start-blank](cold-start-blank.md)). The Rust settings screen attaches the
+same way, so its worker is resized too. Drawing at the new size once the surface has it was chosen
+over making the buffers the scene's size before the surface grows, which the surface's queue would
+drop, and over making the scene the surface's size, which would draw the keys without the
+headroom their popups need. The GPU renderer, kept only to be measured, is still replaced, as it
+cannot be resized. **Would change if** a device gives a resized SurfaceView a new native window;
+the worker is then replaced, as before, which costs a surface but draws the same.

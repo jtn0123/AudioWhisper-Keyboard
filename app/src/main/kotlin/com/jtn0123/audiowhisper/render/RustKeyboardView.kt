@@ -36,7 +36,10 @@ internal data class KeyboardSnapshot(
     val panels: RendererPanels, val editorOptions: IntArray, val search: RendererSearch, val watermark: IntArray, val previewText: String,
 )
 
-/** A fresh native worker owns each surface generation. Destruction joins it before releasing its window. */
+/**
+ * A native worker owns each surface: resized with it, and replaced only with it. Destruction joins
+ * it before releasing its window.
+ */
 class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.Callback, Choreographer.FrameCallback {
     private val manager by context.keyboardManager()
     private val nlp by context.nlpManager()
@@ -203,7 +206,8 @@ class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.C
         surfaceReady = true
         if (released) return
         cancelInput()
-        if (liveSurface) native.detach()
+        // The same surface at a new size, as when the keys' headroom makes it taller on a cold
+        // start: attaching again resizes the live worker's buffers rather than replacing it (E72).
         liveSurface = false
         // update() also attaches when the first snapshot arrives after this callback.
         if (snapshot != null && width > 0 && height > 0) updateScene()
