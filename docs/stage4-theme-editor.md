@@ -1136,10 +1136,12 @@ leaves *Deleted Source set* and *Undo* where it was, with the remaining set's mo
 (`30-source-set-deleted-undo.png`). *Undo* brings back both sets with their buttons as before.
 The extension was discarded unsaved.
 
-**How the fields were typed.** agent-device's `fill` cannot type into the renderer's fields: it
-fails with *Field focus was refused*. The values were typed by focusing the field with our
-keyboard up and clearing it with our keyboard's Backspace, then selecting agent-device's helper
-input method, tapping the field and using `type`. So our keyboard's Backspace was seen editing a
+**How the fields were typed.** agent-device's `fill` could not type into the renderer's fields: it
+failed with *Field focus was refused* (fixed since,
+[settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)).
+The values were typed by focusing the field with our keyboard up and clearing it with our
+keyboard's Backspace, then selecting agent-device's helper input method, tapping the field and
+using `type`. So our keyboard's Backspace was seen editing a
 Rust field (a data point for E21), but its letters were not.
 
 Afterwards the test extensions were deleted, Floris Day was chosen again, our keyboard was
@@ -1192,8 +1194,11 @@ code: `ExtensionEditScreen`, `AppPrefs` and `EnumDisplayEntries` changed only th
 * **E32:** no device check chose a file. Pick a font from the archive files as an `@font` set's
   `src`, and an image, save, and check the keyboard draws them; move one of two source sets that
   differ and check the saved order.
-* **E33:** agent-device's `fill` fails on the renderer's fields with *Field focus was refused*.
-  Find what it asks of the field, and whether TalkBack or switch access meets the same refusal.
+* **E33:** agent-device's `fill` failed on the renderer's fields with *Field focus was refused*.
+  (Fixed since: the edit nodes take focus, text and selection as an `EditText` does, and `fill`
+  works,
+  [settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33).
+  TalkBack heard and Switch Access are E71.)
 
 ## What remains
 
