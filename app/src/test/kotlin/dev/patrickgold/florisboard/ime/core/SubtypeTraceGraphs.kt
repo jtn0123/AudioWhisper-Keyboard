@@ -4,8 +4,8 @@ import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.render.KeyGraphFactsInput
 import com.jtn0123.audiowhisper.render.RustKeyboard
 import com.jtn0123.audiowhisper.render.TRACE_PLATFORM
-import com.jtn0123.audiowhisper.render.referenceLabelResource
 import com.jtn0123.audiowhisper.render.traceAnswer
+import com.jtn0123.audiowhisper.render.traceLabelResource
 import com.jtn0123.audiowhisper.rust.InputProtocol
 import com.jtn0123.audiowhisper.rust.InputRules
 import com.jtn0123.audiowhisper.rust.KeyGraph
@@ -86,7 +86,7 @@ internal class SubtypeTraceGraphs(
             evaluated[0].toULong(), 1, random.nextInt(8), random.nextBoolean(), random.nextInt(5), random.nextBoolean(),
             random.nextBoolean(), false, random.nextBoolean(), 0, false, 0, random.nextBoolean(), "", "English",
             KeyHintConfiguration(KeyHintMode.entries.random(random), KeyHintMode.entries.random(random), random.nextBoolean()),
-            emptyList(), KEY_LABEL_RESOURCES.map { TRACE_PLATFORM.string(referenceLabelResource(it)) },
+            emptyList(), KEY_LABEL_RESOURCES.map { TRACE_PLATFORM.string(traceLabelResource(it)) },
         )
     }
 

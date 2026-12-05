@@ -3,6 +3,7 @@ package com.jtn0123.audiowhisper.render
 import androidx.compose.ui.unit.LayoutDirection
 import com.jtn0123.audiowhisper.rust.InputProtocol
 import com.jtn0123.audiowhisper.rust.InputRules
+import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.core.SubtypeLayoutMap
 import dev.patrickgold.florisboard.ime.input.InputShiftState
@@ -16,6 +17,7 @@ import dev.patrickgold.florisboard.ime.keyboard.LayoutType
 import dev.patrickgold.florisboard.ime.keyboard.extCoreLayout
 import dev.patrickgold.florisboard.ime.keyboard.extCorePopupMapping
 import dev.patrickgold.florisboard.ime.ImeUiMode
+import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyHintConfiguration
 import dev.patrickgold.florisboard.ime.text.key.KeyHintMode
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
@@ -160,7 +162,7 @@ internal class TraceInputs(private val random: Random) {
             random.nextBoolean(), random.nextInt(4) == 0, random.nextBoolean(), random.nextInt(3),
             random.nextInt(4) == 0, random.nextInt(4), random.nextBoolean(), LANGUAGES.random(random),
             DEFAULT_LANGUAGES.random(random), hints(),
-            slots, KEY_LABEL_RESOURCES.map { TRACE_PLATFORM.string(referenceLabelResource(it)) },
+            slots, KEY_LABEL_RESOURCES.map { TRACE_PLATFORM.string(traceLabelResource(it)) },
         )
     }
 
@@ -246,4 +248,22 @@ internal class TraceInputs(private val random: Random) {
          */
         val OPTION_FLAGS = listOf(0x40000000, 0x1000000, 0x8000000, 0x4000000, 0x10000000, 0x2000000, Int.MIN_VALUE)
     }
+}
+
+/**
+ * The string resource production's `keyLabelResource` reads for label resource [token], whose
+ * string [TRACE_PLATFORM] names.
+ */
+internal fun traceLabelResource(token: Int): Int = when (token) {
+    KeyCode.PHONE_PAUSE -> R.string.key__phone_pause
+    KeyCode.PHONE_WAIT -> R.string.key__phone_wait
+    KeyCode.IME_UI_MODE_TEXT, KeyCode.VIEW_CHARACTERS -> R.string.key__view_characters
+    KeyCode.VIEW_NUMERIC, KeyCode.VIEW_NUMERIC_ADVANCED -> R.string.key__view_numeric
+    KeyCode.VIEW_PHONE -> R.string.key__view_phone
+    KeyCode.VIEW_PHONE2 -> R.string.key__view_phone2
+    KeyCode.VIEW_SYMBOLS -> R.string.key__view_symbols
+    KeyCode.VIEW_SYMBOLS2 -> R.string.key__view_symbols2
+    KeyCode.HALF_SPACE -> R.string.key__view_half_space
+    KeyCode.KESHIDA -> R.string.key__view_keshida
+    else -> error("Unknown native label resource")
 }
