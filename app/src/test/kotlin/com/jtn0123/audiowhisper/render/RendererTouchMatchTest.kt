@@ -13,11 +13,11 @@ import kotlinx.serialization.json.long
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 
 /**
- * Full JNI packets versus the frozen Compose controller, swipe policy and Kotlin detectors. The
- * controller's packets are recorded on golden tapes too (docs/phase6-kotlin-references.md).
+ * Full JNI touch packets, checked against the golden tapes of the packets the frozen Compose
+ * controller, swipe policy and Kotlin detectors gave before they were deleted
+ * (docs/phase6-kotlin-references.md).
  */
 class RendererTouchMatchTest {
     private val codes=intArrayOf(97,101,KeyCode.SPACE,KeyCode.DELETE,KeyCode.SHIFT,
@@ -32,41 +32,31 @@ class RendererTouchMatchTest {
         r.update(floatArrayOf(keyCodes.size*100f,120f,20f),arrayOf("characters","unshifted")+Array(keyCodes.size) {"character"},
             intArrayOf(),g,Array(keyCodes.size*3) {""},emptyArray())
     }
-    /** Runs [block] on a tape of the frozen controller's packets, then finishes it. */
-    private fun taped(name: String,block: (GoldenTape) -> Unit) {
-        val tape=GoldenTape.ofReference(name)
-        block(tape)
-        tape.finish()
-    }
-    private class Trace(private val r: KeyboardRenderer,private val ref: ReferenceRendererTouch,
-        private val actions: List<SwipeAction>,private val tape: GoldenTape) {
-        var label="scripted"
+    /** Runs [block] on a tape of the renderer's packets, then checks it against the golden file. */
+    private fun taped(name: String,block: (GoldenTape) -> Unit) = GoldenTape.check(name) {block(it)}
+    private class Trace(private val r: KeyboardRenderer,private val actions: List<SwipeAction>,private val tape: GoldenTape) {
         var time=1_000_000_000L
-        var step=0
         fun event(action: Int,ids: IntArray,xy: FloatArray,index: Int=0,dt: Long=16_000_000,history: Boolean=false, freshDownTime: Boolean=false, historical: FloatArray?=null) {
             time+=dt
             val times=if(history) longArrayOf(0,time-5_000_000,time) else longArrayOf(0,time)
             if(freshDownTime) times[0]=time
             val points=if(history) (historical ?: xy)+xy else xy
-            val expected=ref.event(action,index,ids,times,points)
-            val actual=r.touch(intArrayOf(action,index)+ids,times,points)
-            compare(expected,actual,"step ${step++}, action $action")
+            record(r.touch(intArrayOf(action,index)+ids,times,points))
         }
         fun hold(id: Int,popup: Boolean=false,uninterrupted: Boolean=true) {
-            compare(ref.longPress(id,popup,uninterrupted),r.longPress(id,popup,uninterrupted),"hold step ${step++}")
+            record(r.longPress(id,popup,uninterrupted))
         }
-        private fun compare(expected: IntArray,actual: IntArray,where: String) {
-            fun normalized(a: IntArray,native: Boolean)=a.toList().chunked(3).flatMap {
-                if(it[0]==SWIPE_ACTION) listOf(it[0],if(native) actions[it[1]].ordinal else it[1],0) else it
-            }.toIntArray()
-            assertContentEquals(normalized(expected,false),normalized(actual,true),"$label $where")
-            tape.record(normalized(expected,false).joinToString(","))
+        /** Records a packet, a swipe action by the action it names rather than by its slot. */
+        private fun record(packet: IntArray) {
+            tape.record(packet.toList().chunked(3).flatMap {
+                if(it[0]==SWIPE_ACTION) listOf(it[0],actions[it[1]].ordinal,0) else it
+            }.joinToString(","))
         }
     }
-    private fun configured(r: KeyboardRenderer,tape: GoldenTape,actions: List<SwipeAction>,glide: Boolean,density: Float=1f,raw: Boolean=false,gif: Boolean=false,keyCodes: IntArray=codes): Trace {
+    private fun configured(r: KeyboardRenderer,tape: GoldenTape,actions: List<SwipeAction>,glide: Boolean,density: Float=1f,raw: Boolean=false,gif: Boolean=false): Trace {
         r.touch(intArrayOf(3,0),longArrayOf(),floatArrayOf())
         r.gestures(floatArrayOf(density,32f,if(glide) 1f else 0f,if(raw) 1f else 0f,if(gif) 1f else 0f,1f,200f,32f,1900f),actions.map {it.name}.toTypedArray())
-        return Trace(r,ReferenceRendererTouch(keyCodes,actions,glide,density,raw,gif),actions,tape)
+        return Trace(r,actions,tape)
     }
     @Test fun scriptedGestureRegressionsAndEveryConfiguredActionMatch(): Unit = taped("renderer-touch-scripted") {tape -> renderer().use {r ->
         // 300-press/e-hold event shape retained from the stage 3 benchmark, scaled to this fixture.
@@ -109,8 +99,7 @@ class RendererTouchMatchTest {
             .map {it.jsonPrimitive.long}
         assertEquals(616,offsets.size)
         renderer(keyCodes).use {r ->
-            val trace=configured(r,tape,defaults,true,keyCodes=keyCodes)
-            trace.label="recorded Android 16 benchmark"
+            val trace=configured(r,tape,defaults,true)
             var previous=0L
             for((index,offset) in offsets.withIndex()) {
                 val key=if(index<600) index/50 else 2
@@ -140,7 +129,6 @@ class RendererTouchMatchTest {
         repeat(1800) {run ->
             val actions=if(run%3==0) defaults else List(9) {SwipeAction.entries[random.nextInt(SwipeAction.entries.size)]}
             val trace=configured(r,tape,actions,run%2==0,listOf(.75f,1f,2.625f)[run%3],run%11==0,run%13==0)
-            trace.label="seeded run $run"
             val ids=mutableListOf(0);val positions=mutableMapOf(0 to (random.nextInt(9)*100f+50f to 70f))
             fun event(action: Int,index: Int=0,history: Boolean=false) {
                 trace.event(action,ids.toIntArray(),ids.flatMap {positions.getValue(it).let {p->listOf(p.first,p.second)}}.toFloatArray(),index,
