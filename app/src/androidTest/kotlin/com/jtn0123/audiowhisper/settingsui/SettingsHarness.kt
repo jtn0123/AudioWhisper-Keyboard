@@ -66,8 +66,10 @@ internal class SettingsHarness(val instrumentation: Instrumentation, explore: Bo
      * keyboard only on a start of input at least 3 s after its last bind (InputMethodManagerService's
      * TIME_TO_RECONNECT), which it tried at that kill. A field focused sooner is left unserved, so
      * while no service has come, input is started again on the focused view, as focus would.
+     *
+     * With [multiLine], the field must be a multi-line one, as the settings editor's is.
      */
-    fun awaitIme(stage: String = "IME did not show for the field") {
+    fun awaitIme(stage: String = "IME did not show for the field", multiLine: Boolean = true) {
         var seen = ""
         var nudged = SystemClock.uptimeMillis()
         try {
@@ -80,9 +82,10 @@ internal class SettingsHarness(val instrumentation: Instrumentation, explore: Bo
                         val focused = activity?.window?.decorView?.findFocus()
                         if (focused != null) checkNotNull(focused.context.getSystemService(InputMethodManager::class.java)).restartInput(focused)
                     }
-                    val multiLine = (ime?.currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
-                    seen = "service=${ime != null} shown=${ime?.isInputViewShown} multiLine=$multiLine"
-                    shown = ime != null && ime.isInputViewShown && multiLine
+                    val type = ime?.currentInputEditorInfo?.inputType ?: 0
+                    val lines = type and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
+                    seen = "service=${ime != null} shown=${ime?.isInputViewShown} multiLine=$lines"
+                    shown = ime != null && ime.isInputViewShown && (lines || !multiLine)
                 }
                 shown
             }

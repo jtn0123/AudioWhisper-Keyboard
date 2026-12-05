@@ -31,7 +31,8 @@ import kotlin.math.roundToInt
  * dragged, a value typed) and Default, the time dialog on the dial (tapped and dragged) and typed,
  * the theme manager, Back from every dialog and from the Compose screens the rows open, rotation with a dialog open,
  * and that the keyboard follows: its theme by the mode and times, its colours by the accent.
- * Then the theme editor's Save, read back from the workspace (SettingsThemeEditorDevice).
+ * First, that a field's first suggestions survive the field's start (SettingsFieldStartDevice); last, the theme
+ * editor's Save, read back from the workspace (SettingsThemeEditorDevice).
  *
  * Receipts hold booleans, counts and pixel fractions only, never typed text or a colour value.
  * The preferences it changes are put back at the end; the host restores the files as well.
@@ -49,6 +50,7 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         this.out = out
         val restore = snapshot()
         try {
+            SettingsFieldStartDevice(h, stage, ::showOnPreview, ::hideIme).run(result)
             other()
             theme()
             SettingsThemeEditorDevice(h, stage).run(result)
@@ -417,7 +419,8 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         SystemClock.sleep(150)
     }
     private fun connection(): InputConnection = checkNotNull(h.views(SettingsInputView::class.java).single().onCreateInputConnection(EditorInfo()))
-    private fun imeShown() = h.waitFor("the keyboard did not show") { var shown = false; h.main { shown = h.ime()?.isInputViewShown == true }; shown }
+    /** The keyboard up, though the walk's first focus can come before Android serves it (see awaitIme). */
+    private fun imeShown() = h.awaitIme("the keyboard did not show", multiLine = false)
 
     /** A colour or time dialog open across a rotation: closed afterwards, as Compose's remember left it. */
     private fun closedByRotation(row: String) {
@@ -479,14 +482,20 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         h.click(preset)
         confirm(row)
         h.top()
-        // The keyboard hid when the dialog opened. Shown again within about a second of hiding,
-        // the keyboard never re-attaches its key surface and stays blank, accent or no accent
-        // (owed: docs/stage4-other-theme.md), so this waits that out to keep the check on the accent.
+        showOnPreview()
+        return keyboardPixels(capture)
+    }
+    /** The keyboard on the preview field. */
+    private fun showOnPreview() {
+        // The keyboard may have just hidden, as it does when a dialog opens. Shown again within about a
+        // second of hiding, the keyboard never re-attaches its key surface and stays blank, accent or no
+        // accent (owed: docs/stage4-other-theme.md), so this waits that out to keep the check on the accent.
         SystemClock.sleep(1500)
-        val field = checkNotNull(h.nodes().firstOrNull { it.isEditable && h.label(it) == "Try out your setup" }) { "preview field absent" }
+        val field = checkNotNull(h.nodes().firstOrNull { it.isEditable && h.label(it) == "Try out your setup" }) {
+            "preview field absent"
+        }
         check(field.performAction(Node.ACTION_CLICK))
         imeShown()
-        return keyboardPixels(capture)
     }
     /**
      * The keyboard's own pixels, once its keys are drawn and two screenshots 150 ms apart agree:
