@@ -1,5 +1,6 @@
 package org.florisboard.lib.snygg
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.serialization.json.Json
@@ -51,16 +52,19 @@ class SnyggStylesheetMatchTest {
 
     @Test
     fun `every repo stylesheet and inline test document matches with exact round trips`() {
+        val inputs = GoldenTape.ofReference("snygg-corpus-inputs")
+        val tape = GoldenTape.ofReference("snygg-sheet-corpus")
         val sheets = sheets()
         assertEquals(12, sheets.count { it.first.startsWith("app/src/main/assets/ime/theme/") })
         assertTrue(sheets.isNotEmpty())
         for ((path, input) in sheets) {
+            inputs.record(listOf(path, input))
             for (flags in 0..63) {
-                try { checkSheet(input, config(flags, flags and 1 != 0)) }
+                try { checkSheet(tape, input, config(flags, flags and 1 != 0)) }
                 catch (e: AssertionError) { throw AssertionError(path, e) }
             }
             val keys = (Json.parseToJsonElement(input) as JsonObject).keys.filter { it != "\$schema" }
-            keys.forEach(::checkRule)
+            keys.forEach { checkRule(tape, it) }
         }
         var literals = 0
         val triple = "\"\"\""
@@ -69,16 +73,20 @@ class SnyggStylesheetMatchTest {
                 var input = match.groupValues[1].trimIndent()
                 if ("SCHEMA_LINE" !in input && "schemas.florisboard.org/snygg/v" !in input && "\"@defines\"" !in input) continue
                 input = input.replace("\$SCHEMA_LINE", schemaLine).replace("\${'$'}", "$")
-                for (flags in listOf(0, 63)) checkSheet(input, config(flags))
+                inputs.record(listOf(file.relativeTo(root).invariantSeparatorsPath, input))
+                for (flags in listOf(0, 63)) checkSheet(tape, input, config(flags))
                 literals++
             }
         }
         assertTrue(literals > 20, "inline test fixtures discovered: $literals")
+        inputs.finish()
+        tape.finish()
         println("Snygg corpus: ${sheets.size} file/archive stylesheets, $literals inline test documents")
     }
 
     @Test
     fun `schema versions invalid JSON duplicate rules and error precedence match`() {
+        val tape = GoldenTape.ofReference("snygg-sheet-errors")
         val schemas = listOf<String?>(null, "null", "1", "true", "{}", "[]", "\"\"", "\"bad\"",
             "\"${SnyggStylesheet.SCHEMA_V2}\"", "\"https://schemas.florisboard.org/snygg/v1/stylesheet\"",
             "\"https://schemas.florisboard.org/snygg/v02/stylesheet\"",
@@ -93,15 +101,17 @@ class SnyggStylesheetMatchTest {
             "\"key\":{\"foreground\":[]},\"bad:\":{}")
         for (schema in schemas) for (entry in entries) for (flags in 0..63) {
             val fields = listOfNotNull(schema?.let { "\"\$schema\":$it" }, entry.takeIf { it.isNotEmpty() })
-            checkSheet(fields.joinToString(",", "{", "}"), config(flags))
+            checkSheet(tape, fields.joinToString(",", "{", "}"), config(flags))
         }
         val malformed = listOf("", "{", "}", "null", "[]", "1", "true", "\"text\"", "{,}", "{\"x\":}",
             "{$schemaLine,}", "{$schemaLine} trailing", "{unquoted:2}", "{\"x\":NaN}", "{\"x\":\"\\uZZZZ\"}")
-        for (input in malformed) for (flags in 0..63) checkSheet(input, config(flags))
+        for (input in malformed) for (flags in 0..63) checkSheet(tape, input, config(flags))
+        tape.finish()
     }
 
     @Test
     fun `seeded and mutated documents match`() {
+        val tape = GoldenTape.ofReference("snygg-sheet-seeded")
         val random = Random(0x23C0DE)
         val names = listOf("key", "unknown[unknown=2,1]", "key:pressed", "bad_name", "key:bad", "@defines", "@font `A B`",
             "key[x=1..3]", "key[x=3,2,1]", "key[x=`\uD800`]", "key[a=1][b=2]", "key[b=2][a=1]")
@@ -111,7 +121,7 @@ class SnyggStylesheetMatchTest {
             val fields = mutableListOf<String>()
             if (random.nextBoolean()) fields.add(if (random.nextBoolean()) schemaLine else "\"\$schema\":\"wrong\"")
             repeat(random.nextInt(9)) { fields.add(JsonPrimitive(names.random(random)).toString() + ":" + values.random(random)) }
-            checkSheet(fields.joinToString(",", "{", "}"), config(random.nextInt(64), random.nextBoolean()))
+            checkSheet(tape, fields.joinToString(",", "{", "}"), config(random.nextInt(64), random.nextBoolean()))
         }
         for ((_, input) in sheets()) repeat(100) { iteration ->
             val changed = when (iteration % 5) {
@@ -125,7 +135,8 @@ class SnyggStylesheetMatchTest {
                     input.trimEnd().dropLast(1) + "," + JsonPrimitive(key) + ":{} }"
                 }
             }
-            checkSheet(changed, config(random.nextInt(64), random.nextBoolean()))
+            checkSheet(tape, changed, config(random.nextInt(64), random.nextBoolean()))
         }
+        tape.finish()
     }
 }

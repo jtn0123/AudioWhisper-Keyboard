@@ -1,0 +1,22 @@
+# snygg-value-generated: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 211244
+digest 4becc0a67e898586
+at 1 6a582dc31a40796f
+at 2 71891f07542081b4
+at 4 1da2a7edb0fc9d3c
+at 8 6e1beb522998420b
+at 16 7111fad532da2463
+at 32 70654d0973fc485a
+at 64 f9e1d121796e2c11
+at 128 fd67c6f47ff32472
+at 256 8d6ae9bdbcb995da
+at 512 813c6e28194eb003
+at 1024 28bd8639cd439dbb
+at 2048 530cd6c5f2e60761
+at 4096 11793d56f609c434
+at 8192 6a002af60bfa9d11
+at 16384 7e850763007c99dd
+at 32768 2d1e2d0f0245b224
+at 65536 27ec90f11cf43dd7
+at 131072 e12ff542031dddd8

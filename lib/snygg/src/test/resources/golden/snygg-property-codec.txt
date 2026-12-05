@@ -1,0 +1,17 @@
+# snygg-property-codec: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 5927
+digest a6a21c5450e5c56c
+at 1 237a42d77f5a3b15
+at 2 453af43423033674
+at 4 61a3c839759bd74d
+at 8 2302b571f0f01855
+at 16 b6c78aa6d2cff445
+at 32 74b46248469b0ce5
+at 64 54db01bd20d064a5
+at 128 ac78c0b37a088965
+at 256 3b566224cff77925
+at 512 fcd9f69bdee966e5
+at 1024 f26a4e262df5bc81
+at 2048 d8999c749ce1129f
+at 4096 65dc7c76d3dc82c6

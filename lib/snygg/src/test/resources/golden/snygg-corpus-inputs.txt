@@ -1,0 +1,10 @@
+# snygg-corpus-inputs: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 41
+digest 34e7299d05de7428
+at 1 99f54e5f80c09583
+at 2 1b9eb1ce986fee53
+at 4 05e0f55cac95fff3
+at 8 33e49fb9cb31f657
+at 16 9e787b4a962614b9
+at 32 bd23d475471738ac

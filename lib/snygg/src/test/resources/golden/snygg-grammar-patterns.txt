@@ -1,0 +1,7 @@
+# snygg-grammar-patterns: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 5
+digest 1ea2ea8d8fdf1d55
+at 1 c7447ec7c118f7cf
+at 2 312ba9d1fa31c923
+at 4 2f0d2cc840d27bd2

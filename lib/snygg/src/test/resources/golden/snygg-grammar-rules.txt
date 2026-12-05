@@ -1,0 +1,23 @@
+# snygg-grammar-rules: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 421088
+digest 7536d452f0428560
+at 1 19d070e9b93ea375
+at 2 6a0da66afb3477a5
+at 4 29c8e50a3c5efa52
+at 8 e082a79746978499
+at 16 bdad121d7b1b426a
+at 32 19865c9ae08cd4a9
+at 64 a6aab331dc1a06e8
+at 128 0d7b348f3d60c4ab
+at 256 33950b51356e380b
+at 512 27cf770bc8969026
+at 1024 ef080f2fc818b76d
+at 2048 57843536edd8b9b9
+at 4096 076fdd352db9ed4f
+at 8192 5ce2c731d065e3fa
+at 16384 e9257b7b1f2de4e5
+at 32768 f7b748dd3d6cf04f
+at 65536 4534c6e5b95ba692
+at 131072 c28981c9f36ccf7b
+at 262144 3404fef82cec8174

@@ -1,0 +1,7 @@
+# snygg-render-popup: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 6
+digest 951538377400d465
+at 1 7c3b9a5386c3572b
+at 2 75cef3b552e05cd5
+at 4 8bcd71fc450eeef5

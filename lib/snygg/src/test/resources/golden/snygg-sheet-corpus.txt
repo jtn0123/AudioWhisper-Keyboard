@@ -1,0 +1,17 @@
+# snygg-sheet-corpus: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 6990
+digest eda72eee6a6fa031
+at 1 94388ce86ea41607
+at 2 8cbb8bdfd6027de3
+at 4 eecfb41d7f82f2a3
+at 8 5f712f9e4e9e7b81
+at 16 68a8507d22ef2a7d
+at 32 9c67405307389e55
+at 64 f4cb0b17244b9585
+at 128 5b5cc0d823f49365
+at 256 30eaf2cc8a9fcfa5
+at 512 fc1247100df49e9a
+at 1024 fae55ecc58d81b4e
+at 2048 abd1b908f0e78f1a
+at 4096 99643d0aceaa88be

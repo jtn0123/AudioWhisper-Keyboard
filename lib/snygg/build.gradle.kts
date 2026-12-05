@@ -118,6 +118,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.kotlin.test.junit5)
+    testImplementation(testFixtures(projects.lib.rust))
 }
 
 val generateJsonSchema = tasks.register<JavaExec>("generateJsonSchema") {

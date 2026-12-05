@@ -1,0 +1,19 @@
+# snygg-sheet-errors: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 20104
+digest e39b615959a25c45
+at 1 27380262fa1ad59e
+at 2 9bfb80ea4588a62a
+at 4 95858485d5c306d2
+at 8 3e09d699870d35e5
+at 16 9ae5ed13bbc1f96c
+at 32 b2055f6cb231f6ce
+at 64 47f7f3c98ba95e1a
+at 128 266bb49e1d32b015
+at 256 c5ad35c456b0b55d
+at 512 c51a0cad33a70b19
+at 1024 440e5f8d28467285
+at 2048 6f44087b17ee23bd
+at 4096 2a460545e2373a05
+at 8192 07e72e3151561155
+at 16384 5f8992f913f7367a

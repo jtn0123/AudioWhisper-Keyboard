@@ -1,0 +1,10 @@
+# snygg-value-fields: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 62
+digest 413dc9d943e980c8
+at 1 54655df5dc451b16
+at 2 9d0c4631aada0095
+at 4 eaa17de0d37a1845
+at 8 66660e01b2e223cb
+at 16 4ff3d9ee8f2f576a
+at 32 5756fad4f14b0a44

@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.sp
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.ImeTheme
 import com.jtn0123.audiowhisper.rust.ImeThemeChip
 import com.jtn0123.audiowhisper.rust.ImeThemeInline
@@ -43,6 +44,7 @@ class InlineChipMatchTest {
             .mapNotNull { SnyggStylesheet.fromJson(it).getOrNull() }
         assertTrue(bundled.size >= 12)
         for (seed in SEEDS) {
+            val tape = GoldenTape.ofReference("snygg-inline-chip-$seed")
             val random = Random(seed)
             val seen = mutableMapOf<String, Int>()
             var rejected = 0
@@ -60,6 +62,7 @@ class InlineChipMatchTest {
                 val (light, dark) = palettes.random(random)
                 val expected = expected(theme, mode, shift, light, dark, random.nextFloat() + 0.5f)
                 assertEquals(expected, actual(json, mode, shift, light, dark), "seed $seed sheet $at $mode $shift")
+                tape.see("chip", expected)
                 fun see(what: String) { seen[what] = (seen[what] ?: 0) + 1 }
                 see(if (at < bundled.size) "bundled" else "synthetic")
                 see(if (expected.first == Color.White.toArgb()) "default background" else "themed background")
@@ -69,6 +72,7 @@ class InlineChipMatchTest {
             println("Inline chip trace seed $seed: $STATES states identical over ${pool.size} stylesheets " +
                 "($rejected synthetic ones rejected by the parser); ${seen.toSortedMap()}")
             assertTrue(seen.size == 7 && seen.values.all { it > 1000 }, "seed $seed covered $seen")
+            tape.finish()
         }
     }
 

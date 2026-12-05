@@ -1,0 +1,24 @@
+# snygg-compile-corpus: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 947286
+digest 3b0ee10b7ca25a7b
+at 1 286cc3dbaf243dac
+at 2 8a07ea4d2c0dd4c5
+at 4 9af7789666b44bff
+at 8 16bc00baebd33f3f
+at 16 4d6898ab374d21bf
+at 32 ed3ee3e6f863fcbf
+at 64 594a69c53233b2bf
+at 128 c570b6ac545b1ebf
+at 256 a8e33663d2c9f6bf
+at 512 19f8f54387b409dd
+at 1024 d484ba5d72198ddd
+at 2048 34be52b4bbc872b1
+at 4096 4ec0012c2b509e3e
+at 8192 2574b34a85d87868
+at 16384 989609c8b1273fa1
+at 32768 9d1ff829dc90907b
+at 65536 3880308f73f7efc9
+at 131072 fa111af70ceed4b3
+at 262144 061ba92238854e6f
+at 524288 14653d219fc3a84c

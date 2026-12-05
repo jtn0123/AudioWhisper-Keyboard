@@ -1,0 +1,21 @@
+# snygg-render-themes: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 82368
+digest 529e182574953844
+at 1 4bcd365524140de7
+at 2 6e37578b8e5cd035
+at 4 cd27e268fb040945
+at 8 bcd6ecea05e3c843
+at 16 ea398c11204e4a9b
+at 32 eec8bb71d04b6930
+at 64 a23b309e44885a36
+at 128 3747c04d619e8dc9
+at 256 b3f318726d65a588
+at 512 b95db3f176493f7b
+at 1024 51a1aa457ca8c5bd
+at 2048 01ff3ba0208051e2
+at 4096 55f52a770ec5d514
+at 8192 d56db2d6dbf162ee
+at 16384 e4ea61dc987368bd
+at 32768 4b9e7047dcf2ce7d
+at 65536 7b83ddb164af457b

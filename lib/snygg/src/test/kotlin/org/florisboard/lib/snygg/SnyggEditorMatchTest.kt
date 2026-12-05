@@ -2,6 +2,7 @@ package org.florisboard.lib.snygg
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,21 +36,23 @@ class SnyggEditorMatchTest {
         }
     }
     private val pretty = SnyggJsonConfiguration.of(prettyPrint = true)
-    private fun check(a: ReferenceSnyggStylesheetEditor, b: SnyggStylesheetEditor) {
+    private fun check(tape: GoldenTape, a: ReferenceSnyggStylesheetEditor, b: SnyggStylesheetEditor) {
         val expected = a.build()
         val actual = b.build()
         assertEquals(expected.rules.toList(), actual.rules.toList())
+        tape.see("rules", expected.rules.toList())
         val ref = ReferenceSnyggStylesheet(expected.schema, expected.rules.mapKeys { reference(it.key) })
         for (config in listOf(SnyggJsonConfiguration.DEFAULT, pretty)) {
-            sameResult("editor serialization/validation", ref.toJson(config), actual.toJson(config), { it }, { it })
+            sameResult(tape, "editor serialization/validation", ref.toJson(config), actual.toJson(config), { it }, { it })
             val aj = ref.toJson(config)
             val bj = actual.toJson(config)
-            if (aj.isSuccess) sameResult("editor reload", ReferenceSnyggStylesheet.fromJson(aj.getOrThrow(), config),
+            if (aj.isSuccess) sameResult(tape, "editor reload", ReferenceSnyggStylesheet.fromJson(aj.getOrThrow(), config),
                 SnyggStylesheet.fromJson(bj.getOrThrow(), config),
                 { it.rules.map { (r, p) -> r.snapshot() to p } }, { it.rules.map { (r, p) -> r.snapshot() to p } })
         }
     }
     @Test fun `seeded editor operation histories compare every snapshot serialization and validation`() {
+        val tape = GoldenTape.ofReference("snygg-editor")
         val random = Random(250511)
         val pool = listOf<SnyggRule>(SnyggAnnotationRule.Defines, SnyggAnnotationRule.Font("Test")) +
             (0..7).flatMap { i -> SnyggSelector.entries.map { SnyggElementRule("e$i", selector = it) } }
@@ -62,11 +65,18 @@ class SnyggEditorMatchTest {
             val b = sheet.edit()
             repeat(60) { step ->
                 val keys = a.rules.keys.toList()
+                assertEquals(keys, b.rules.keys.toList())
+                tape.see("keys", keys)
                 val old = if (random.nextBoolean() && keys.isNotEmpty()) keys.random(random) else pool.random(random)
                 val new = pool.random(random)
                 when (random.nextInt(9)) {
-                    0, 1 -> { val add = random.nextBoolean(); assertEquals(a.update(old, new, add), b.updateRule(old, new, add)) }
-                    2 -> { assertEquals(a.rules.remove(old)?.build(), b.rules.remove(old)?.build()) }
+                    0, 1 -> {
+                        val add = random.nextBoolean()
+                        val updated = a.update(old, new, add)
+                        assertEquals(updated, b.updateRule(old, new, add))
+                        tape.see("update", updated)
+                    }
+                    2 -> { val removed = a.rules.remove(old)?.build(); assertEquals(removed, b.rules.remove(old)?.build()); tape.see("remove", removed) }
                     3 -> {
                         // Copy must be independent when a later property edit changes only one rule.
                         val source = a.rules[old]?.build()
@@ -84,7 +94,7 @@ class SnyggEditorMatchTest {
                         if (ra is ReferenceSnyggSinglePropertySetEditor && rb is SnyggSinglePropertySetEditor) {
                             val name = listOf("foreground", "font-size", "--a", "unknown").random(random)
                             if (random.nextBoolean()) { val v = values.random(random); ra.properties[name] = v; rb.properties[name] = v }
-                            else assertEquals(ra.properties.remove(name), rb.properties.remove(name))
+                            else { val removed = ra.properties.remove(name); assertEquals(removed, rb.properties.remove(name)); tape.see("removed", removed) }
                         } else if (ra is ReferenceSnyggMultiplePropertySetsEditor && rb is SnyggMultiplePropertySetsEditor) {
                             if (random.nextBoolean() || ra.sets.isEmpty()) {
                                 val p = mapOf("src" to values.random(random)); ra.sets.add(ReferenceSnyggSinglePropertySetEditor(p)); rb.sets.add(SnyggSinglePropertySetEditor(p))
@@ -102,13 +112,14 @@ class SnyggEditorMatchTest {
                         val ra = a.rules[old]; val rb = b.rules[old]
                         if (ra is ReferenceSnyggSinglePropertySetEditor && rb is SnyggSinglePropertySetEditor && ra.properties.isNotEmpty()) {
                             val ai = ra.properties.entries.iterator(); val bi = rb.properties.entries.iterator()
-                            assertEquals(ai.next().value, bi.next().value); ai.remove(); bi.remove()
+                            val first = ai.next().value; assertEquals(first, bi.next().value); tape.see("first", first); ai.remove(); bi.remove()
                         }
                     }
                 }
-                try { check(a, b) } catch (e: AssertionError) { throw AssertionError("run $run step $step", e) }
+                try { check(tape, a, b) } catch (e: AssertionError) { throw AssertionError("run $run step $step", e) }
             }
         }
+        tape.finish()
         println("Snygg editor: 7,200 edit steps, each compared as ordered models, compact/pretty JSON, reloads and exact validation errors")
     }
     @Test fun `display ordering matches the original comparator for named and unknown elements`() {

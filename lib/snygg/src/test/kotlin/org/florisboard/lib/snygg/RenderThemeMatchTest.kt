@@ -2,6 +2,7 @@ package org.florisboard.lib.snygg
 
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.sp
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import java.io.File
 import kotlinx.serialization.json.*
@@ -53,6 +54,7 @@ class RenderThemeMatchTest {
     }
     @Test fun `extension popup choices inherit their source key box across cache contexts`() {
         KeyboardRenderer(emptyArray()).close()
+        val tape = GoldenTape.ofReference("snygg-render-popup")
         val source = """{"${'$'}schema":"https://schemas.florisboard.org/snygg/v2/stylesheet","key-popup-box[code=97]":{"font-size":"30sp","foreground":"#123456"},"key-popup-box[code=101]":{"font-size":"18sp","foreground":"#abcdef"}}"""
         val reference = ReferenceSnyggTheme.compileFrom(SnyggStylesheet.fromJson(source).getOrThrow())
         val queries = listOf(97, 101, 97).flatMap { code -> listOf(0, 2).map { state ->
@@ -65,12 +67,16 @@ class RenderThemeMatchTest {
             val expected = reference.query(q[0], mapOf("mode" to q[1], "shiftstate" to q[2], "code" to 233, "type" to q[4], "auto-commit" to 0),
                 SnyggSelector.entries[q[5].toInt()], parent, yellowLightScheme, yellowDarkScheme, 1f)
             val actual = buildMap { repeat(native.next().toInt()) { put(native.next(), native.next()) } }
-            assertEquals(expected.properties.mapValues { (_, v) -> v.encoder().serialize(v).getOrThrow() }, actual)
+            val style = expected.properties.mapValues { (_, v) -> v.encoder().serialize(v).getOrThrow() }
+            assertEquals(style, actual)
+            tape.see("style", style)
         }
+        tape.finish()
     }
     @Test fun `renderer cache matches Kotlin reference for every bundled theme and drawing state`() {
         // Load the shared library using its normal wrapper before the test-only declaration.
         KeyboardRenderer(emptyArray()).close()
+        val tape = GoldenTape.ofReference("snygg-render-themes")
         val sheets = SnyggStylesheetMatchTest().sheets()
         assertEquals(13, sheets.size)
         var count = 0
@@ -88,6 +94,7 @@ class RenderThemeMatchTest {
                             val actual = buildMap { repeat(native.next().toInt()) { put(native.next(), native.next()) } }
                             val expected = expected(reference, q, multiplier).properties.mapValues { (_, v) -> v.encoder().serialize(v).getOrThrow() }
                             assertEquals(expected, actual, "$path $q x$multiplier")
+                            tape.see("style", expected)
                             count++
                         }
                         check(!native.hasNext())
@@ -108,6 +115,7 @@ class RenderThemeMatchTest {
         val frozen = File(root, "lib/rust/crates/render/tests/themes.json")
         if (frozen.exists()) assertEquals(Json.parseToJsonElement(frozen.readText()), fixture)
         assertEquals(82368, count)
+        tape.finish()
     }
 }
 

@@ -1,0 +1,21 @@
+# snygg-value-floats: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 80076
+digest 0f81bf96d0a8b2ea
+at 1 e2847c5c0547d996
+at 2 e90150b898c58f15
+at 4 4c257def0e2c04f3
+at 8 e47dd3535bf7c4c3
+at 16 24fb40e5353c6d63
+at 32 69031525e96c7023
+at 64 c25cc6e6c940efd7
+at 128 bafb2e4cafe84ed7
+at 256 12d79fffbef8ada4
+at 512 f6e277537fc201c5
+at 1024 e821f963ba06378f
+at 2048 eea0520d3e70a764
+at 4096 ff30685fd2f1d5a3
+at 8192 dbd69bf10ccab5b1
+at 16384 aeeba80cb47a22c3
+at 32768 06c1c6335964a83f
+at 65536 a22a3688cb5bb898

@@ -1,0 +1,7 @@
+# snygg-compile-inputs: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 4
+digest 0697d3a52ee1294e
+at 1 6e3f6fabb7d1931b
+at 2 00bf837b6aa3fdee
+at 4 0697d3a52ee1294e

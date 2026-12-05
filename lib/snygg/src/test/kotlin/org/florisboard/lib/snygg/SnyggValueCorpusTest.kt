@@ -1,5 +1,6 @@
 package org.florisboard.lib.snygg
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import java.io.File
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Test
@@ -10,12 +11,13 @@ import kotlin.test.assertTrue
 
 class SnyggValueCorpusTest {
     private val valueTest = SnyggValueMatchTest()
-    private fun compare(rule: SnyggRule, input: JsonElement, flags: Int) {
+    private fun compare(tape: GoldenTape, rule: SnyggRule, input: JsonElement, flags: Int) {
         val config = SnyggJsonConfiguration.of(ignoreInvalidProperties = flags and 1 != 0, ignoreInvalidValues = flags and 2 != 0)
-        sameResult("property $rule $input $flags", runCatching {ReferenceSnyggPropertyCodec.decode(rule,config,input)},
+        sameResult(tape, "property $rule $input $flags", runCatching {ReferenceSnyggPropertyCodec.decode(rule,config,input)},
             runCatching {SnyggPropertySet.fromJsonElement(rule,config,input)}, {it}, {it})
     }
     @Test fun `all real theme values and inline stylesheet fixtures match every encoder`() {
+        val tape = GoldenTape.ofReference("snygg-value-corpus")
         val sheets = SnyggStylesheetMatchTest().sheets().toMutableList()
         val root = File(requireNotNull(System.getProperty("snygg.repoRoot")))
         val process = ProcessBuilder("git","ls-files","-z").directory(root).start()
@@ -35,7 +37,7 @@ class SnyggValueCorpusTest {
             when (json) {
                 is JsonObject -> json.filterKeys {it != "\$schema"}.values.forEach(::visit)
                 is JsonArray -> json.forEach(::visit)
-                is JsonPrimitive -> if (json.isString) {valueTest.all(json.content);values++}
+                is JsonPrimitive -> if (json.isString) {valueTest.all(tape, json.content);values++}
             }
         }
         for ((path,input) in sheets) {
@@ -44,9 +46,11 @@ class SnyggValueCorpusTest {
         }
         assertEquals(12,sheets.count {it.first.startsWith("app/src/main/assets/ime/theme/")})
         assertTrue(values > 1000,"real stylesheet values: $values")
+        tape.finish()
         println("Snygg value corpus: ${sheets.size} file/archive/inline documents, $values value occurrences across 28 encoders")
     }
     @Test fun `property choice missing variables required values and error precedence match`() {
+        val tape = GoldenTape.ofReference("snygg-property-codec")
         val rules = listOf(SnyggAnnotationRule.Defines, SnyggAnnotationRule.Font("Test"), SnyggElementRule("key"))
         val random = Random(0x24DEC0DE)
         val names = listOf("src","foreground","font-weight","shape","font-size","border-width","--missing","--x","--bad_name","unknown")
@@ -56,12 +60,12 @@ class SnyggValueCorpusTest {
             JsonPrimitive(3),JsonPrimitive(true),JsonObject(emptyMap()),JsonArray(emptyList()))
         for (rule in rules) for (name in names) for (value in values) for (flags in 0..3) {
             val set = JsonObject(linkedMapOf(name to value))
-            compare(rule,if(rule is SnyggAnnotationRule.Font) JsonArray(listOf(set)) else set, flags)
+            compare(tape,rule,if(rule is SnyggAnnotationRule.Font) JsonArray(listOf(set)) else set, flags)
         }
         repeat(4000) {
             val rule = rules.random(random)
             val sets = List(random.nextInt(1,4)) {JsonObject(buildMap {repeat(random.nextInt(8)) {put(names.random(random),values.random(random))}})}
-            compare(rule,if(rule is SnyggAnnotationRule.Font) JsonArray(sets) else sets[0], random.nextInt(4))
+            compare(tape,rule,if(rule is SnyggAnnotationRule.Font) JsonArray(sets) else sets[0], random.nextInt(4))
         }
         // Explicitly compare native source-order choice with independent reference iteration.
         for (input in listOf("normal","none","1dp","100%","var(--missing)","inherit","transparent")) {
@@ -69,6 +73,8 @@ class SnyggValueCorpusTest {
             val expected = ids.firstNotNullOfOrNull {i -> referenceValueEncoders[i].deserialize(input).getOrNull()?.production()}
             val rows = com.jtn0123.audiowhisper.rust.SnyggValues.call(8,(listOf(ids.size.toString())+ids.map {it.toString()}+input).toTypedArray()).toList()
             assertEquals(expected,rows.takeIf {it.isNotEmpty()}?.let(NativeSnyggValues::value))
+            tape.see("choice", expected)
         }
+        tape.finish()
     }
 }

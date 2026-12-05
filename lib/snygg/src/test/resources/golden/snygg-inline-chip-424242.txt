@@ -1,0 +1,20 @@
+# snygg-inline-chip-424242: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 50000
+digest 1ddd83a0ae32ad62
+at 1 049f60c902949686
+at 2 a5e03048bd046e1b
+at 4 b675f31a8ebe1ccb
+at 8 c170b03819454c65
+at 16 6a00540d2701cccf
+at 32 69c88a024d95999e
+at 64 b052f3c38a4315e5
+at 128 a1d98dfa2868be26
+at 256 144be90532bff549
+at 512 5e1fa395c76e8a47
+at 1024 642921d6cbba859d
+at 2048 6170f1eb3fb94d77
+at 4096 3b66558de182cc00
+at 8192 27321c90777d21f2
+at 16384 bf02be8a1ca02bf7
+at 32768 ea87509b850b92e5

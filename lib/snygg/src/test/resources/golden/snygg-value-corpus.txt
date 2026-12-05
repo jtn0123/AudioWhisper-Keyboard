@@ -1,0 +1,21 @@
+# snygg-value-corpus: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 107470
+digest 3fd18b871e7a51b0
+at 1 edf1dd3bffbbafbc
+at 2 cd4571b3442bb20f
+at 4 98843435fbc81bfb
+at 8 f8a6518a7f065ed5
+at 16 96f9d7a496ed42a2
+at 32 a2174db305924433
+at 64 27564d877b2b190c
+at 128 5806b4487e6e381c
+at 256 1a1f1ce2aa3999a2
+at 512 0dbda514bc0a4190
+at 1024 cc60f8abbbab6acf
+at 2048 7719e2c61bef057d
+at 4096 2a5947bb960a6d8f
+at 8192 afa93a5f04ba6870
+at 16384 e380a4bfbff6bf1c
+at 32768 89a2e7657d6d49a7
+at 65536 30bde82452ce46ab

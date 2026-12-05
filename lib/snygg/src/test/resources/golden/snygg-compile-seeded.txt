@@ -1,0 +1,19 @@
+# snygg-compile-seeded: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 31000
+digest c3a566577dcab83a
+at 1 4a2bf3ec60f06ab9
+at 2 83c32744ec221a6c
+at 4 697001ceb7e397d0
+at 8 fecfb15591ef0390
+at 16 e07c0901c90d5445
+at 32 c4e8f016116cc3d5
+at 64 fe4fa695db83d957
+at 128 1911356163e82a9a
+at 256 8670238baad172bf
+at 512 059e5e99c9b8ccf0
+at 1024 44d0bbc7a7a94f7f
+at 2048 ba85a460da126601
+at 4096 1b1892fa27abd23d
+at 8192 018e3c223b2e6fbb
+at 16384 660ee557a910ffc6
