@@ -3,6 +3,7 @@ package com.jtn0123.audiowhisper.rust
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /** The audio a test has fed the segmentation, from which it takes each phrase's samples. */
@@ -82,5 +83,25 @@ class DictationSegmentationMatchTest {
                 }
             } finally { SegmentationNative.free(handle) }
         }
+    }
+    /**
+     * Speech held past ten seconds previews only its last 160,000 samples. Neither tape gets that far:
+     * the recorded phrases stop at 89,600 samples and the seeded speech resets every 29 steps.
+     */
+    @Test fun aPhrasePastTenSecondsPreviewsOnlyItsLastTen() {
+        val fed=Fed();val handle=SegmentationNative.create()
+        var previews=0;var capped=0
+        try {
+            repeat(150) { chunk ->
+                val audio=FloatArray(1600) { (chunk*1600+it).toFloat() }
+                fed.add(audio);SegmentationNative.call(handle,0,audio,0,0,false)
+                val preview=SegmentationNative.call(handle,2,FloatArray(0),0,0,true)
+                if (preview.isEmpty()) return@repeat
+                val from=maxOf(0L,fed.size-160_000)
+                assertContentEquals(fed.samples(from,fed.size),preview)
+                previews++;if (from>0) capped++
+            }
+        } finally { SegmentationNative.free(handle) }
+        assertEquals(15,previews);assertEquals(5,capped)
     }
 }

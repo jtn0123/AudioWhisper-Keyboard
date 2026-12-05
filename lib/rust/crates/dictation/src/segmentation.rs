@@ -107,4 +107,24 @@ mod tests {
         );
         assert!(history.slice(0, 2).is_empty());
     }
+
+    #[test]
+    fn a_phrase_past_ten_seconds_previews_only_its_last_ten() {
+        assert_eq!(PREVIEW_MAX, 160_000);
+        let mut history = Segmentation::default();
+        let (mut previews, mut capped) = (0, 0);
+        for chunk in 0..150 {
+            let from = chunk * CHUNK_SAMPLES;
+            history.add(&counting(from, from + CHUNK_SAMPLES));
+            let Some(preview) = history.preview(true) else {
+                continue;
+            };
+            let end = history.end as usize;
+            let start = end.saturating_sub(160_000);
+            assert_eq!(preview, counting(start, end));
+            previews += 1;
+            capped += usize::from(start > 0);
+        }
+        assert_eq!((previews, capped), (15, 5));
+    }
 }
