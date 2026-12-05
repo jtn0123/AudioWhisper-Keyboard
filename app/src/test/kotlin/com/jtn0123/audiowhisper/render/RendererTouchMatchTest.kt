@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.Test
 
 /**
@@ -54,10 +55,17 @@ class RendererTouchMatchTest {
         }
     }
     private fun configured(r: KeyboardRenderer,tape: GoldenTape,actions: List<SwipeAction>,glide: Boolean,density: Float=1f,raw: Boolean=false,gif: Boolean=false): Trace {
-        r.touch(intArrayOf(3,0),longArrayOf(),floatArrayOf())
-        r.gestures(floatArrayOf(density,32f,if(glide) 1f else 0f,if(raw) 1f else 0f,if(gif) 1f else 0f,1f,200f,32f,1900f),actions.map {it.name}.toTypedArray())
+        configure(r,actions,glide,density,raw,gif)
         return Trace(r,actions,tape)
     }
+    /** Ends any touch and sets the gestures: a 32 dp swipe at 1900 dp a second. */
+    private fun configure(r: KeyboardRenderer,actions: List<SwipeAction>,glide: Boolean,density: Float=1f,raw: Boolean=false,gif: Boolean=false) {
+        r.touch(intArrayOf(3,0),longArrayOf(),floatArrayOf())
+        r.gestures(floatArrayOf(density,32f,if(glide) 1f else 0f,if(raw) 1f else 0f,if(gif) 1f else 0f,1f,200f,32f,1900f),actions.map {it.name}.toTypedArray())
+    }
+    /** One finger's event, with its samples after the down time; the kinds of action it answers. */
+    private fun KeyboardRenderer.finger(action: Int,times: LongArray,vararg xy: Float)=
+        touch(intArrayOf(action,0,0),longArrayOf(DOWN)+times,xy).toList().chunked(3).map {it[0]}
     @Test fun scriptedGestureRegressionsAndEveryConfiguredActionMatch(): Unit = taped("renderer-touch-scripted") {tape -> renderer().use {r ->
         // 300-press/e-hold event shape retained from the stage 3 benchmark, scaled to this fixture.
         configured(r,tape,defaults,true).apply {
@@ -124,6 +132,26 @@ class RendererTouchMatchTest {
             event(1,intArrayOf(0),floatArrayOf(150f,70f))
         }
     }}
+    @Test fun aMoveBatchWhollyOutsideTheKeyboardEndsTheGlide(): Unit = renderer().use {r ->
+        // glide_touch's rule: an exit is confirmed by a MOVE batch with every sample outside, not only by a
+        // lift, so the glide is cancelled there and the finger coming back completes nothing.
+        configure(r,defaults,true)
+        r.finger(0,longArrayOf(DOWN),50f,70f)
+        assertTrue(GLIDE_POINT in r.finger(2,longArrayOf(DOWN+16*MS),150f,70f)+r.finger(2,longArrayOf(DOWN+32*MS),250f,70f))
+        assertTrue(GLIDE_CANCEL in r.finger(2,longArrayOf(DOWN+48*MS),450f,300f))
+        val back=r.finger(2,longArrayOf(DOWN+64*MS),350f,70f)+r.finger(1,longArrayOf(DOWN+80*MS),350f,70f)
+        assertTrue(back.none {it==GLIDE_POINT||it==GLIDE_COMPLETE},"$back")
+    }
+    @Test fun aLiftsVelocityFitsTheNewestTwentySamples(): Unit = renderer().use {r ->
+        // AOSP's VelocityTracker keeps 20 samples (100 ms); an unweighted quadratic fit of these 20, 8 px/ms
+        // for 9 ms then 0.5, reads about -2700 px/s, past the 1900 threshold; the last 10 alone read 500.
+        configure(r,defaults,false)
+        val y=FloatArray(20).also {for(k in 1 until 20) it[k]=it[k-1]+if(k<=9) 8f else 0.5f}
+        r.finger(0,longArrayOf(DOWN),50f,30f)
+        r.finger(2,LongArray(19) {DOWN+(it+1)*MS},*FloatArray(38) {if(it%2==0) 50f else 30f+y[it/2+1]})
+        val lift=r.finger(1,longArrayOf(DOWN+19*MS),50f,30f+y[19])
+        assertTrue(SWIPE_ACTION in lift,"$lift")
+    }
     @Test fun seededMultiPointerSequencesMatchCompose(): Unit = taped("renderer-touch-seeded") {tape -> renderer().use {r ->
         val random=Random(0x3b0302)
         repeat(1800) {run ->
@@ -153,4 +181,8 @@ class RendererTouchMatchTest {
             event(if(run%5==0) 3 else 1,random.nextInt(ids.size))
         }
     }}
+    private companion object {
+        const val DOWN=1_000_000_000L
+        const val MS=1_000_000L
+    }
 }
