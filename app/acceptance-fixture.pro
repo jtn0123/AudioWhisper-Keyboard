@@ -14,3 +14,8 @@
 
 # The GIF search check (RendererFixtureTest) sets the search source, which nothing in the app does.
 -keep class com.jtn0123.audiowhisper.gif.GifSearch { *; }
+
+# The font check (RendererFontsDevice) reads the fonts RendererFonts hands Rust and asks again.
+-keep class com.jtn0123.audiowhisper.render.RendererFonts { *; }
+-keep class com.jtn0123.audiowhisper.render.RendererFonts$Companion { *; }
+-keep class com.jtn0123.audiowhisper.render.RendererFontsKt { *; }

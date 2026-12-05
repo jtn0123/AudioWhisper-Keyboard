@@ -47,6 +47,9 @@ A1 = 'com.jtn0123.audiowhisper.suggest.A1Instrumentation'
 FAMILIES = {
     'gif': Family('rendererFixture', 'com.jtn0123.audiowhisper.render.FixtureInstrumentation', ('-e', 'gifSearch', 'true'),
                   'gif_search=true'),
+    # No goldens: RendererFontsDevice checks the platform's own choice of face (E46), so only `check` runs.
+    'fonts': Family('rendererFixture', 'com.jtn0123.audiowhisper.render.FixtureInstrumentation',
+                    ('-e', 'rendererFonts', 'true'), 'renderer_fonts=true'),
     'extension': Family('suggestFixture', A1, ('-e', 'only', 'extension'), 'INSTRUMENTATION_CODE: -1'),
     'boundary': Family('suggestFixture', A1, ('-e', 'boundaries', 'true'), 'INSTRUMENTATION_CODE: -1'),
     'a1': Family('suggestFixture', A1, ('-e', 'only', 'a1'), 'INSTRUMENTATION_CODE: -1'),

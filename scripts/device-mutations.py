@@ -9,7 +9,8 @@ family's references go, the reference's own check (or, for a1, the accepted dige
 golden tape. A mutant that does not build, or fails anywhere else, is not caught. The source is
 restored byte for byte after each case, and the restored build must pass. Run it at a family's
 generator commit and at its deletion commit: the goldens must catch every case the references did.
-Dictation's device cases are scripts/dictation-mutations.py's `device` mode.
+Dictation's device cases are scripts/dictation-mutations.py's `device` mode. The `fonts` family has
+no goldens: its comparison is RendererFontsDevice's own check that the platform's faces reach Rust (E46).
 
 A family whose reference a JVM test compares too names that test in JVM_TESTS: each case must
 also fail it by assertion, and the restored source pass it.
@@ -29,6 +30,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import mutation_cases
 
 DEVICE = mutation_cases.load(ROOT / 'scripts/device-goldens.py')
+FONTS = 'app/src/main/kotlin/com/jtn0123/audiowhisper/render/RendererFonts.kt'
 
 # By family: (name, file, before, after).
 CASES = {
@@ -54,6 +56,14 @@ CASES = {
     'tts': [
         ('fewer-flow-steps', 'lib/rust/crates/sherpa-ffi/src/tts.rs', 'num_steps: 5,', 'num_steps: 4,'),
     ],
+    # The script fallback faces RendererFonts asks the platform for (the Rust half: script-fallback-mutations.py).
+    'fonts': [
+        ('nothing-sampled', FONTS, 'in samples) if (text.isNotEmpty()) {', 'in samples) if (text.isEmpty()) {'),
+        ('regular-weight-only', FONTS, 'private val WEIGHTS = intArrayOf(400, 700)', 'private val WEIGHTS = intArrayOf(400)'),
+        ('collection-face-dropped', FONTS, '.merge(path to font.ttcIndex, 1, Int::plus)', '.merge(path to 0, 1, Int::plus)'),
+        ('script-long-names', FONTS, 'scripts().associate { UScript.getShortName(it) to sample(it) }',
+         'scripts().associate { UScript.getName(it) to sample(it) }'),
+    ],
 }
 
 # The shipped dictionary's A1 replay as the host's A1SessionMatchTest writes it (scripts/consolidation-device.py).
@@ -78,6 +88,7 @@ FAILED_AT_COMPARISON = {
                 r'|AssertionError: boundary-)',
     'a1': r'failure=java\.lang\.AssertionError: a1-',
     'tts': r'failure_kind=parity',
+    'fonts': r'failure=java\.lang\.IllegalStateException: renderer-fonts: ',
 }
 
 

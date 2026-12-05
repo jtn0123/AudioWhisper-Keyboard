@@ -81,6 +81,7 @@ public final class FixtureInstrumentation extends Instrumentation {
     private boolean boundaries;
     private boolean a1Replay;
     private boolean gifSearch;
+    private boolean rendererFonts;
     private Bundle arguments;
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
@@ -88,6 +89,7 @@ public final class FixtureInstrumentation extends Instrumentation {
         boundaries = arguments != null && "true".equals(arguments.getString("boundaries"));
         a1Replay = arguments != null && "true".equals(arguments.getString("a1"));
         gifSearch = arguments != null && "true".equals(arguments.getString("gifSearch"));
+        rendererFonts = arguments != null && "true".equals(arguments.getString("rendererFonts"));
         start();
     }
     @Override public void onStart() {
@@ -103,6 +105,21 @@ public final class FixtureInstrumentation extends Instrumentation {
                 String message = failure.getMessage();
                 boolean tape = message != null && message.startsWith(RendererFixtureTest.TAPE + ":");
                 result.putString("failure", failure.getClass().getName() + (tape ? ": " + message : ""));
+                finish(Activity.RESULT_CANCELED, result);
+            }
+            return;
+        }
+        if (rendererFonts) {
+            Bundle result = new Bundle();
+            try {
+                result.putString("summary", RendererFontsDevice.check());
+                result.putBoolean("renderer_fonts", true);
+                finish(Activity.RESULT_OK, result);
+            } catch (Throwable failure) {
+                // Its own failures name only script codes; another's message could hold a name.
+                String message = failure.getMessage();
+                boolean own = message != null && message.startsWith(RendererFontsDevice.FAILURE);
+                result.putString("failure", failure.getClass().getName() + (own ? ": " + message : ""));
                 finish(Activity.RESULT_CANCELED, result);
             }
             return;
