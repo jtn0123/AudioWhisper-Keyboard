@@ -174,6 +174,11 @@ class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.C
         if (released || liveSurface || !surfaceReady || snapshot == null || width <= 0 || height <= 0) return
         native.attach(surface.holder.surface, hybrid = Log.isLoggable("aw-hybrid", Log.DEBUG))
         liveSurface = true
+        // A scene with keys is drawn now, not on the next frame callback, which main reaches 130 to
+        // 390 ms later on a fresh or cold start. One without keys waits for that callback: drawn
+        // now, it shows black until the keys come (E75, docs/render-first-frame.md). The callback
+        // updateScene posts still runs, and redraws only what changed by then.
+        if (snapshot?.keys?.isNotEmpty() == true) native.frame(System.nanoTime())
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

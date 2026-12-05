@@ -1081,6 +1081,18 @@ sooner first frame from the render thread (E75). **Would change if** the render 
 frame came within a frame of the window's, so the wait would cost almost nothing, or a start were
 found where the gap is long enough to outweigh the delay.
 
+## The keyboard draws its first frame at the attach when the scene has keys (2026-12-05)
+
+The render thread is ready within 3 ms of acquiring the surface, but its first frame waited for the
+main thread's first frame callback, which a fresh or cold start reaches 130 to 390 ms later (E75,
+[render-first-frame](render-first-frame.md)). `RustKeyboardView.attachIfReady` now draws at once
+when the scene has keys. On a cold start they are always in the scene by then, and no start over 12
+pairs showed the window without keys, against 5 on main (and 0 of 6 against 2 on 7587aed67). A
+scene without keys waits for the callback, as before: drawn at every attach, it showed black until
+the keys came on fresh starts, and their keys came 90 ms later at the median over 6 pairs. **Would
+change if** a scene without keys drew themed rather than black (E76); drawing at every attach would
+then be measured again on fresh starts.
+
 ## The renderer's fallback faces are kept between processes (2026-12-05)
 
 The Rust renderer draws each script with the face Android's own fallback picks for it. Asking

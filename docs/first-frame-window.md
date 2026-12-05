@@ -107,8 +107,9 @@ own queue, so a wait on the SurfaceView's redraw would not cover them.
 
 **The render thread's first frame.** What would close the gap without holding the window back is
 a sooner first frame. On a cold start the render thread posts it 123 to 222 ms after acquiring
-the surface, but drawing it takes 12 to 38 ms. E75 owes where the rest goes. The rest is the
-worker's start: its renderer, fonts and buffers.
+the surface, but drawing it takes 12 to 38 ms. [render-first-frame](render-first-frame.md) found
+where the rest goes (E75): not the worker's start, which takes at most 3 ms, but the wait for the
+main thread's first frame callback. The keyboard now draws at the attach when the scene has keys.
 
 **The phone.** All of this ran on the emulator. P46 owes the cold starts on the S24 Ultra at
 120 Hz.
