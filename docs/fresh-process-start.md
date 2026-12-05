@@ -4,10 +4,11 @@
 reinstalled or updated, Android starts its service only when input next starts. On that path the
 first frame posted has no keys, and the window shows the smartbar over a plain key area until
 they come. This page gives the cause, written before any fix, and what a fix needs (see
-[what a fix needs](#what-a-fix-needs)). The window is to show nothing until the layouts come,
-bounded. The fix is committed a part at a time, the fonts first
+[what a fix needs](#what-a-fix-needs)). The fix is committed a part at a time, the fonts first
 ([part 3, the fonts kept](#part-3-the-fonts-kept)), then the layouts
-([part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)).
+([part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)). Showing
+nothing until the layouts come, bounded, was built and measured, and not kept
+([part 2, measured and not kept](#part-2-measured-and-not-kept)).
 
 1. [Method](#method)
 2. [Where the time goes](#where-the-time-goes)
@@ -16,6 +17,7 @@ bounded. The fix is committed a part at a time, the fonts first
 5. [What a fix needs](#what-a-fix-needs)
 6. [Part 3, the fonts kept](#part-3-the-fonts-kept)
 7. [Part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)
+8. [Part 2, measured and not kept](#part-2-measured-and-not-kept)
 
 ## Method
 
@@ -284,4 +286,61 @@ against 153 ms on average, three of them faster in B, so this is taken to be noi
 
 **What it leaves.** The keys come about 0.13 s sooner on this path, and the window shows without
 them for about 0.1 s less. But the root view is still attached before the extensions are read, so
-the first frame still has no keys. Part 2 holds the window back until they come.
+the first frame still has no keys. Part 2 was to hide the keyboard until they came; it was
+measured and not kept.
+
+## Part 2, measured and not kept
+
+**What was tried.** Two versions, both bounded and neither blocking the main thread.
+
+- *Declined, then asked again.* `onShowInputRequested` declined Android's request to show the
+  keyboard until a keyboard computed with the layouts was active, then the service asked to be
+  shown with `requestShowSelf`. On Android 16 the keyboard never showed. There the app reports
+  the input method as requested visible, and the system then asks it to show. After a decline
+  the app still counts it as requested visible, so the second request is cancelled in the app's
+  own process, at ImeTracker's `PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES`, with nothing new to
+  report, while the system says it is shown (`mInputShown=true`). A declined request is not sent
+  again, so this cannot work there.
+- *Accepted, input view hidden.* The request was accepted, so the window showed, but
+  `onEvaluateInputViewShown` returned false, keeping the input view hidden, until such a
+  keyboard was active or 1,200 ms had passed since the first request. 1,200 ms is twice the
+  slowest arrival part 1 measured (583 ms), rounded up; the rule was in Rust. Then the service
+  had Android evaluate the input view again (`updateInputViewShown`). It applied to both
+  renderers. When the layouts were already in, it returned at once and changed nothing.
+
+**Measured.** As for part 1, two builds alternated on emulator-5558:
+
+- **A** is parts 3 and 1.
+- **B** is A and the second version.
+
+The host was loaded by other work, at load averages of 9 to 20. One fresh start of B ran about
+2.4 times slower throughout, at the highest load, and its recording could not be read; it is left
+out.
+
+**Fresh starts.** There were eight of A and seven of B. B held the input view in six, for 196 to
+262 ms. Times are from the process's start, in ms:
+
+| | A | B |
+|---|---|---|
+| Keys visible | 919–1,190 (median 1,080) | 1,017–1,550 (median 1,090) |
+| Layouts reach the keyboard | 836–1,059 | 668–839, and 1,074 once |
+| From then to the render thread's first frame | 80–138 | 368–461, and 579 once |
+| Window shown without keys | 109–260 (mean 174) | 106–224 (mean 163) |
+| of which black | 54–140 (5 of 8) | 54 (1 of 7, the start not held) |
+| Slide-in | 162–242 | 0–33 when held |
+
+Against the A start recorded next to it, B's keys came +31, −143, +215, −4, +65, +171 and +360 ms
+later: +99 ms on average, or +56 ms without the first pair, which was recorded on its own.
+
+**Cold and warm starts.** There were five cold pairs and one warm. B never held the input view.
+Cold, the keys came in 260 to 300 ms in A (median 289) and 255 to 274 in B (median 262); warm,
+146 and 137 ms.
+
+**Why it lost.** While it is held, the input view does not exist. Its creation, the surface's
+acquisition and the render thread's first frame all start only once the layouts are in, where
+in A they overlap the wait for them. The layouts came about 0.2 s sooner in B, with the main
+thread idle meanwhile, which paid back most of that but not all. Nor did it shorten the window
+shown without keys. That gap is now the render thread's first frame landing after the window's
+own (E75), not the layouts. It removed most black frames, but also the slide-in. So fresh starts
+paid 50 to 100 ms and their slide-in for no shorter keyless window. The decision is in
+[decisions](decisions.md#part-2-of-e73-measured-and-not-kept-2026-12-05).

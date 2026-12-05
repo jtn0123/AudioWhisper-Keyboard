@@ -1100,3 +1100,21 @@ given the rest, rather than waiting for all 205 scripts.
 The file's format and key are Rust, tested on the host; Kotlin only asks Android. **Would
 change if** a device were found whose fallback answer changes with something not in the key;
 that thing then joins the key.
+
+## Part 2 of E73 measured and not kept (2026-12-05)
+
+On a fresh process Android asks to show the keyboard before its layouts are read, and part 2 of
+E73 was to show nothing until they came, bounded ([fresh-process-start](fresh-process-start.md#part-2-measured-and-not-kept)).
+Declining the request and asking again with `requestShowSelf` once they came was built first. On
+Android 16 the keyboard then never shows: the app still counts the input method as requested
+visible, so its second request is cancelled before it reaches the system. Accepting the request
+and keeping the input view hidden, through `onEvaluateInputViewShown`, until the layouts came or
+1,200 ms had passed was built next and measured. Alternated with parts 3 and 1 on
+emulator-5558, it held six of seven fresh starts for about 0.2 s, and their keys came 56 to 99 ms
+later on average. The input view, its surface and the render thread's first frame were made only
+after the layouts, where before they overlapped the wait. The window still showed without keys
+about as long, 106 to 224 ms against 109 to 260, because that gap is now the render thread's
+first frame landing after the window's (E75), not the layouts. It removed most black frames but
+also the slide-in, and changed nothing on cold or warm starts. **Would change if** the render
+thread's first frame came with the window's (E75), leaving the layouts as all that keeps a fresh
+start's window without keys; it would then be measured again.
