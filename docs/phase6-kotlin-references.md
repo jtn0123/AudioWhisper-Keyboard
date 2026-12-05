@@ -757,7 +757,7 @@ patches against each generator, with the commands that write the nine again, in
 one, so no disagreement was found. At the generator the Compose drag and Rust gave exactly the same
 position after every drag and every fling.
 
-| Family | Before: the cases by name at `99f97a8a8` | After: the whole family at `03d86a38a` |
+| Family | Before: the cases by name at `99f97a8a8` | After: the whole family, before the rebase |
 |---|---|---|
 | app | 0 of 3 | 37 of 37 |
 | lib | 0 of 3 | 47 of 47 |
@@ -767,9 +767,10 @@ position after every drag and every fling.
 Each of the 14 fails its new test at the golden tape: app's in the `codec`, `backup` and `defaults`
 targets, lib's in `extension` and `utility`, the boundary's in `clipboard`, `nlp` and `media`, and
 settingsui's in `drag`. Every case caught before is caught again, and every restored source passed.
-The app and settingsui families ran in one scratch worktree at `03d86a38a`, and lib in another,
-beside the boundary run, so no checkout ran two at once. `03d86a38a` is this branch as it stood on
-`99f97a8a8`, before its rebase onto main; the rebase changed no test and no golden.
+The app and settingsui families ran in one scratch worktree, and lib in another, beside the
+boundary run, so no checkout ran two at once. They ran on this branch as it stood on `99f97a8a8`,
+before its rebase onto main (that head, `03d86a38a`, was not kept). The rebase changed no test and
+no golden, and at `dfce4a0ce` the 14 cases were run again by name: all 14 are caught.
 
 The fourth branch ran each family's device cases on emulator-5556, at the family's generator
 commit and at its deletion commit, before the branch was rebased onto `f2904bea0`; that rebase
