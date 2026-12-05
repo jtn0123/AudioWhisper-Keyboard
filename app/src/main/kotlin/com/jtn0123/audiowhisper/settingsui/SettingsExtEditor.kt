@@ -67,7 +67,7 @@ internal class SettingsExtEditor(private val activity: ComponentActivity, privat
     private fun sync(uuid: String, text: String) {
         val workspace = cacheManager.themeExtEditor.getWorkspaceByUuid(uuid) ?: return
         workspace.editor = runCatching { decodeDraft(text).edit() }.getOrElse { return }
-        copies.launch { runCatching { workspace.dir.subFile(DRAFT).writeText(text) } }
+        copies.launch { val _ = runCatching { workspace.dir.subFile(DRAFT).writeText(text) } }
     }
     private fun open(id: String, uuid: String, manifest: String) = activity.lifecycleScope.launch {
         val rows = withContext(writer) {

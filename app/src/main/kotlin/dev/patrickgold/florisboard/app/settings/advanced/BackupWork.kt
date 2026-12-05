@@ -137,7 +137,7 @@ internal object BackupWork {
             BackupFiles.done(job, SettingsUiJobResult.OK)
         } catch (e: Exception) {
             // The picker made the document empty; a copy that failed leaves no broken backup.
-            runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            val _ = runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
             BackupFiles.done(job, SettingsUiJobResult.UNWRITABLE)
         }
     }

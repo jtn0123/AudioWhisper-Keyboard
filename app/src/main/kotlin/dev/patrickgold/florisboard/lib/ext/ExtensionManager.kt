@@ -207,15 +207,14 @@ class ExtensionManager(context: Context) {
                 onSuccess = { extRefs ->
                     for (extRef in extRefs) {
                         val fileRef = extRef.subRef(ExtensionDefaults.MANIFEST_FILE_NAME)
-                        fileRef.loadJsonAsset(appContext, serializer, ExtensionJsonConfig).fold(
-                            onSuccess = { ext ->
+                        fileRef.loadJsonAsset(appContext, serializer, ExtensionJsonConfig)
+                            .onSuccess { ext ->
                                 ext.sourceRef = extRef
                                 list.add(ext)
-                            },
-                            onFailure = { error ->
+                            }
+                            .onFailure { error ->
                                 flogError { error.toString() }
-                            },
-                        )
+                            }
                     }
                 },
                 onFailure = { error ->
@@ -234,22 +233,20 @@ class ExtensionManager(context: Context) {
                         if (!fileRef.name.endsWith(ExtensionDefaults.FILE_EXTENSION)) {
                             continue
                         }
-                        ZipUtils.readFileFromArchive(appContext, extRef, ExtensionDefaults.MANIFEST_FILE_NAME).fold(
-                            onSuccess = { metaStr ->
-                                loadJsonAsset(metaStr, serializer, ExtensionJsonConfig).fold(
-                                    onSuccess = { ext ->
+                        ZipUtils.readFileFromArchive(appContext, extRef, ExtensionDefaults.MANIFEST_FILE_NAME)
+                            .onSuccess { metaStr ->
+                                loadJsonAsset(metaStr, serializer, ExtensionJsonConfig)
+                                    .onSuccess { ext ->
                                         ext.sourceRef = extRef
                                         list.add(ext)
-                                    },
-                                    onFailure = { error ->
+                                    }
+                                    .onFailure { error ->
                                         flogError { error.toString() }
-                                    },
-                                )
-                            },
-                            onFailure = { error ->
+                                    }
+                            }
+                            .onFailure { error ->
                                 flogError { error.toString() }
-                            },
-                        )
+                            }
                     }
                 },
                 onFailure = { error ->

@@ -260,7 +260,7 @@ internal class KeyGraphTrace(private val seed: Long) {
         saw("built ${build.mode}")
         return TracePair(build, main, branch).also { fresh ->
             pairs[build] = fresh
-            if (random.nextInt(3) == 0) runCatching { abandon(fresh) }
+            if (random.nextInt(3) == 0) { val _ = runCatching { abandon(fresh) } }
         }
     }
 

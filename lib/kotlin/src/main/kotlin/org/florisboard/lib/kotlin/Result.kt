@@ -49,5 +49,5 @@ inline fun <T> resultErrStr(error: String): Result<T> {
 }
 
 inline fun Result<*>.throwOnFailure() {
-    getOrThrow()
+    exceptionOrNull()?.let { throw it }
 }

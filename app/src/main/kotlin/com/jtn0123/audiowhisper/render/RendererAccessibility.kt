@@ -237,7 +237,7 @@ internal class RendererAccessibility(
                     }
                     // Moving outside cancels. A lift inside the same key commits once.
                     if (hoverCommits && id == old && supports(old, ACCESS_CLICK)) {
-                        activate(old, ACCESS_CLICK)
+                        val _ = activate(old, ACCESS_CLICK)
                         refresh()
                     }
                 }
@@ -261,10 +261,10 @@ internal class RendererAccessibility(
                 val target = accessibilityReleaseTarget(down, id, held, popup,
                     nodes[id]?.string("role") == "popup item",
                     nodes.entries.firstOrNull { it.value.string("role") == "popup item" && it.value.bool("selected") }?.key)
-                if (target != null) activate(target, ACCESS_CLICK)
+                if (target != null) { val _ = activate(target, ACCESS_CLICK) }
                 else if (held && popup) {
                     nodes.entries.firstOrNull { it.value.string("role") == "popup item" }?.key?.let {
-                        activate(it, ACCESS_DISMISS)
+                        val _ = activate(it, ACCESS_DISMISS)
                     }
                 }
                 down = View.NO_ID

@@ -15,7 +15,8 @@ internal object SnyggGrammarAdapter {
     private fun check(rows: Array<String>) {
         if (rows.firstOrNull() != "!") return
         when (rows[1]) {
-            "number" -> rows[2].toInt() // Preserve the platform's NumberFormatException, including its message.
+            // Rust refused it as toIntOrNull does: toInt throws the platform's NumberFormatException, message included.
+            "number" -> { val _ = rows[2].toInt() }
             "missing" -> throw SnyggMissingSchemaException()
             "invalid" -> throw SnyggInvalidSchemaException(rows[2])
             "unsupported" -> throw SnyggUnsupportedSchemaException(rows[2])

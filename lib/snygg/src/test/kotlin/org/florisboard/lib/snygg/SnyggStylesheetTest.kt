@@ -15,7 +15,6 @@ import org.florisboard.lib.snygg.value.SnyggUriValue
 import org.florisboard.lib.snygg.value.SnyggValue
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -96,9 +95,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<SnyggMissingSchemaException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<SnyggMissingSchemaException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -116,9 +113,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<SnyggInvalidRuleException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<SnyggInvalidRuleException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -136,9 +131,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<SnyggInvalidPropertyException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<SnyggInvalidPropertyException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -156,9 +149,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<SnyggInvalidValueException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<SnyggInvalidValueException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -201,9 +192,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
     }
 
@@ -253,9 +242,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<SerializationException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<SerializationException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -268,9 +255,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -288,9 +273,7 @@ class SnyggStylesheetTest {
               ]
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -308,9 +291,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
     }
 
@@ -351,9 +332,7 @@ class SnyggStylesheetTest {
               }
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -367,9 +346,7 @@ class SnyggStylesheetTest {
               ]
             }
             """.trimIndent()
-            assertThrows<SerializationException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<SerializationException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -384,9 +361,7 @@ class SnyggStylesheetTest {
               ]
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -401,9 +376,7 @@ class SnyggStylesheetTest {
               ]
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -418,9 +391,7 @@ class SnyggStylesheetTest {
               ]
             }
             """.trimIndent()
-            assertThrows<IllegalArgumentException> {
-                SnyggStylesheet.fromJson(json).getOrThrow()
-            }
+            assertIs<IllegalArgumentException>(SnyggStylesheet.fromJson(json).exceptionOrNull())
         }
 
         @Test
@@ -466,9 +437,7 @@ class SnyggStylesheetTest {
                     }
                 }
             }
-            assertThrows<SerializationException> {
-                stylesheet.toJson().getOrThrow()
-            }
+            assertIs<SerializationException>(stylesheet.toJson().exceptionOrNull())
         }
     }
 

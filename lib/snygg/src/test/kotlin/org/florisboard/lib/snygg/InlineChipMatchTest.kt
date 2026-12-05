@@ -58,7 +58,7 @@ class InlineChipMatchTest {
                 val (light, dark) = palettes.random(random)
                 // Main's query was asked at a seeded font size multiplier, which no colour depends on;
                 // the draw stays so the trace, and its golden, stay the same.
-                random.nextFloat()
+                val _ = random.nextFloat()
                 val chip = actual(json, mode, shift, light, dark)
                 tape.see("chip", chip)
                 fun see(what: String) { seen[what] = (seen[what] ?: 0) + 1 }

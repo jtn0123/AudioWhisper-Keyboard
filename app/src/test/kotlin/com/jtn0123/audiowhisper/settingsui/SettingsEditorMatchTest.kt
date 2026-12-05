@@ -113,7 +113,7 @@ class SettingsEditorMatchTest {
                     0,1 -> {
                         val value=listOf("a","Z"," ","é","e\u0301","😀","👨‍👩‍👧‍👦","\ud800","\udfff","").random(random)
                         val cursor=random.nextInt(-2,4);val composing=random.nextBoolean()
-                        args=arrayOf(if(composing)"compose"else"commit",value,cursor.toString())
+                        args=arrayOf(if(composing)"compose" else "commit",value,cursor.toString())
                         command=if(composing)SetComposingTextCommand(value,cursor)else CommitTextCommand(value,cursor)
                     }
                     2 -> {val a=random.nextInt(length+1);val b=random.nextInt(length+1);args=arrayOf("select",a.toString(),b.toString());command=SetSelectionCommand(a,b)}

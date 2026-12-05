@@ -32,8 +32,8 @@ class EditorFlowMatchTest {
         fun context() {
             val rule=PunctuationRule.Fallback
             configure()
-            pair.new.session.call(EditorOp.CONTEXT,autoSpace.bits.toString(),phantomSpace.bits.toString(),KeyVariation.NORMAL.value.toString(),if(autoSpacePunctuation)"1"else"0",
-                "en",rule.symbolsPrecedingAutoSpace,rule.symbolsFollowingAutoSpace,rule.symbolsPrecedingPhantomSpace,rule.symbolsFollowingPhantomSpace,if(immediateWord)"1"else"0")
+            pair.new.session.call(EditorOp.CONTEXT,autoSpace.bits.toString(),phantomSpace.bits.toString(),KeyVariation.NORMAL.value.toString(),if(autoSpacePunctuation)"1" else "0",
+                "en",rule.symbolsPrecedingAutoSpace,rule.symbolsFollowingAutoSpace,rule.symbolsPrecedingPhantomSpace,rule.symbolsFollowingPhantomSpace,if(immediateWord)"1" else "0")
         }
         fun run(op:EditorOp,vararg args:String) {
             context()
@@ -82,8 +82,8 @@ class EditorFlowMatchTest {
                     3 -> p.run(EditorOp.TYPE_TEXT,value)
                     4 -> p.run(EditorOp.COMPLETION,value)
                     5 -> p.run(EditorOp.GESTURE,value)
-                    6 -> p.run(EditorOp.BACKWARD,if(r.nextBoolean())"1"else"0")
-                    7 -> p.run(EditorOp.FORWARD,if(r.nextBoolean())"1"else"0")
+                    6 -> p.run(EditorOp.BACKWARD,if(r.nextBoolean())"1" else "0")
+                    7 -> p.run(EditorOp.FORWARD,if(r.nextBoolean())"1" else "0")
                     8 -> p.run(EditorOp.DICTATION,value,r.nextInt(3).toString())
                     9 -> p.run(EditorOp.UNDO_DICTATION)
                     10 -> p.run(EditorOp.ENTER)

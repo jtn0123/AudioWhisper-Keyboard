@@ -123,7 +123,7 @@ internal class FileWorkQueue<D>(private val scope: CoroutineScope) {
     fun answer(block: suspend () -> Array<String>) { scope.launch { send(block()) } }
     /** Runs [work], given the job already running; `DISCARD` runs beside one and reports nothing. */
     fun run(job: String, work: suspend (running: String?) -> Array<String>) {
-        if (job == SettingsUiJob.DISCARD) { scope.launch { work(running) }; return }
+        if (job == SettingsUiJob.DISCARD) { scope.launch { val _ = work(running) }; return }
         if (running != null) return send(BackupFiles.done(job, SettingsUiJobResult.FAILED))
         running = job
         scope.launch {

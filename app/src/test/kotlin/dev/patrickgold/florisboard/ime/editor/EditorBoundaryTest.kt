@@ -65,7 +65,7 @@ class EditorBoundaryTest {
             val mappings=listOf(-21 to 21,-22 to 22,-23 to 19,-24 to 20,-25 to 19,-26 to 20,-27 to 21,-28 to 22)
             for((code,key) in mappings) for(shift in listOf(false,true)) {
                 val meta=(if(code<=-25)0x12 else 0) or (if(shift)0x41 else 0)
-                p.new.run(EditorOp.ARROW,code.toString(),"2",if(shift)"1"else"0")
+                p.new.run(EditorOp.ARROW,code.toString(),"2",if(shift)"1" else "0")
                 p.compare("arrow")
             }
         } }

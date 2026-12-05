@@ -2,12 +2,15 @@ package dev.patrickgold.florisboard.ime.keyboard
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Resolve the actual bundled asset graph, so deleting a component cannot leave a broken preset or modifier. */
@@ -51,7 +54,7 @@ class BundledLatinAssetsTest {
             for (element in components.jsonArray) {
                 val component = element.jsonObject
                 val file = component["arrangementFile"]?.text() ?: "layouts/$type/${element.id()}.json"
-                Json.parseToJsonElement(File(root, "org.florisboard.layouts/$file").readText())
+                assertIs<JsonArray>(Json.parseToJsonElement(File(root, "org.florisboard.layouts/$file").readText()), file)
                 component["modifier"]?.let { modifier ->
                     val modifierType = when (type) {
                         "characters" -> "charactersMod"
@@ -66,7 +69,7 @@ class BundledLatinAssetsTest {
             }
         }
         for (popup in localization.getValue("popupMappings").jsonArray) {
-            Json.parseToJsonElement(File(root, "org.florisboard.localization/popupMappings/${popup.id()}.json").readText())
+            assertIs<JsonObject>(Json.parseToJsonElement(File(root, "org.florisboard.localization/popupMappings/${popup.id()}.json").readText()), popup.id())
         }
         for (type in listOf("numeric", "numericAdvanced", "numericRow", "symbols", "symbols2", "phone", "phone2")) {
             assertTrue(layouts.getValue(type).jsonArray.isNotEmpty(), type)

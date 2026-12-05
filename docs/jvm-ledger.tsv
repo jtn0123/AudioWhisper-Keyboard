@@ -304,7 +304,7 @@ app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionCodec.kt	P	26	p
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionComponent.kt	P	52	portable ExtensionComponent domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionDefaults.kt	P	12	portable ExtensionDefaults domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionMaintainer.kt	P	36	portable ExtensionMaintainer domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
-app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionManager.kt	M	219	FileObserver / Context.assets; import/index/refresh lifetime and routing |
+app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionManager.kt	M	216	FileObserver / Context.assets; import/index/refresh lifetime and routing |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionMeta.kt	P	18	portable ExtensionMeta domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionValidation.kt	P	138	portable ExtensionValidation domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
 app/src/main/kotlin/dev/patrickgold/florisboard/lib/io/AssetManager.kt	M	125	Context.assets / File; source selection, admission and operation composition |

@@ -51,10 +51,10 @@ class EditorPlanMatchTest {
             tape.answer("commit",new.run(EditorOp.COMMIT,value));compare("commit")
         }
         fun char(value: String, delete: Boolean=false, before: Boolean=false, after: Boolean=false) {
-            tape.answer("char",new.run(EditorOp.CHAR,value,if(delete)"1"else"0",if(before)"1"else"0",if(after)"1"else"0"));compare("char")
+            tape.answer("char",new.run(EditorOp.CHAR,value,if(delete)"1" else "0",if(before)"1" else "0",if(after)"1" else "0"));compare("char")
         }
         fun delete(after: Boolean, words: Boolean, n: Int=1) {
-            tape.answer("delete",new.run(EditorOp.DELETE,if(after)"1"else"0",if(words)"1"else"0",n.toString()));compare("delete")
+            tape.answer("delete",new.run(EditorOp.DELETE,if(after)"1" else "0",if(words)"1" else "0",n.toString()));compare("delete")
         }
         fun select(a: Int,b: Int) {
             tape.answer("select",new.run(EditorOp.SELECT,a.toString(),b.toString()));compare("select")

@@ -63,7 +63,7 @@ internal object ExtensionFileWork {
 /** Whether [write] finished; when it threw, [delete] removes what it half wrote, and a failure to delete is ignored. */
 internal fun writeOrDelete(write: () -> Unit, delete: () -> Unit): Boolean {
     if (runCatching(write).isSuccess) return true
-    runCatching(delete)
+    val _ = runCatching(delete)
     return false
 }
 

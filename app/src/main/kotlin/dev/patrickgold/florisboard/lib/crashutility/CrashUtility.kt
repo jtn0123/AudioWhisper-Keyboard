@@ -361,7 +361,7 @@ abstract class CrashUtility private constructor() {
         override fun notifyOnce() = pushCrashOnceNotification(application)
         override fun notifyLoop() {
             pushCrashMultipleNotification(application)
-            FlorisImeService.switchToPrevInputMethod() || FlorisImeService.switchToNextInputMethod()
+            if (!FlorisImeService.switchToPrevInputMethod()) FlorisImeService.switchToNextInputMethod()
         }
     }
 

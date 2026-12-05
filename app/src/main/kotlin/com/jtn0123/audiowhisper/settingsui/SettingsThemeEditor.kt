@@ -62,7 +62,7 @@ internal class SettingsThemeEditor(private val activity: ComponentActivity, priv
     private fun save(p: List<String>) {
         val (workspace, _) = component(p[1], p[2]) ?: return
         workspace.update { themeEditorSaved(workspace.extDir, this, p[2].toInt(), p) }
-        runCatching { keepThemed(workspace) }
+        val _ = runCatching { keepThemed(workspace) }
     }
     /** ThemeEditorScreen's `previewThemeInfo`, built from Rust's draft; a bare packet gives the keyboard its theme. */
     private fun preview(p: List<String>) {

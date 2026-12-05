@@ -33,7 +33,7 @@ JVM += [
      'text = size(info.size), flag = true)'),
     ('ext-import-core-unsent', SETTINGS_UI / 'ExtensionFileWork.kt', 'meta.version, flag = core(meta.id))', 'meta.version, flag = false)'),
     ('ext-import-media-unsent', SETTINGS_UI / 'ExtensionFileWork.kt', 'detail = info.mediaType.orEmpty(),', 'detail = "",'),
-    ('ext-export-failure-kept', SETTINGS_UI / 'ExtensionFileWork.kt', '    runCatching(delete)\n', ''),
+    ('ext-export-failure-kept', SETTINGS_UI / 'ExtensionFileWork.kt', '    val _ = runCatching(delete)\n', ''),
     ('ext-import-other-type-taken', EXT / 'import.rs', '(!takes).then_some(Skip::OtherType)', 'None'),
     ('ext-shared-send-ignored', APP / 'SettingsEntry.kt', 'SEND -> shared', 'SEND -> null'),
     ('ext-import-string-id-dropped', SETTINGS_UI / 'SettingsExtensionStringIds.kt',

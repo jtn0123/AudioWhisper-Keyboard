@@ -128,7 +128,7 @@ internal object WordFileWork {
         return withContext(Dispatchers.IO) {
             if (job == SettingsUiJob.WORDS_READ) {
                 var text: String? = null
-                runCatching { resolver.readText(uri) { text = readCapped(it, LIMIT) } }
+                val _ = runCatching { resolver.readText(uri) { text = readCapped(it, LIMIT) } }
                 text?.let { BackupFiles.done(job, SettingsUiJobResult.OK, SettingsUiDone.TEXT to it) }
                     ?: BackupFiles.done(job, SettingsUiJobResult.UNREADABLE)
             } else {

@@ -63,7 +63,7 @@ class SettingsUiWriteCancellationMatchTest {
         SettingsStoreBridge.store(model).init(LoadStrategy.Disabled, PersistStrategy.UseWriter(writer)).getOrThrow()
         bounded { held.set(!held.default) }.getOrThrow() // not the default, so a reset has something to write
         writer.armed = true
-        val caller = outside.launch { held.write() }
+        val caller = outside.launch { val _ = held.write() }
         checkNotNull(withTimeoutOrNull(5_000) { writer.entered.await() }) { "the held write never reached the writer" }
         caller.cancel()
         val left = withTimeoutOrNull(1_000) { caller.join() } != null
