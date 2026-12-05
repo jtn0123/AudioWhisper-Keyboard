@@ -23,7 +23,7 @@ was blank. Now Rust pushes its own page instead
 * it never shows the link's route. Another app chose that text;
 * a second unknown link while it is open keeps one page;
 * it is a native route like any other, so rotation and process death reopen it, and
-  `SettingsUiOp.ROUTES` lists it;
+  `catalogue::native_routes()` lists it;
 * `@enable` stays an effect (the keyboard's enable screen), not a page.
 
 Three strings are new (`settings__not_found__title`, `__message`, `__home`). Their ids are in
@@ -119,8 +119,9 @@ named is still read by Rust's catalogue, the string id maps, or the keyboard.
   `FB/lib/compose/ImageVector` (and `SystemUi`). The ledger moves them from S (deleted at steps
   5–12) to K (deleted at step K). The nine Snygg UI files still marked S are the keyboard's
   too; another branch is moving Snygg into Rust, so their rows are left to it.
-* **`SettingsUiOp.ROUTES`**: no production Kotlin reads it now that the fallback is gone; the
-  JVM tests use it to check the native route list, as they do `STRING_KEYS`.
+* ~~**`SettingsUiOp.ROUTES`**: no production Kotlin reads it now that the fallback is gone; the
+  JVM tests use it to check the native route list, as they do `STRING_KEYS`.~~ Retired in
+  b07f6cc0b (see Owed).
 
 ## Kotlin
 
@@ -279,8 +280,15 @@ Driving notes:
   one backup.~~ Fixed in 48b2e0018: an emulator's backup is named by its AVD
   (`.device-backup/avd-<name>`), since the adb serial changes with the port; phones keep their
   serial.
-* Retiring `SettingsUiOp.ROUTES`, which only JVM tests read now. Its tests would read the route
-  list some other way first.
+* ~~Retiring `SettingsUiOp.ROUTES`, which only JVM tests read now. Its tests would read the route
+  list some other way first.~~ Fixed in b07f6cc0b. The tests read
+  `lib/rust/crates/render/tests/fixtures/native-routes.txt` (dd429227d), which the render
+  crate's `group_one_routes_are_native_and_the_native_list_names_every_screen` pins to
+  `catalogue::native_routes()`, and `SettingsGroupOneMatchTest` checks it against the
+  `settings-routes` golden, the routes the frozen app had. The op left the wire enum and
+  awnative; it was not a native, so the native count is unchanged.
+  `scripts/settings-routes-mutations.py` makes nine faults in the list, its two copies and their
+  readers, and the tests catch each.
 
 ## What step K needs from settings
 

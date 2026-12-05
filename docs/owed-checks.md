@@ -144,7 +144,6 @@ These need no device. They are listed so they are not lost.
 * The project licence is shaped by parley in DroidSansMono, not by Android's text stack, so glyphs can sit a pixel apart from Compose's. With the Compose screen deleted there is no picture pair to measure it. ([stage4-licences, where it differs from Compose](stage4-licences.md#where-it-differs-from-compose))
 * The LatinIME port's golden files have only been written and checked on macOS arm64, as CI runs. No `libm` function is reachable and `mul_add` rounds the same everywhere, so an x86-64 or Linux host should give the same bits, but none has run them. ([phase6-oracle-goldens, owed](phase6-oracle-goldens.md#owed))
 * The per-step NLP operations the typing plan replaced (`PICK`, `LEARN`, `KEEP`, the `FIELD` op), the learner's and tap trail's per-step natives, and `WordLearner` and `AutoCorrectionUndo` in the test sources stayed because the frozen fan-out in `TypingTraceMatchTest` called them. Phase 6 retired that fan-out (`7a92198bf`), and `14cc68f54` retired `AIM`, `TALLY` and `TALLY_CHANGED`, which then had no caller. `PICK`, `LEARN`, `KEEP` and `FIELD` are still called by `NlpMatchTest`, `NlpLearningMatchTest` and the NLP binding and harness tests. Retire each op and native once nothing calls it. ([phase3-typing-fan-out, what is owed](phase3-typing-fan-out.md#what-is-owed))
-* `SettingsUiOp.ROUTES` is read only by JVM tests since the Compose fallback went. Retire it once its tests read the route list another way. ([stage4-compose-host, owed](stage4-compose-host.md#owed))
 * `ReferenceKeyboardSubtypes` and `ReferenceSubtypeBuildRow` in the test sources stay only because the subtype traces run main's frozen subtype manager and key-graph build row beside the branch's; retire them with those traces. `Subtype` keeps `@Serializable` only for the settings codec's frozen copies (`ReferenceSettingsCodecs` and its kin), which decode the stored list through kotlinx; it can go when they do. ([phase3-theme-subtype, what remains](phase3-theme-subtype.md#what-remains))
 * The `nlp-unlearn` fixture op has had nothing to call since ae452c49b removed `NlpManager.unlearnAutoCorrection`, so `FixtureInstrumentation` throws there and `scripts/render-benchmark/nlp-learning.py` fails at that step. Port the step to the NLP session's own undo, or drop it. ([phase5-stores, owed](phase5-stores.md#owed))
 * A clipboard history database at version 1, a schema main never exported and Room would have reset, is kept and logged at every start ("lacks a column: kept"), never imported or deleted. No fixture exists for it. Decide whether to delete it once logged. ([phase5-stores, owed](phase5-stores.md#owed))
@@ -156,6 +155,9 @@ These need no device. They are listed so they are not lost.
 ## Notes
 
 * This list has 4 confirm-on-the-phone items, 36 phone checks and 51 emulator checks.
+* `SettingsUiOp.ROUTES` is retired (b07f6cc0b). Its tests read the route list from a fixture the
+  render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
+  shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
 * The mutation scripts' missing check that each case still matches its source is closed.
   `:app:checkMutationCases` (`scripts/mutation_cases.py`, in the gate and CI) checks every case of
   every script, and each script takes `--check`. Its first run found 18 stale cases in 10 scripts;
