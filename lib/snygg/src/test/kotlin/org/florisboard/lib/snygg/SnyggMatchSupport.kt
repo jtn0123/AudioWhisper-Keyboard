@@ -34,10 +34,6 @@ internal fun canon(value: Any?): String = when (value) {
 internal fun GoldenTape.see(what: String, value: Any?) = record(listOf(what, canon(value)))
 
 /**
- * What [result] answered, as a tape records it: the failure's class and message, named as
- * production names them, or [show] of the value.
- */
-/**
  * What [result] answered, as a tape records it: the failure's class and message, or [show] of the
  * value.
  */
