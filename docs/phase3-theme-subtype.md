@@ -659,6 +659,7 @@ keyboard was built for. The ledger has 404 rows for 404 production files.
 copies of main's codec in the test sources (`ReferenceSettingsCodecs`,
 `ReferenceSubtypeManager`, `ReferenceSubtypeEditorState`, `SettingsCodecMatchTest`), which decode
 the stored list through kotlinx to check Rust's codec against it. It can go when they are retired.
+They went in `69b187850`, and phase 6's seventh branch dropped the annotation (`fb85aea46`).
 
 The ledger's budgets were tightened to these counts. Six were raised from main's, each with its
 reason in the ledger: `SubtypeManager.kt` (63 → 77, and from class M to A: it now only adapts

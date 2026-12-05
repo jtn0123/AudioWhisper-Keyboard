@@ -31,7 +31,9 @@ the test drivers stand on, the lead kept three Snygg copies with the palette's t
 codecs moved to the app family that uses them. On 2026-12-04, with the render path on main, the
 fifth branch retired the five Snygg copies kept for it, and their rows say so. The sixth retired
 the last 16, and their rows say so too. The inventory counted only `.kt` files; it counts `.java`
-too now, which adds `ReferenceCaps.java` (below) and makes it 167.
+too now, which adds `ReferenceCaps.java` (below) and makes it 167. It counted files, so it missed
+six copies declared inside a test file; the seventh branch found them by their declarations and
+retired them, and they are the table's last six rows, which makes it 173.
 [What happened](#what-happened) says, family by family, which were retired and which were left.
 
 * **Unused (7 files).** No test reads them: nothing compares against them. They are deleted
@@ -66,6 +68,11 @@ too now, which adds `ReferenceCaps.java` (below) and makes it 167.
 * **One `.java` file, not in the 166:** `fb/ime/editor/ReferenceCaps.java`, Android's
   `TextUtils.getCapsMode` as AOSP has it. Counting `.java` files, the inventory is 167; the
   table lists it.
+* **Six copies declared inside test files, not in the 167:** `ReferenceSystemQueue` in app's
+  `SystemProgressMatchTest`, and in lib/rust's tests `ReferenceChromeSizing`,
+  `ReferenceSegmentation`, `ReferenceOneHanded`, `ReferencePanelScroll` and
+  `ReferenceSubtypePanel`. Counting them, the inventory is 173. The seventh branch retired all six
+  ([its verdicts](#the-seventh-branchs-verdicts)).
 
 | Family | File | Lines | Copy of | Frozen at | Tests that use it | Verdict |
 |---|---|---:|---|---|---|---|
@@ -236,12 +243,19 @@ too now, which adds `ReferenceCaps.java` (below) and makes it 167.
 | render | `aw/render/ReferenceRendererVelocity.kt` | 50 | Android 16's VelocityTracker LSQ2 | `2dddd25d7` | none | Retire (kept for the render path until it landed) |
 | render | `aw/render/ReferenceSmartbarActions.kt` | 64 | main's smartbar action choices (phase 3 item 1) | `fa8d43c7c` | SmartbarActionsMatchTest | Retire (kept for the render path until it landed) |
 | render | `aw/render/ReferenceSubtypeBuildRow.kt` | 31 | RustKeyGraphs.build (61f1513fb) | `0a9fbaaf4` | SubtypeMatchTest, SubtypeTraceSides | Retire (kept for the render path until it landed) |
+| reader | `aw/reader/SystemProgressMatchTest.kt`, inline `ReferenceSystemQueue` | 17 | Speaker's live, start and last-sentence decisions | `a4e630fd6` | SystemProgressMatchTest | Retire (missed: declared inside its test; the seventh branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ChromeSizingMatchTest.kt`, inline `ReferenceChromeSizing` | 8 | AppPrefs.fontSizeMultiplier and ProvideKeyboardRowBaseHeight's arithmetic | `3707cdc78` | ChromeSizingMatchTest | Retire (missed: declared inside its test; the seventh branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/DictationSegmentationMatchTest.kt`, inline `ReferenceSegmentation` | 25 | PhraseListener's segmentation arithmetic | `84e81d45d` | DictationSegmentationMatchTest | Retire (missed: declared inside its test; the seventh branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/OneHandedMatchTest.kt`, inline `ReferenceOneHanded` | 11 | FlorisImeUi's one-handed row weights and OneHandedPanel's buttons | `7e7b5981d` | OneHandedMatchTest | Retire (missed: declared inside its test; the seventh branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelScrollMatchTest.kt`, inline `ReferencePanelScroll` | 33 | Compose's AndroidFlingSpline and FlingCalculator | `95ac1f183` | PanelScrollMatchTest | Retire (missed: declared inside its test; the seventh branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/SubtypeMatchTest.kt`, inline `ReferenceSubtypePanel` | 4 | SelectSubtypePanel's rows | `a729f9f46` | SubtypeMatchTest | Retire (missed: declared inside its test; the seventh branch) |
 
 
 ## What happened
 
-Six branches, each stopped at a green point between families. **All 166 are retired**, and
-`ReferenceCaps.java`, which the inventory missed, with them. One `Reference*` file is left, and it
+Seven branches, each stopped at a green point between families. **All 166 are retired**, and
+`ReferenceCaps.java` and the six copies declared inside test files, which the inventory missed,
+with them. One `Reference*` file is left, and it
 is not one of the inventory's: `ReferenceSnyggPalette`, which the render path added
 ([kept, and why](#kept-and-why)).
 
@@ -286,6 +300,16 @@ is not one of the inventory's: `ReferenceSnyggPalette`, which the render path ad
   the fakes use that (`57c2a6f73`). `ReferencePlatform` stands in for the platform, and is
   `FixturePlatform` now, as `ReferenceCaps.java`, which the inventory missed, is
   `FixtureCaps.java` (`e6828f1c7`), the way `ReferenceLatinSuggester` became `FixtureSuggester`.
+* **`all-rust/phase6-stragglers`: the six copies declared inside test files.** The inventory
+  counted files, so it missed `ReferenceSystemQueue` in app's `SystemProgressMatchTest` and five
+  in lib/rust's tests: `ReferenceChromeSizing`, `ReferenceSegmentation`, `ReferenceOneHanded`,
+  `ReferencePanelScroll` and `ReferenceSubtypePanel`. It retired all six onto 9 goldens, in six
+  deletion commits, one for each copy. All are case 1
+  ([the seventh branch's verdicts](#the-seventh-branchs-verdicts)). A sweep for the declaration,
+  not the file name, finds no other `Reference*` class in a test file; it finds eight frozen
+  functions, which are owed ([kept, and why](#kept-and-why)). The branch also dropped `Subtype`'s
+  unused `@Serializable` and the smartbar plan's unread `shown::KEY_ICON` column
+  ([what moved](#what-moved-and-what-was-found)).
 * **Kept: none of the inventory.** The one `Reference*` file left, `ReferenceSnyggPalette`, came
   with the render path after it: case 2 ([kept, and why](#kept-and-why)).
 
@@ -331,11 +355,11 @@ is not one of the inventory's: `ReferenceSnyggPalette`, which the render path ad
 
 ### Goldens
 
-There are 259: 206 under `app/src/test/resources/golden`, 27 under `lib/rust`'s, 25 under
-`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 136,678 bytes for 59,110,911 answers, the
+There are 268: 207 under `app/src/test/resources/golden`, 35 under `lib/rust`'s, 25 under
+`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 141,094 bytes for 59,299,269 answers, the
 largest file 798 bytes. The first branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes),
 the third 65 (30,694 bytes), the fifth 57 (27,242 bytes for 3,602,330 answers), the sixth 24
-(13,924 bytes for 7,172,036 answers).
+(13,924 bytes for 7,172,036 answers), the seventh 9 (4,416 bytes for 188,358 answers).
 The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust after review, 56
 bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
 `backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
@@ -371,6 +395,7 @@ entry whose parent folder the archive does not list, and the extraction now make
 | key graph | `1fb2fdeaa`, `5562d0823` | 3 | 2,196 | 4,266,436 | KeyGraphMatchTest |
 | layout assembly | `ab8a579b2` | 2 | 1,260 | 331,328 | LayoutAssemblyMatchTest's two layout tests |
 | popup grid and set | `93d44e40e` | 5 | 3,024 | 668,455 | PopupMatchTest, RendererPopupMatchTest |
+| the inline copies | `b3b407663` | 9 | 4,416 | 188,358 | SystemProgressMatchTest; lib/rust's ChromeSizingMatchTest, OneHandedMatchTest, DictationSegmentationMatchTest, PanelScrollMatchTest, SubtypeMatchTest |
 
 **To write a family's goldens again**, check out its generator commit, where the references
 still are, and run its tests with the variable set. Then run them twice without it, and copy the
@@ -490,6 +515,18 @@ REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
 # 93d44e40e, the popup grid and set
 REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
   --tests '*.ime.popup.PopupMatchTest' --tests '*RendererPopupMatchTest'
+```
+
+The seventh branch's, at `b3b407663`. lib/rust has a `SubtypeMatchTest` of its own besides app's
+`ime.core` one, so it is named in full.
+
+```sh
+# b3b407663, the inline copies
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*SystemProgressMatchTest'
+REFERENCE_GOLDEN=write ./gradlew :lib:rust:testDebugUnitTest --rerun \
+  --tests '*ChromeSizingMatchTest' --tests '*OneHandedMatchTest' \
+  --tests '*DictationSegmentationMatchTest' --tests '*PanelScrollMatchTest' \
+  --tests 'com.jtn0123.audiowhisper.rust.SubtypeMatchTest'
 ```
 
 The nlp family's goldens are no longer all main's answers. `fe49b7f86` fixed the stale strip tap
@@ -804,6 +841,8 @@ No case the references caught got past the goldens. 14 cases are not counted at 
   * key graph's `key-icon-on-every-action`. No Kotlin reads the `shown::KEY_ICON` column:
     `smartbar_token` (`icons/src/sites.rs:63`) uses the key icon only for `icon::KEY`, and the test
     records what is drawn and the label. Cargo's render tests read it (`smartbar_actions.rs`).
+    The seventh branch dropped the column (`63712f371`), and the case with it from
+    `key-graph-mutations.py`; this family's copy of the case stays uncounted.
 * **Gaps in the seeded inputs (5):**
   * touch's `glide-cancels-outside-on-pointer-up-only`. Seeded positions stay inside the keyboard
     (x 1–899, y 25–115), and the one scripted batch that leaves it, the overshoot, keeps its
@@ -820,6 +859,32 @@ No case the references caught got past the goldens. 14 cases are not counted at 
 
 Inputs that reach a seed gap change the seeded answers, so those goldens would then be written
 from the Rust after review.
+
+The seventh branch ran its two families at `0ae293355`, its cases commit, where the six copies
+still are, and at `7ca96162e`, its last deletion, where none is. The two commits after those
+(`63712f371`, `fb85aea46`) change no file a case edits and no test these runs use, and every
+golden passes at the branch's head. Every case caught at both ends was caught by the same target,
+and the restored source passed at both.
+
+| Family | Script (`0ae293355`, `7ca96162e`) | Before | After |
+|---|---|---|---|
+| system queue | `phase6-mutations.py --family system_queue` | 12 of 12 | 12 of 12 |
+| the five lib/rust copies | `phase6-mutations.py --family inline_rules` | 39 of 41 | 40 of 41 |
+
+By target, `inline_rules` caught chrome's 9 of 9, one-handed's 6 of 6, segmentation's 11 of 12 and
+subtypes' 5 of 5 at both ends, and scroll's 8 of 9 before and 9 of 9 after.
+
+No case the copies caught got past the goldens. Two were not caught by the copies:
+
+* scroll's `rate-in-double-precision`, **caught by the golden only.** It keeps the spline's
+  deceleration rate in double precision, where Compose rounds it to a float. That moves the
+  positions by less than the 0.003 the copy's test allowed and the duration not at all, so the
+  copy passed it; the golden holds every position exactly.
+* segmentation's `preview-unbounded`, **not counted at either end:** a gap in the seeded inputs.
+  It drops the cap that keeps a preview to its last 10 s (`PREVIEW_MAX`, 160,000 samples). The
+  seeded test ends speech every 29 steps of at most 3,200 samples, so speech runs 89,600 samples
+  at most, the recorded fixtures never reach the cap either, and no cargo test pins it. It is
+  owed ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
 
 ### Lines deleted
 
@@ -862,6 +927,12 @@ from the Rust after review.
 | `50a9ab8e5` | popup: the grid and set | 2 | −416, +58 |
 | `57c2a6f73` | editor: `ReferenceEditorRange`, for production's `EditorRange` | 1 | −32, +6 |
 | `e6828f1c7` | editor: the platform stand-ins, renamed | 0 | −7, +7 |
+| `142c4f0bb` | reader: the system voice queue, inline | 0 | −25, +2 |
+| `d0c00fea4` | chrome: the font scale and row heights, inline | 0 | −25, +7 |
+| `22f2529ef` | chrome: the one-handed weights and buttons, inline | 0 | −27, +7 |
+| `48c0155aa` | dictation: the phrase segmentation, inline | 0 | −52, +26 |
+| `a8b49cf84` | panels: the fling spline, inline | 0 | −52, +6 |
+| `7ca96162e` | subtypes: the subtype panel's rows, inline | 0 | −12, +2 |
 
 Across the first branch the Kotlin is −2,639 and +206 counted lines (`GoldenTape` and its test
 are 176 of the added). The mutation scripts and cases add 325 lines of Python, and cargo gains
@@ -897,6 +968,16 @@ generators' recording, which the deletions keep. The cases add 482 lines of Pyth
 `subtype-mutations.py`'s docstring says its trace checks goldens now (two lines). Cargo is
 unchanged.
 
+Across the seventh branch the tests' Kotlin is −214 and +115 counted lines (net −99); the six
+copies alone are 98 of them (the fling spline 33, the segmentation 25, the system queue 17, the
+one-handed rules 11, the chrome sizing 8, the subtype panel 4). No file is deleted: each copy was
+declared in the test that used it. Most of the added lines are the generator's recording, which
+the deletions keep, and the segmentation test's `Fed`, which holds the audio the copy's ring
+held. The cases add 128 lines of Python. Production Kotlin loses one counted line (`Subtype`'s
+annotation; the ledger is tightened), `key-graph-mutations.py` loses one case (two lines), and
+cargo's tests are as many as before: the render test's two `KEY_ICON` asserts became checks of
+`ICON` and `DRAWN`.
+
 ### What moved, and what was found
 
 * **Into cargo.** `AudioHistoryTest`'s three tests of its copy alone became tests of the Rust
@@ -920,7 +1001,9 @@ unchanged.
   the second such case: the owed `--check` mode in
   [owed-checks](owed-checks.md#not-device-checks-but-still-owed) would have caught it.
 * **Not a reference file.** `lib/rust`'s `DictationSegmentationMatchTest.kt` holds a private
-  `ReferenceSegmentation` class. It is not one of the 166 files and was left alone.
+  `ReferenceSegmentation` class. It is not one of the 166 files and was left alone. The seventh
+  branch retired it with five more copies declared inside tests
+  ([what happened](#what-happened)).
 
 The second branch:
 
@@ -1144,10 +1227,45 @@ The sixth branch:
 * **A wire column only cargo reads.** `key-icon-on-every-action` (in [proof](#proof)) showed
   that the smartbar plan's `shown::KEY_ICON` is read by no Kotlin: what is drawn is
   `shown::DRAWN`, which takes a key's icon only for a key action. `crates/render`'s
-  `smartbar_actions` tests are its only readers.
+  `smartbar_actions` tests were its only readers, and the seventh branch dropped the column
+  (`63712f371`).
 * **`GoldenTape.ofReference` has no caller but its own test.** Every reference that wrote a tape
   is gone. It stays for writing a golden again at its generator commit (above), and for the nlp
   family's recipe.
+
+The seventh branch:
+
+* **Six copies, found by their declarations.** A sweep for `class`, `object` and `interface`
+  declarations named `Reference*`, not for files so named, found six inside test files. With
+  them retired it finds none anywhere in the tests.
+* **Eight frozen functions, which that sweep does not count.** Frozen copies also sit in test
+  files as functions named `reference*`: app's `RendererHoldDelayMatchTest.referenceHoldDelay`;
+  lib/rust's `ChromeMinimumTargetMatchTest.referenceTarget`, `PanelPresentationMatchTest`'s
+  `referenceEditing`, `referenceCells` and `referenceChoices`,
+  `RenderContentMatchTest.referencePhoneLabel` and `PanelSelectionMatchTest.referenceSelection`;
+  and androidTest's `IconGoldenDump.referenceIconPath` (`RendererIcons.kt`'s `iconPath` at
+  `29cb06dcd`). They are 80 counted lines, and owed a verdict each
+  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+* **The segmentation's audio.** `ReferenceSegmentation` handed a phrase its samples from its own
+  ring. The test now keeps all it fed (`Fed`) and refuses a slice outside that, so the questions
+  are the same and none reaches past what was fed. An answer records a slice as its size and
+  content hash, since a phrase runs to 400,000 samples.
+* **The fling spline, exactly.** `PanelScrollMatchTest` compared the duration exactly and the two
+  positions within 0.003. The golden holds all three exactly: Rust matched the copy bit for bit
+  at all 5,562 points, so the test is stricter, and passes.
+* **`Subtype`'s `@Serializable` is gone** (`fb85aea46`). Nothing has serialized `Subtype` since
+  `69b187850`. No serializer call, `Json` call, keep rule or reflection names it, and no
+  serializable class holds one. The stored list, `localization__subtypes`, is JSON text that
+  Rust's settings codec reads and writes, as it has since `586890ba1`, so an old install's list
+  never passes through the annotation. On emulator-5556 a subtype added with this build was
+  stored, read back unchanged after a force-stop, and drawn by Rust and by Compose.
+  `SubtypePreset`, `SubtypeLayoutMap` and `SubtypeNlpProviderMap` keep theirs: extensions'
+  `extension.json` is parsed into them.
+* **The smartbar plan's `shown::KEY_ICON` is gone** (`63712f371`). Rust still works out the key's
+  icon for `icons::smartbar_token`; only the column went, and with it `key-graph-mutations.py`'s
+  `key-icon-on-every-action`, which then changed nothing any reader sees. The natives are
+  unchanged at 464. The plan's `shown::ICON` is the same kind: no Kotlin reads it, only cargo's
+  render tests. It is owed ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
 
 ### The fifth branch's verdicts
 
@@ -1199,6 +1317,25 @@ rest of what they copied asks Rust now.
 | `ReferenceEditorRange` | 2, in effect | production's `EditorRange`, which still ships, under another name | the fakes use `EditorRange` |
 | `ReferencePlatform`, with `ReferenceCaps.java` | none: no copy | stand-ins for Android's ICU breaks, platform facts and `TextUtils.getCapsMode` | renamed `FixturePlatform` and `FixtureCaps.java` |
 
+### The seventh branch's verdicts
+
+The six copies declared inside test files, against the same three cases. **None is case 3,** and
+none is case 2. Each test compared Rust with its copy, never with a class that ships, so the golden
+of the copy's answers holds what the copy held. The Compose fallback, which ships until step K,
+still lays out two of these itself: the one-handed panel's buttons (`OneHandedPanel`'s
+`aspectRatio(1f)` and weighted remainder) and the subtype sheet's rows (`SelectSubtypePanel`).
+Both are Compose layout in the app, which no lib/rust test can call, and nothing compared Rust
+with them before. The rest of what they copied asks Rust now.
+
+| Reference | Case | What it copied, and where that is now | Now held by |
+|---|---|---|---|
+| `ReferenceSystemQueue` | 1 | `Speaker.kt`'s live, start and last-sentence decisions; `Speaker` asks Rust's `PlayQueue.system` now | `system-queue` |
+| `ReferenceChromeSizing` | 1 | `AppPrefs.fontSizeMultiplier` and `ProvideKeyboardRowBaseHeight`'s arithmetic; both ask `ImeChromeRules` now | `chrome-font-scale`, `chrome-row-heights` |
+| `ReferenceOneHanded` | 1 | `FlorisImeUi`'s one-handed row weights, which ask `ImeChromeRules.oneHanded` now, and `OneHandedPanel`'s buttons, which the fallback still lays out | `one-handed-weights`, `one-handed-buttons` |
+| `ReferenceSegmentation` | 1 | `PhraseListener`'s segmentation arithmetic; Rust's `dictation::segmentation` owns it now, and `PhraseListener` only feeds the microphone | `segmentation-recorded`, `segmentation-seeded` |
+| `ReferencePanelScroll` | 1 | Compose's `AndroidFlingSpline` and `FlingCalculator`. They are internal to Compose and not on lib/rust's test classpath, so no test can hold Rust to the real ones; `PanelRules.scroll` flings the Rust panels | `panel-scroll-spline` |
+| `ReferenceSubtypePanel` | 1 | `SelectSubtypePanel`'s rows; `SubtypeRules.rows` for the Rust sheet, while the fallback still lays out its own | `subtype-panel-rows` |
+
 ### Kept, and why
 
 * **`ReferenceSnyggPalette`: kept, case 2.** It is the one `Reference*` file left, and not one of
@@ -1211,12 +1348,11 @@ rest of what they copied asks Rust now.
   Android's `TextUtils.getCapsMode`. They copy no code that moved, so there are no answers of
   theirs to record; `FixtureSuggester`, from the fourth branch, is the same kind.
 * **Everything else in the inventory is retired:** the 26 held for the render path and Snygg's 5
-  by the fifth branch ([its verdicts](#the-fifth-branchs-verdicts)), and the 16 left by the sixth
-  ([its verdicts](#the-sixth-branchs-verdicts)).
-* **Outside the inventory: six inline copies.** The inventory counted files, so it missed frozen
-  copies declared inside a test file: `ReferenceSystemQueue` in app's `SystemProgressMatchTest`
-  (`Speaker`'s queue decisions), and in lib/rust `ReferenceChromeSizing` (the chrome's font and row
-  sizes), `ReferenceSegmentation` (`PhraseListener`'s arithmetic), `ReferenceOneHanded` (the
-  one-handed row weights), `ReferencePanelScroll` (Compose's fling spline) and
-  `ReferenceSubtypePanel` (the subtype panel's list). Each is owed a verdict the same way
+  by the fifth branch ([its verdicts](#the-fifth-branchs-verdicts)), the 16 left by the sixth
+  ([its verdicts](#the-sixth-branchs-verdicts)), and the six declared inside test files by the
+  seventh ([its verdicts](#the-seventh-branchs-verdicts)).
+* **Outside the inventory: eight frozen functions, owed.** The seventh branch's sweep for
+  declarations found frozen copies written as functions named `reference*` in six test files
+  (80 counted lines; [what moved](#what-moved-and-what-was-found) names them). The brief that
+  retired the six classes did not cover them. Each is owed a verdict the same way
   ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).

@@ -442,6 +442,11 @@ Stage 5 packages 1–3, one event family at a time:
   `Reference*` file in the test sources, `ReferenceSnyggPalette`, came with the render path after
   the inventory and calls the real materialkolor scheme, so it compares with the library rather
   than copying it ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
+* **Six stragglers (2026-12-05):** six frozen copies declared inside test files, which the
+  inventory missed because it counted files, became 9 golden files (4.4 KB) that catch every
+  mutation the copies caught ([the seventh branch's verdicts](phase6-kotlin-references.md#the-seventh-branchs-verdicts)).
+  No `Reference*` class is left in a test file. Eight frozen functions named `reference*` are
+  owed the same treatment ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
 
 ## Risks
 
