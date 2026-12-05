@@ -107,4 +107,17 @@ class SettingsCodecMatchTest {
             tape.record(values(SettingsCodecs.history(raw)))
         tape.finish()
     }
+
+    /**
+     * Histories the seeded ones missed (docs/phase6-kotlin-references.md): an unknown field beside pinned and recent
+     * entries, so a codec that lets the field through keeps entries the reference dropped.
+     */
+    @Test fun historiesWithAnUnknownFieldAndEntriesMatch() {
+        val tape = GoldenTape("settings-codec-seed-gaps")
+        for (raw in listOf("{\"pinned\":[\"a\"],\"recent\":[\"b\"],\"unknown\":1}", "{\"unknown\":[],\"pinned\":[\"a\",\"b\"],\"recent\":[]}",
+            "{\"pinned\":[],\"recent\":[\"c\"],\"unknown\":null}", "{\"pinned\":[\"a\"],\"recent\":[\"b\"],\"Pinned\":[\"c\"]}",
+            "{\"pinned\":[\"a\"],\"recent\":[\"b\"],\"unknown\":{\"pinned\":[\"c\"]}}", "{\"pinned\":[\"😀\"],\"recent\":[\"b\"],\"recents\":[]}",
+            "{\"pinned\":[\"a\"],\"recent\":[\"b\"]}")) tape.record(values(SettingsCodecs.history(raw)))
+        tape.finish()
+    }
 }

@@ -1,0 +1,11 @@
+# backup-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 80
+digest 47e19adb904929e1
+at 1 3852f6318f45cc70
+at 2 6c99af61d5165d99
+at 4 229fe6b0809a9303
+at 8 8be0a648a88971ed
+at 16 5443a44372990849
+at 32 a4e4b9d5dc02b2a5
+at 64 5e0171e4d2c47e35

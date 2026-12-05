@@ -1,0 +1,7 @@
+# settings-codec-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 7
+digest a91c75501f085392
+at 1 23f846943ed22dd3
+at 2 749d389bb484e1a5
+at 4 f937470d659b5e25

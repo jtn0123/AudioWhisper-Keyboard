@@ -47,4 +47,20 @@ class BackupPlanMatchTest {
         tape.finish()
         assertEquals("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.", BackupPolicy.missingMetadata)
     }
+
+    /**
+     * Packages under dev.patrickgold but outside its florisboard prefix, which the seeded ones missed
+     * (docs/phase6-kotlin-references.md).
+     */
+    @Test fun packagesBesideTheVendorPrefixMatch() {
+        val packages = listOf("dev.patrickgold", "dev.patrickgold.", "dev.patrickgold.jetpref", "dev.patrickgold.floris",
+            "dev.patrickgold.florisboar", "dev.patrickgold.florisboardx", "dev.patrickgold.florisboard.beta",
+            "dev.patrickgoldx.florisboard", "Dev.patrickgold.florisboard", " dev.patrickgold.florisboard")
+        val tape = GoldenTape("backup-seed-gaps")
+        for (pkg in packages) for (code in listOf(64, 100)) for (current in listOf(64, 100)) {
+            tape.answer("metadata", BackupPolicy.metadata(pkg, code, current))
+            tape.answer("name", BackupPolicy.fileName(pkg, code, 0))
+        }
+        tape.finish()
+    }
 }
