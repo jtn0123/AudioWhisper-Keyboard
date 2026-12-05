@@ -41,4 +41,19 @@ class ClipboardMatchTest {
         assertEquals(false, ClipboardRules.eligible(emptyArray(),arrayOf("*/*")))
         assertEquals(true, ClipboardRules.eligible(arrayOf("text/plain"),emptyArray()))
     }
+
+    /**
+     * A wildcard beside types that share its first letters but not its slash, which the seeded ones never drew
+     * (docs/phase6-kotlin-references.md).
+     */
+    @Test fun wildcardsBesideTypesSharingTheirFirstLetters() {
+        val types = listOf("text/*", "textual/plain", "text/plain", "texts/x", "textx/*", "image/*", "imagery/png", "images/gif", "image/png",
+            "im/*", "i/*", "i/x", "ix/y", "*/*", "text*", "text/")
+        val tape = GoldenTape("clipboard-seed-gaps")
+        for (concrete in types) for (desired in types) {
+            tape.answer("matches", ClipboardRules.mimeMatches(concrete, desired))
+            tape.answer("eligible", ClipboardRules.eligible(arrayOf(concrete), arrayOf(desired)))
+        }
+        tape.finish()
+    }
 }

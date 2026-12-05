@@ -1,0 +1,14 @@
+# clipboard-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 512
+digest d19288c71b272a30
+at 1 0b5642445c77e353
+at 2 a7fbf78c46027916
+at 4 2f8dea591cb6c052
+at 8 f0ef1574c96d85ca
+at 16 28a1152537d8ed5a
+at 32 50f7d239c006a215
+at 64 3ae6788c678e0d75
+at 128 297296501bfc25a7
+at 256 eb9473a5258fc487
+at 512 d19288c71b272a30

@@ -59,4 +59,26 @@ class MediaPresentationMatchTest {
         }
         tape.finish()
     }
+
+    /**
+     * Two-frame animations with delays below the 10 ms floor, and which entry an eviction takes after a visible one
+     * was touched, which the seeded traces never showed (docs/phase6-kotlin-references.md). Each trace ends by
+     * asking after every id (a tick changes nothing here), so the entry an eviction took is on the tape.
+     */
+    @Test fun shortDelaysAndTheEntryAnEvictionTakes() {
+        val tape = GoldenTape("media-seed-gaps")
+        for (delay in listOf(0L, 1L, 1_000_000L, 5_000_000L, 9_999_999L, 10_000_000L, 10_000_001L, 25_000_000L)) {
+            val ops = mutableListOf<Long>(0, 1, 0, delay, 1, 1, 0, 0, 0, 1, 1, delay, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0)
+            for (ms in 1..60) ops.addAll(listOf(2, 1, 0, 0, 1, 1, 0, ms * 1_000_000L))
+            tape.answer("delay $delay", MediaRules.trace(intArrayOf(1024, 512), ops.toLongArray()).toList())
+        }
+        for (shown in 1L..3L) for (kept in listOf(false, true)) {
+            val ops = mutableListOf<Long>(0, 1, 0, 100, 1, 1, 1, 0, 0, 2, 0, 100, 1, 1, 1, 0, 0, 3, 0, 100, 1, 1, 1, 0, 1, shown, 0, 0, 1, 1, 0, 0)
+            if (!kept) ops.addAll(listOf(1, 0, 0, 0, 1, 1, 0, 0))
+            ops.addAll(listOf(0, 4, 0, 100, 1, 1, 1, 0))
+            for (id in 1L..4L) ops.addAll(listOf(2, id, 0, 0, 1, 1, 0, 0))
+            tape.answer("evict $shown $kept", MediaRules.trace(intArrayOf(24, 16), ops.toLongArray()).toList())
+        }
+        tape.finish()
+    }
 }

@@ -1,0 +1,14 @@
+# nlp-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 864
+digest 6e9339818fd855fc
+at 1 a866b2c72668ed77
+at 2 549c6ce6f1fc2fbb
+at 4 c605f2f59d8cf9ab
+at 8 14ff64d81d0c9d0e
+at 16 15c3384bdac16c89
+at 32 169b53bef110b2b5
+at 64 e0d4e9a024e77944
+at 128 f9739466844be7f1
+at 256 891bf38811029e43
+at 512 b536c7de17ce5749

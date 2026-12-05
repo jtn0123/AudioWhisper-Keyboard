@@ -301,6 +301,23 @@ class NlpMatchTest {
         outOfOrderResultsNeverApplyOrBecomePickable()
     }
 
+    /**
+     * Phonetic and web e-mail fields, which the seeded sessions never drew (docs/phase6-kotlin-references.md), beside the
+     * other variations.
+     */
+    @Test fun everyTextVariationsPolicyMatches() {
+        val tape = GoldenTape("nlp-seed-gaps")
+        Pairing(tape).use { p ->
+            for (variation in 0..15) for (flags in listOf(0, 0x8000, 0x80000)) for (language in listOf("en", "fr")) {
+                val row = context(input = 1 or (variation shl 4) or flags).toMutableList().also { it[3] = language }
+                p.call(NlpOp.POLICY, *row.toTypedArray())
+                p.call(NlpOp.CANDIDATE_PLAN, *row.toTypedArray(), "1", "1", "0", "1")
+                p.call(NlpOp.TYPING_POLICY, *row.toTypedArray(), "hello", "abc", "x")
+            }
+        }
+        tape.finish()
+    }
+
     internal companion object {
         const val LATIN = "org.florisboard.nlp.providers.latin"
         /** An [NlpContext] row for a Latin English text field holding [text], the cursor at its end. */
