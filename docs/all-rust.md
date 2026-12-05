@@ -381,14 +381,19 @@ Stage 5 packages 1–3, one event family at a time:
   build with data to this one ([phase 5: the stores](phase5-stores.md)).
 * **Decisions move to Rust:** the GIF request lifetime, the sequencing and fallback decisions
   of dictation and read-aloud, crash handling, and locale. These are stage 5 packages 4–6.
-  **Done (2026-11-22) for GIF, dictation, read-aloud and crash; locale is separate.** Rust runs
-  the GIF panel's session, the microphone's reads and the model check, every step of a reading
-  and the neural voice's lifetime, and what a crash leaves behind and the report it shows.
+  **Done (2026-11-22) for GIF, dictation, read-aloud and crash, and (2026-12-04) for locale.**
+  Rust runs the GIF panel's session, the microphone's reads and the model check, every step of a
+  reading and the neural voice's lifetime, and what a crash leaves behind and the report it shows.
   Kotlin keeps the network, ImageDecoder, URI grants, AudioRecord, AudioTrack, the voices, audio
-  focus, the AccessibilityService and the crash files. Proven by seeded traces against main's
-  code (50,000 events a seed), 123 mutations and checks on the emulator. With the native library
+  focus, the AccessibilityService and the crash files. Proven by seeded traces against main's code
+  (50,000 events a seed), 123 mutations and checks on the emulator. With the native library
   failing to load, the crash path now reaches the platform crash screen; on main it ended the
-  process ([phase 5: the edges](phase5-edges.md)).
+  process ([phase 5: the edges](phase5-edges.md)). For locale, Rust decides which pack locales the
+  picker lists, the preset order, which locale names the language key and when the name is made
+  again, spelling's subtype and the voice's language; Kotlin keeps ICU's names and the system's
+  locales. It matched main's code on all 51,363 seeded answers; one intended change then altered
+  403 of them, so a name in the system's language follows a change of system language ([phase 5:
+  locale](phase5-locale.md)).
 * **Exit:** stored-data migration fixtures and emulator flows.
 
 ### 6. Retire the references (M, C++ half done)
