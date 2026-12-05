@@ -1,0 +1,130 @@
+diff --git a/app/src/test/kotlin/com/jtn0123/audiowhisper/settingsui/SettingsDragMatchTest.kt b/app/src/test/kotlin/com/jtn0123/audiowhisper/settingsui/SettingsDragMatchTest.kt
+index 291601eeb..a22968c85 100644
+--- a/app/src/test/kotlin/com/jtn0123/audiowhisper/settingsui/SettingsDragMatchTest.kt
++++ b/app/src/test/kotlin/com/jtn0123/audiowhisper/settingsui/SettingsDragMatchTest.kt
+@@ -3,6 +3,9 @@ package com.jtn0123.audiowhisper.settingsui
+ import com.jtn0123.audiowhisper.golden.GoldenTape
+ import com.jtn0123.audiowhisper.rust.KeyboardRenderer
+ import com.jtn0123.audiowhisper.rust.SettingsUiOp
++import com.jtn0123.audiowhisper.rust.SettingsUiWordEffect
++import dev.patrickgold.florisboard.ime.dictionary.RecordingUserDictionaryDao
++import dev.patrickgold.florisboard.ime.dictionary.UserDictionaryEntry
+ import kotlinx.serialization.json.*
+ import kotlin.math.abs
+ import kotlin.test.Test
+@@ -55,6 +58,40 @@ class SettingsDragMatchTest {
+             (1..5).map { Move(listOf(21048L + 10 * it to 1140f), if (it % 2 == 1) 24f else 20f) } + Up(21106),
+     )
+
++    /**
++     * Gestures for the tracker's batched samples, its 20-sample ring, the 40 ms stop and the velocity cap, which the
++     * gestures above cannot show: they fling into the bottom edge, where every velocity rests alike
++     * (docs/phase6-kotlin-references.md). Each starts [Seed.from] SCROLL steps (0.6 of the screen's height each) from
++     * the top of a list long enough that no gesture here reaches either end, so where they rest depends on neither the
++     * list's length nor the gestures before.
++     */
++    private class Seed(val from: Int, val steps: List<Step>)
++    private fun seed(at: Long, from: Int, y: Float, step: Long, deltas: List<Float>, upAfter: Long = 2) =
++        Seed(from, listOf(Down(at, y)) + frames(at, y, step, deltas) + Up(at + step * deltas.size + upAfter))
++    private val seeds: Map<String, Seed> = mapOf(
++        "batched history" to Seed(2, listOf(Down(100_000, 1500f),
++            Move(listOf(100_004L to 1490f, 100_008L to 1470f, 100_012L to 1430f)),
++            Move(listOf(100_016L to 1380f, 100_020L to 1320f, 100_024L to 1250f)),
++            Move(listOf(100_028L to 1170f, 100_032L to 1080f, 100_036L to 980f)), Up(100_038))),
++        "batched history, slowing" to Seed(2, listOf(Down(200_000, 1500f),
++            Move(listOf(200_004L to 1450f, 200_008L to 1410f, 200_012L to 1380f)),
++            Move(listOf(200_016L to 1360f, 200_020L to 1345f, 200_024L to 1335f)), Up(200_026))),
++        "samples sharing a millisecond" to Seed(2, listOf(Down(300_000, 1600f),
++            Move(listOf(300_008L to 1560f, 300_008L to 1540f)), Move(listOf(300_016L to 1480f)),
++            Move(listOf(300_016L to 1450f, 300_024L to 1400f)), Up(300_026))),
++        "long drag past the 20-sample ring" to seed(400_000, 2, 1900f, 4, List(30) { -12f - it }),
++        "long drag past the ring, slowing" to seed(500_000, 2, 1900f, 4, List(30) { -40f + it }),
++        "up exactly 40 ms after the last move" to seed(600_000, 2, 1700f, 10, List(6) { -40f }, upAfter = 40),
++        "up exactly 40 ms, downward" to seed(700_000, 20, 900f, 10, List(6) { 40f }, upAfter = 40),
++        "up 39 ms after the last move" to seed(800_000, 2, 1700f, 10, List(6) { -40f }, upAfter = 39),
++        "fast flick at 120 Hz" to seed(900_000, 2, 1800f, 8, List(8) { -70f }),
++        "flick at 15,000 px/s" to seed(1_000_000, 2, 1900f, 8, List(8) { -120f }),
++        "flick past the cap" to seed(1_100_000, 2, 2000f, 8, List(8) { -200f }),
++        "downward flick past the cap" to seed(1_200_000, 20, 400f, 8, List(8) { 200f }),
++        "downward flick slowing" to seed(1_300_000, 20, 600f, 8, listOf(90f, 70f, 50f, 30f, 15f)),
++        "reversal" to seed(1_400_000, 20, 1200f, 8, listOf(-60f, -60f, -30f, 20f, 60f, 80f)),
++    )
++
+     @Test fun dragsAndFlingsLandWhereComposeScrollStateDoes() {
+         KeyboardRenderer(emptyArray()).use { native ->
+             fun state(reply: Array<String>) = Json.parseToJsonElement(reply[0]).jsonObject
+@@ -112,4 +149,74 @@ class SettingsDragMatchTest {
+             tape.finish()
+         }
+     }
++
++    @Test fun velocityRulesShowMidContent() {
++        KeyboardRenderer(emptyArray()).use { native ->
++            fun state(reply: Array<String>) = Json.parseToJsonElement(reply[0]).jsonObject
++            fun call(op: SettingsUiOp, vararg args: String) = state(native.settings(op, arrayOf(*args)))
++            val density = 2.625f
++            val max = longList(native)
++            fun ns(ms: Long) = ms * 1_000_000 + ms % 7 * 130_000 + 1_123
++            fun touch(action: Int, samples: List<Pair<Long, Float>>, downMs: Long, x: Float = 20f) = state(native.settingsTouch(
++                intArrayOf(action, 0, 0),
++                longArrayOf(ns(downMs)) + samples.map { ns(it.first) },
++                samples.flatMap { listOf(x, it.second) }.toFloatArray(),
++            ))
++            val tape = GoldenTape.ofReference("settings-drag-seed-gaps")
++            for ((name, seed) in seeds) {
++                call(SettingsUiOp.SCROLL, "-1000")
++                var now = call(SettingsUiOp.SCROLL, seed.from.toString())
++                val extent = 2340 - Math.round(64 * density) - Math.round(56 * density).toFloat()
++                val reference = ReferenceSettingsDrag(density, now.getValue("scroll").jsonPrimitive.float, max, extent)
++                val downMs = (seed.steps.first() as Down).ms
++                var lastX = 20f
++                var lastY = 0f
++                for (step in seed.steps) when (step) {
++                    is Down -> { reference.down(step.ms, 20f, step.y); lastX = 20f; lastY = step.y; now = touch(0, listOf(step.ms to step.y), downMs) }
++                    is Move -> {
++                        reference.move(step.samples, step.x); lastX = step.x; lastY = step.samples.last().second
++                        now = touch(2, step.samples, downMs, step.x)
++                        assertEquals(reference.position, now.getValue("scroll").jsonPrimitive.float, "$name drag")
++                        tape.answer("$name drag", reference.position)
++                    }
++                    is Up -> {
++                        val velocity = reference.up(step.ms)
++                        touch(1, listOf(step.ms to lastY), downMs, lastX)
++                        call(SettingsUiOp.FRAME, ns(step.ms + 1).toString())
++                        now = call(SettingsUiOp.FRAME, ns(step.ms + 30_000).toString())
++                        val rust = now.getValue("scroll").jsonPrimitive.float
++                        assertTrue(reference.position > 0f && reference.position < max, "$name rests mid-content")
++                        assertEquals(reference.position, rust, "$name fling at $velocity px/s")
++                        assertEquals(reference.value, Math.round(rust), "$name shown offset")
++                        tape.answer("$name fling", reference.position)
++                        tape.answer("$name shown", reference.value)
++                    }
++                }
++            }
++            tape.finish()
++        }
++    }
++
++    /**
++     * The FLORIS dictionary's American English words, 300 made up, loaded as SettingsWords answers them; the list's
++     * maxScroll.
++     */
++    private fun longList(native: KeyboardRenderer): Float {
++        fun state(reply: Array<String>) = Json.parseToJsonElement(reply[0]).jsonObject
++        val words = List(300) { UserDictionaryEntry(it + 1L, "zq" + ('a' + it / 26) + ('a' + it % 26), 100, "en_US", null) }
++        val dao = RecordingUserDictionaryDao(words)
++        val colors = listOf("4294967295", "4278190080", "4283782485", "4281558681", "4291611852", "4293848814")
++        native.settings(SettingsUiOp.CONFIG, (listOf("1080", "2340", "2.625", "1") + colors + listOf("true", "true") + colors +
++            (0..32).map { (it * 2.625f).toString() } + listOf("0", "4294967295", "true", "true")).toTypedArray())
++        native.settings(SettingsUiOp.FACTS, arrayOf("package", "com.jtn0123.audiowhisper.keyboard"))
++        var s = JsonObject(emptyMap())
++        for (route in listOf("FLORIS", "FLORIS/words/en_US")) {
++            s = state(native.settings(SettingsUiOp.NAVIGATE, arrayOf("settings/dictionary/user-dictionary/$route")))
++            for (effect in s.getValue("effects").jsonArray.map { a -> a.jsonArray.map { it.jsonPrimitive.content } })
++                if (effect[0] == SettingsUiWordEffect.LOAD) s = state(native.settings(SettingsUiOp.WORDS, wordAnswer(effect, dao)))
++        }
++        val max = s.getValue("maxScroll").jsonPrimitive.float
++        assertTrue(max > 30_000f, "the words list is long enough for every seed: $max")
++        return max
++    }
+ }

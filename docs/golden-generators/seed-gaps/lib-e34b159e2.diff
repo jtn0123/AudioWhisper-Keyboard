@@ -1,0 +1,71 @@
+diff --git a/app/src/test/kotlin/dev/patrickgold/florisboard/lib/UtilityRulesMatchTest.kt b/app/src/test/kotlin/dev/patrickgold/florisboard/lib/UtilityRulesMatchTest.kt
+index d580ded12..b41e02a8c 100644
+--- a/app/src/test/kotlin/dev/patrickgold/florisboard/lib/UtilityRulesMatchTest.kt
++++ b/app/src/test/kotlin/dev/patrickgold/florisboard/lib/UtilityRulesMatchTest.kt
+@@ -97,6 +97,37 @@ class UtilityRulesMatchTest {
+         }
+         tape.finish()
+     }
++
++    /**
++     * Paths that start with a slash, and versions alike but for their extra value, which the seeded ones never drew
++     * (docs/phase6-kotlin-references.md).
++     */
++    @Test fun slashLedPathsAndVersionsDifferingInTheirExtraValue() {
++        val tape = GoldenTape.ofReference("utility-seed-gaps")
++        for (scheme in listOf("florisboard", "content", "")) for (authority in listOf("assets", "internal", "app-ui", "")) {
++            for (path in listOf("/", "/a", "//a", "/a/b", "\\a", "a/", "a", "", "/\u00a0", " /a", "///")) {
++                tape.answer("facts", Reference.facts(scheme, authority, path))
++                val rust = UtilityRules.call(UtilityOp.REFERENCE_FACTS, scheme, authority, path)
++                assertEquals(Reference.facts(scheme, authority, path), rust)
++            }
++        }
++        val extras = listOf<Pair<String?, Int?>>(null to null, null to 1, "" to 1, "alpha" to 0, "alpha" to 1, "alpha" to 2, "alpha" to -1,
++            "alpha" to Int.MAX_VALUE, "alpha" to null, "beta" to 1, "β" to 2)
++        for ((aName, aValue) in extras) for ((bName, bValue) in extras) {
++            val a = ReferenceVersionName(1, 2, 3, aName, aValue)
++            val b = ReferenceVersionName(1, 2, 3, bName, bValue)
++            tape.answer("order", a.compareTo(b))
++            assertEquals(a.compareTo(b), VersionName(1, 2, 3, aName, aValue).compareTo(VersionName(1, 2, 3, bName, bValue)))
++        }
++        val raws = listOf("1.2.3-alpha1", "1.2.3-alpha2", "1.2.3-1", "1.2.3-2", "1.2.3-beta1", "1.2.3", "1.2.4-alpha1")
++        for (a in raws) for (b in raws) {
++            val order = outcome { ReferenceVersionName.fromString(a)!!.compareTo(ReferenceVersionName.fromString(b)!!) }
++            tape.answer("order $a $b", order)
++            assertEquals(order, outcome { VersionName.fromString(a)!!.compareTo(VersionName.fromString(b)!!) })
++        }
++        tape.finish()
++    }
++
+     @Test fun dictionaryValidationAllUtf16AndSeededValues() {
+         val random = Random(1819)
+         val values = (0..65535).map { it.toChar().toString() } + listOf("1", "255", "256", "-1", "2147483648", "١٢", " a b ", " a,b ", "a;b") +
+diff --git a/app/src/test/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionMetadataMatchTest.kt b/app/src/test/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionMetadataMatchTest.kt
+index 7ae1021f9..395436c5e 100644
+--- a/app/src/test/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionMetadataMatchTest.kt
++++ b/app/src/test/kotlin/dev/patrickgold/florisboard/lib/ext/ExtensionMetadataMatchTest.kt
+@@ -151,6 +151,24 @@ class ExtensionMetadataMatchTest {
+         assertEquals("with-rules", ExtensionPolicy.composerType("with-rules"))
+     }
+
++    /** Labels with space around their text, which the seeded ones never had (docs/phase6-kotlin-references.md). */
++    @Test fun labelsWithSpaceAroundTheirTextMatch() {
++        val labels = listOf(" a", "a ", " a ", "\ta\n", "\u00a0a\u00a0", "\u2003a", " a b ", "a", "\u3000a\u3000", "\u200ba", "\u001ca\u001f", "  ")
++        val tape = GoldenTape.ofReference("extension-seed-gaps")
++        for (label in labels) for (id in listOf("a", " a ")) {
++            tape.answer("theme", outcome { ReferenceExtensionPolicy.themeComponent(id, label, listOf("a", " "), "a.json") })
++            assertEquals(
++                outcome { ReferenceExtensionPolicy.themeComponent(id, label, listOf("a", " "), "a.json") },
++                outcome { ThemeExtensionComponentEditor(id = id, label = label, authors = listOf("a", " "), stylesheetPath = "a.json").build() },
++            )
++        }
++        val bundled = File("src/main/assets/ime").walkTopDown().filter { it.name == "extension.json" && "/theme/" in it.path }.sortedBy { it.path }.first()
++        val base = ExtensionJsonConfig.parseToJsonElement(bundled.readText()).jsonObject
++        val theme = base.getValue("themes").jsonArray.first().jsonObject
++        for (label in labels) compare(JsonObject(base + ("themes" to JsonArray(listOf(JsonObject(theme + ("label" to JsonPrimitive(label))))))).toString(), tape)
++        tape.finish()
++    }
++
+     private companion object {
+         val MESSAGE_ID = Regex("MessageId=(-?\\d+)")
+         val STRING_NAMES: Map<Int, String> by lazy { R.string::class.java.fields.associate { it.getInt(null) to it.name } }

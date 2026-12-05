@@ -1,0 +1,79 @@
+diff --git a/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsCodecMatchTest.kt b/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsCodecMatchTest.kt
+index da8a1e5e3..dea90cfe7 100644
+--- a/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsCodecMatchTest.kt
++++ b/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsCodecMatchTest.kt
+@@ -123,4 +123,20 @@ class SettingsCodecMatchTest {
+         }
+         tape.finish()
+     }
++
++    /**
++     * Histories the seeded ones missed (docs/phase6-kotlin-references.md): an unknown field beside pinned and recent
++     * entries, so a codec that lets the field through keeps entries the reference drops.
++     */
++    @Test fun historiesWithAnUnknownFieldAndEntriesMatch() {
++        val tape = GoldenTape.ofReference("settings-codec-seed-gaps")
++        for (raw in listOf("{\"pinned\":[\"a\"],\"recent\":[\"b\"],\"unknown\":1}", "{\"unknown\":[],\"pinned\":[\"a\",\"b\"],\"recent\":[]}",
++            "{\"pinned\":[],\"recent\":[\"c\"],\"unknown\":null}", "{\"pinned\":[\"a\"],\"recent\":[\"b\"],\"Pinned\":[\"c\"]}",
++            "{\"pinned\":[\"a\"],\"recent\":[\"b\"],\"unknown\":{\"pinned\":[\"c\"]}}", "{\"pinned\":[\"😀\"],\"recent\":[\"b\"],\"recents\":[]}",
++            "{\"pinned\":[\"a\"],\"recent\":[\"b\"]}")) {
++            tape.record(values(ReferenceSettingsCodecs.history(raw)))
++            assertEquals(ReferenceSettingsCodecs.history(raw), SettingsCodecs.history(raw))
++        }
++        tape.finish()
++    }
+ }
+diff --git a/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsDefaultsMatchTest.kt b/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsDefaultsMatchTest.kt
+index e698aaadb..f2a6c0b2b 100644
+--- a/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsDefaultsMatchTest.kt
++++ b/app/src/test/kotlin/dev/patrickgold/florisboard/app/SettingsDefaultsMatchTest.kt
+@@ -77,4 +77,22 @@ class SettingsDefaultsMatchTest {
+         }
+         tape.finish()
+     }
++
++    /**
++     * Jetpref's stored time, HH:mm:ss.SSS, as the reference's time preference reads it and writes it back. The rule is
++     * checked here by itself: the model's own defaults are read through it, so a rule that refuses them stops the model
++     * from being built at all.
++     */
++    @Test fun storedTimesKeepJetprefsForm() {
++        val reference = legacy.getValue("theme__sunrise_time")
++        val tape = GoldenTape.ofReference("settings-defaults-seed-gaps")
++        for (raw in listOf("06:00:00.000", "18:00:00.000", "00:00:00.000", "23:59:59.999", "12:30:59.999", "24:00:00.000",
++            "12:60:00.000", "12:00:60.000", "12:30:59:999", "12.30.59.999", "12:30.59.999", "12-30-59.999", "12:30:59,999",
++            "7:00", "07:00", "07:00:00", "07:00:00.0", "07:00:00.0000", "", " 07:00:00.000", "07:00:00.000 ", "+7:00:00.000",
++            "٠٧:٠٠:٠٠.٠٠٠", "\ud800")) {
++            tape.answer(raw, parsed(reference, raw))
++            assertEquals(parsed(reference, raw), parsed(native.getValue("theme__sunrise_time"), raw), raw)
++        }
++        tape.finish()
++    }
+ }
+diff --git a/app/src/test/kotlin/dev/patrickgold/florisboard/app/settings/advanced/BackupPlanMatchTest.kt b/app/src/test/kotlin/dev/patrickgold/florisboard/app/settings/advanced/BackupPlanMatchTest.kt
+index 03b5e0067..d1f15bb17 100644
+--- a/app/src/test/kotlin/dev/patrickgold/florisboard/app/settings/advanced/BackupPlanMatchTest.kt
++++ b/app/src/test/kotlin/dev/patrickgold/florisboard/app/settings/advanced/BackupPlanMatchTest.kt
+@@ -59,4 +59,22 @@ class BackupPlanMatchTest {
+         tape.finish()
+         assertEquals("Invalid archive: either backup_metadata.json is missing or file is not a ZIP archive.", BackupPolicy.missingMetadata)
+     }
++
++    /**
++     * Packages under dev.patrickgold but outside its florisboard prefix, which the seeded ones missed
++     * (docs/phase6-kotlin-references.md).
++     */
++    @Test fun packagesBesideTheVendorPrefixMatch() {
++        val packages = listOf("dev.patrickgold", "dev.patrickgold.", "dev.patrickgold.jetpref", "dev.patrickgold.floris",
++            "dev.patrickgold.florisboar", "dev.patrickgold.florisboardx", "dev.patrickgold.florisboard.beta",
++            "dev.patrickgoldx.florisboard", "Dev.patrickgold.florisboard", " dev.patrickgold.florisboard")
++        val tape = GoldenTape.ofReference("backup-seed-gaps")
++        for (pkg in packages) for (code in listOf(64, 100)) for (current in listOf(64, 100)) {
++            tape.answer("metadata", ReferenceBackupPolicy.metadata(pkg, code, current))
++            assertEquals(ReferenceBackupPolicy.metadata(pkg, code, current), BackupPolicy.metadata(pkg, code, current))
++            tape.answer("name", ReferenceBackupPolicy.fileName(pkg, code, 0))
++            assertEquals(ReferenceBackupPolicy.fileName(pkg, code, 0), BackupPolicy.fileName(pkg, code, 0))
++        }
++        tape.finish()
++    }
+ }

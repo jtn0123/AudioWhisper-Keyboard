@@ -1,0 +1,88 @@
+diff --git a/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/ClipboardMatchTest.kt b/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/ClipboardMatchTest.kt
+index 48d26b2aa..3810a74aa 100644
+--- a/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/ClipboardMatchTest.kt
++++ b/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/ClipboardMatchTest.kt
+@@ -49,4 +49,22 @@ class ClipboardMatchTest {
+         assertEquals(false, ClipboardRules.eligible(emptyArray(),arrayOf("*/*")))
+         assertEquals(true, ClipboardRules.eligible(arrayOf("text/plain"),emptyArray()))
+     }
++
++    /**
++     * A wildcard beside types that share its first letters but not its slash, which the seeded ones never drew
++     * (docs/phase6-kotlin-references.md).
++     */
++    @Test fun wildcardsBesideTypesSharingTheirFirstLetters() {
++        val types = listOf("text/*", "textual/plain", "text/plain", "texts/x", "textx/*", "image/*", "imagery/png", "images/gif", "image/png",
++            "im/*", "i/*", "i/x", "ix/y", "*/*", "text*", "text/")
++        val tape = GoldenTape.ofReference("clipboard-seed-gaps")
++        for (concrete in types) for (desired in types) {
++            tape.answer("matches", referenceMime(concrete, desired))
++            assertEquals(referenceMime(concrete, desired), ClipboardRules.mimeMatches(concrete, desired))
++            val expected = concrete == "text/plain" || referenceMime(concrete, desired)
++            tape.answer("eligible", expected)
++            assertEquals(expected, ClipboardRules.eligible(arrayOf(concrete), arrayOf(desired)))
++        }
++        tape.finish()
++    }
+ }
+diff --git a/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/MediaPresentationMatchTest.kt b/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/MediaPresentationMatchTest.kt
+index 3551f6100..8da5d10cf 100644
+--- a/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/MediaPresentationMatchTest.kt
++++ b/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/MediaPresentationMatchTest.kt
+@@ -62,4 +62,30 @@ class MediaPresentationMatchTest {
+         }
+         tape.finish()
+     }
++
++    /**
++     * Two-frame animations with delays below the 10 ms floor, and which entry an eviction takes after a visible one
++     * was touched, which the seeded traces never showed (docs/phase6-kotlin-references.md). Each trace ends by asking after every
++     * id (a tick changes nothing here), so the entry an eviction took is on the tape.
++     */
++    @Test fun shortDelaysAndTheEntryAnEvictionTakes() {
++        val tape = GoldenTape.ofReference("media-seed-gaps")
++        for (delay in listOf(0L, 1L, 1_000_000L, 5_000_000L, 9_999_999L, 10_000_000L, 10_000_001L, 25_000_000L)) {
++            val ops = mutableListOf<Long>(0, 1, 0, delay, 1, 1, 0, 0, 0, 1, 1, delay, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0)
++            for (ms in 1..60) ops.addAll(listOf(2, 1, 0, 0, 1, 1, 0, ms * 1_000_000L))
++            val trace = ops.toLongArray()
++            tape.answer("delay $delay", referenceMedia(intArrayOf(1024, 512), trace).toList())
++            assertContentEquals(referenceMedia(intArrayOf(1024, 512), trace), MediaRules.trace(intArrayOf(1024, 512), trace))
++        }
++        for (shown in 1L..3L) for (kept in listOf(false, true)) {
++            val ops = mutableListOf<Long>(0, 1, 0, 100, 1, 1, 1, 0, 0, 2, 0, 100, 1, 1, 1, 0, 0, 3, 0, 100, 1, 1, 1, 0, 1, shown, 0, 0, 1, 1, 0, 0)
++            if (!kept) ops.addAll(listOf(1, 0, 0, 0, 1, 1, 0, 0))
++            ops.addAll(listOf(0, 4, 0, 100, 1, 1, 1, 0))
++            for (id in 1L..4L) ops.addAll(listOf(2, id, 0, 0, 1, 1, 0, 0))
++            val trace = ops.toLongArray()
++            tape.answer("evict $shown $kept", referenceMedia(intArrayOf(24, 16), trace).toList())
++            assertContentEquals(referenceMedia(intArrayOf(24, 16), trace), MediaRules.trace(intArrayOf(24, 16), trace))
++        }
++        tape.finish()
++    }
+ }
+diff --git a/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/NlpMatchTest.kt b/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/NlpMatchTest.kt
+index 479bd6958..308250493 100644
+--- a/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/NlpMatchTest.kt
++++ b/lib/rust/src/test/kotlin/com/jtn0123/audiowhisper/rust/NlpMatchTest.kt
+@@ -304,4 +304,21 @@ class NlpMatchTest {
+         // Old result arriving first passes oldRequest > lastCompleted despite newest being in flight.
+         outOfOrderResultsNeverApplyOrBecomePickable()
+     }
++
++    /**
++     * Phonetic and web e-mail fields, which the seeded sessions never drew (docs/phase6-kotlin-references.md), beside
++     * the other variations.
++     */
++    @Test fun everyTextVariationsPolicyMatches() {
++        val tape = GoldenTape.ofReference("nlp-seed-gaps")
++        Pairing(tape).use { p ->
++            for (variation in 0..15) for (flags in listOf(0, 0x8000, 0x80000)) for (language in listOf("en", "fr")) {
++                val context = ReferenceNlp.context(input = 1 or (variation shl 4) or flags).toMutableList().also { it[3] = language }
++                p.call(NlpOp.POLICY, *context.toTypedArray())
++                p.call(NlpOp.CANDIDATE_PLAN, *context.toTypedArray(), "1", "1", "0", "1")
++                p.call(NlpOp.TYPING_POLICY, *context.toTypedArray(), "hello", "abc", "x")
++            }
++        }
++        tape.finish()
++    }
+ }

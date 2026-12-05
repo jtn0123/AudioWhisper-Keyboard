@@ -474,6 +474,10 @@ REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
 REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*SettingsLicencesMatchTest'
 ```
 
+The nine seed-gap goldens are written at the first four of these generators by tests that are not
+on main: [golden-generators/seed-gaps](golden-generators/seed-gaps/README.md) keeps them as
+patches, with the commands.
+
 The fifth branch's, each at its generator commit. `9e73863f8` added each dialog's switch to the
 two transaction tapes that `fc24ed43b` wrote, so the settings goldens are written at the later
 one, where the references still are. Snygg's tests are `lib/snygg`'s.
@@ -743,14 +747,15 @@ fault, the test that reads the model still fails in its constructor, and the new
 tape.
 
 The answers came from the references, not from the Rust. In a scratch worktree at each family's
-generator commit (`153d569da`, `e34b159e2`, `c9e59485d`, `428ce96d1`), the same test was added
-with the reference's call in place of main's. It recorded the reference's answers on
+generator commit (`153d569da`, `e34b159e2`, `c9e59485d`, `428ce96d1`), the same test was added with
+the reference's call in place of main's. It recorded the reference's answers on
 `GoldenTape.ofReference` and asserted that Rust gave the same. Each was written once and checked
 twice. Every answer is in a new golden, one per test, named `<tape>-seed-gaps`, so every existing
-golden is byte for byte unchanged. Those generator-side methods are not on main: to write these
-nine again, add them at the generator first. On main, Rust matches every one, so no disagreement
-was found. At the generator the Compose drag and Rust gave exactly the same position after every
-drag and every fling.
+golden is byte for byte unchanged. Those generator-side methods are not on main. They are kept as
+patches against each generator, with the commands that write the nine again, in
+[golden-generators/seed-gaps](golden-generators/seed-gaps/README.md). On main, Rust matches every
+one, so no disagreement was found. At the generator the Compose drag and Rust gave exactly the same
+position after every drag and every fling.
 
 | Family | Before: the cases by name at `99f97a8a8` | After: the whole family at `03d86a38a` |
 |---|---|---|
@@ -759,12 +764,12 @@ drag and every fling.
 | rust boundary | 0 of 4 | 60 of 60 |
 | settingsui: drag, scrollbar | 0 of 4 | 21 of 21 |
 
-Each of the 14 fails its new test at the golden tape: app's in the `codec`, `backup` and
-`defaults` targets, lib's in `extension` and `utility`, the boundary's in `clipboard`, `nlp` and
-`media`, and settingsui's in `drag`. Every case caught before is caught again, and every restored
-source passed. The app and settingsui families ran in one scratch
-worktree at `03d86a38a`, and lib in another, beside the boundary run, so no checkout ran two at
-once.
+Each of the 14 fails its new test at the golden tape: app's in the `codec`, `backup` and `defaults`
+targets, lib's in `extension` and `utility`, the boundary's in `clipboard`, `nlp` and `media`, and
+settingsui's in `drag`. Every case caught before is caught again, and every restored source passed.
+The app and settingsui families ran in one scratch worktree at `03d86a38a`, and lib in another,
+beside the boundary run, so no checkout ran two at once. `03d86a38a` is this branch as it stood on
+`99f97a8a8`, before its rebase onto main; the rebase changed no test and no golden.
 
 The fourth branch ran each family's device cases on emulator-5556, at the family's generator
 commit and at its deletion commit, before the branch was rebased onto `f2904bea0`; that rebase
