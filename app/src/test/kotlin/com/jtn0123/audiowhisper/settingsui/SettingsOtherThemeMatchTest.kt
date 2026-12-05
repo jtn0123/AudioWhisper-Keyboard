@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.toArgb
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import com.jtn0123.audiowhisper.rust.SettingsUiOp
-import dev.patrickgold.florisboard.app.ReferenceColorSerializer
 import dev.patrickgold.florisboard.app.FlorisPreferenceModelImpl
 import dev.patrickgold.jetpref.datastore.model.LocalTime
 import dev.patrickgold.jetpref.datastore.model.PreferenceData
@@ -17,13 +16,11 @@ import kotlin.random.Random
 import kotlin.test.*
 
 /**
- * Other and Theme as Rust draws them, driven by Rust's own nodes, against [ReferenceOtherThemeScreens], with the
- * real strings, every answer recorded on a golden tape;
- * the colour dialog against Jetpref's own parser, formats and picker state and Compose's `Color`;
- * the time rows against Jetpref's LocalTime.
+ * Other and Theme as Rust draws them, with the real strings, driven by Rust's own nodes. Every answer is checked
+ * against a golden tape of what the frozen Compose screens answered (docs/phase6-kotlin-references.md);
+ * the colour dialog's parsing and formats against Jetpref's own, and the time rows against Jetpref's LocalTime.
  */
 class SettingsOtherThemeMatchTest {
-    private val ref = ReferenceOtherThemeScreens
     private val font = File("../fastlane/staging/fonts/Roboto-Light.ttf").absolutePath
     /** The system accent the device reports: no preset, so Default is a colour of its own. */
     private val accent = Color(0xff6750a4)
@@ -97,52 +94,37 @@ class SettingsOtherThemeMatchTest {
     private fun clicks(node: JsonObject) = 1 in node.getValue("actions").jsonArray.map { it.jsonPrimitive.int }
 
     @Test fun everyRowTitleSummaryRoleAndEnableStateMatchesFrozenCompose() {
-        assertEquals(ref.screens.map { listOf(it.route, it.inputs, it.labelSets, it.clocks) },
-            screens.map { listOf(it.route, it.inputs, it.labelSets, it.clocks) })
-        assertEquals(listOf(ref.presets, ref.accents, ref.UNSPECIFIED, ref.DAY, ref.NIGHT), listOf(presets, accents, UNSPECIFIED, DAY, NIGHT))
-        val tape = GoldenTape.ofReference("settings-other-theme-rows")
+        val tape = GoldenTape("settings-other-theme-rows")
         var checked = 0
-        for ((rs, screen) in ref.screens.zip(screens)) KeyboardRenderer(arrayOf(font)).use { n ->
+        for (screen in screens) KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, defaults())
             for (combo in combinations(screen.inputs)) for (labels in screen.labelSets) for (is24 in screen.clocks) {
-                val f = ReferenceOtherThemeScreens.Facts(defaults() + combo, labels, is24)
-                n.settings(SettingsUiOp.PREFERENCES, f.p.flatMap { listOf(it.key, it.value) }.toTypedArray())
+                n.settings(SettingsUiOp.PREFERENCES, (defaults() + combo).flatMap { listOf(it.key, it.value) }.toTypedArray())
                 n.settings(SettingsUiOp.FACTS, facts(labels, is24))
                 val reply = state(n, SettingsUiOp.NAVIGATE, screen.route)
-                val label = "${screen.route} $combo ${labels.size} labels, 24h $is24"
-                assertEquals(screen.route, reply.text("route"), label)
+                assertEquals(screen.route, reply.text("route"))
                 val all = nodes(reply)
                 val byId = all.associateBy { it.int("id") }
                 val rows = all.filter { it.int("id") in 1000 until 2000 }
-                val ids = rs.rows.indices.map { 1000 + it }
-                assertEquals(ids, rows.map { it.int("id") }, label)
-                tape.answer("rows", ids)
+                tape.answer("rows", rows.map { it.int("id") })
                 for (node in rows) {
                     val i = node.int("id") - 1000
-                    val row = rs.rows[i]
-                    assertEquals(s(row.title), node.text("label"), "title row $i $label")
-                    tape.answer("title", s(row.title))
-                    assertEquals(ref.summary(row, f, ::s), node.text("state"), "summary row $i $label")
-                    tape.answer("summary", ref.summary(row, f, ::s))
-                    assertEquals(row.enabled(f), node.bool("enabled"), "enabled row $i $label")
-                    tape.answer("enabled", row.enabled(f))
-                    val role = when (row.kind) { "heading" -> "heading"; "addons" -> "text"; else -> "button" }
-                    assertEquals(role, node.text("role"), "role row $i $label")
+                    tape.answer("title", node.text("label"))
+                    tape.answer("summary", node.text("state"))
+                    tape.answer("enabled", node.bool("enabled"))
+                    val role = node.text("role")
                     tape.answer("role", role)
-                    assertEquals(row.kind !in setOf("heading", "addons") && row.enabled(f), clicks(node), "click row $i $label")
-                    tape.answer("click", row.kind !in setOf("heading", "addons") && row.enabled(f))
-                    if (row.kind == "addons") {
-                        assertEquals(ref.addonTitle(row, ::s), byId.getValue(5000 + i).text("label"), "box title $label")
-                        tape.answer("box", ref.addonTitle(row, ::s))
-                        val button = byId.getValue(6000 + i)
-                        assertEquals(ref.addonButton(row, ::s), button.text("label"), "box button $label")
-                        tape.answer("button", ref.addonButton(row, ::s))
-                        assertEquals("button", button.text("role"), label)
-                        assertTrue(clicks(button), label)
+                    tape.answer("click", clicks(node))
+                    // The addons row is AddonManagementReferenceBox's note; the box's title and button are their own nodes.
+                    if (role == "text") {
+                        tape.answer("box", assertNotNull(byId[5000 + i], "box title row $i").text("label"))
+                        val button = assertNotNull(byId[6000 + i], "box button row $i")
+                        tape.answer("button", button.text("label"))
+                        assertEquals("button", button.text("role"))
+                        assertTrue(clicks(button))
                     }
                 }
-                assertEquals(rs.preview, all.any { it.int("id") == 2 }, "preview field $label")
-                tape.answer("preview", rs.preview)
+                tape.answer("preview", all.any { it.int("id") == 2 })
                 checked++
             }
         }
@@ -152,8 +134,8 @@ class SettingsOtherThemeMatchTest {
     }
 
     @Test fun routesGoWhereComposeWent() {
-        val tape = GoldenTape.ofReference("settings-other-theme-routes")
-        for ((rs, screen) in ref.screens.zip(screens)) KeyboardRenderer(arrayOf(font)).use { n ->
+        val tape = GoldenTape("settings-other-theme-routes")
+        for (screen in screens) KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, defaults())
             val opened = state(n, SettingsUiOp.NAVIGATE, screen.route)
             val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
@@ -162,10 +144,8 @@ class SettingsOtherThemeMatchTest {
                 .filter { clicks(byId(opened).getValue(it)) }.sorted()
             val routed = mutableListOf<Int>()
             for (id in targets) {
-                val row = rs.rows[id % 1000]
                 val reply = tap(n, id)
                 if (reply.bool("popup")) {
-                    assertEquals("", row.route, "row ${id % 1000} opened a dialog")
                     tape.answer("goes", "popup")
                     assertFalse(tap(n, 6).bool("popup"))
                 } else {
@@ -173,48 +153,38 @@ class SettingsOtherThemeMatchTest {
                     // route is drawn natively: no row reaches the not-found page.
                     val route = reply.text("route")
                     assertTrue(route.substringBefore('?') in native, route)
-                    assertEquals(row.route, route)
-                    tape.answer("goes", row.route)
+                    tape.answer("goes", route)
                     routed += id % 1000
                     state(n, SettingsUiOp.BACK, "3", "0")
                 }
                 assertEquals(screen.route, state(n).text("route"))
             }
-            val expected = rs.rows.indices.filter { rs.rows[it].route.isNotEmpty() }
-            assertEquals(expected, routed)
-            tape.answer("routed", expected)
+            tape.answer("routed", routed)
         }
         tape.finish()
     }
 
-    /** The colour dialog as it stands, against Jetpref's: page, ticks, the field. Returns whether it is on the custom page. */
-    private fun check(n: KeyboardRenderer, d: ReferenceOtherThemeScreens.ColorDialog, editing: Boolean, label: String, tape: GoldenTape): Boolean {
+    /** The colour dialog as it stands: page, ticks, the field. Returns whether it is on the custom page. */
+    private fun check(n: KeyboardRenderer, editing: Boolean, label: String, tape: GoldenTape): Boolean {
         val reply = state(n)
         assertTrue(reply.bool("popup"), label)
         val dialog = byId(reply)
         val advanced = presets.indices.none { 7100 + it in dialog }
-        assertEquals(d.advanced, advanced, label)
-        assertEquals(d.neutralLabel, dialog.getValue(5).text("label"), label)
-        tape.answer("neutral", d.neutralLabel)
+        tape.answer("neutral", dialog.getValue(5).text("label"))
         if (!advanced) {
             for ((j, c) in presets.withIndex()) {
                 val swatch = dialog.getValue(7100 + j)
-                assertEquals(d.preset == j, swatch.bool("selected"), "preset $j $label")
-                tape.answer("selected", d.preset == j)
+                tape.answer("selected", swatch.bool("selected"))
                 // Compose gives a swatch no label; Rust names it by its colour.
                 assertEquals(ColorRepresentation.HEX.formatColor(c, false), swatch.text("label"), "preset $j $label")
             }
-            assertEquals(d.defaultTicked, dialog.getValue(7120).bool("selected"), "default $label")
-            tape.answer("default", d.defaultTicked)
+            tape.answer("default", dialog.getValue(7120).bool("selected"))
             assertNull(dialog[7000], label)
             return false
         }
         val field = dialog.getValue(7000)
         assertEquals(if (editing) "edit" else "text", field.text("role"), label)
-        if (!editing) {
-            assertEquals(d.shown(), field.text("state"), label)
-            tape.answer("shown", d.shown())
-        }
+        if (!editing) tape.answer("shown", field.text("state"))
         assertEquals(if (editing) listOf(7141, 7142) else listOf(7140), dialog.keys.filter { it in 7140..7142 }.sorted(), label)
         return true
     }
@@ -236,35 +206,32 @@ class SettingsOtherThemeMatchTest {
 
     @Test fun typedColoursParseShowAndStoreAsJetprefDoes() {
         val random = Random(20261117)
-        val tape = GoldenTape.ofReference("settings-other-theme-typed")
+        val tape = GoldenTape("settings-other-theme-typed")
         KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, defaults())
             state(n, SettingsUiOp.NAVIGATE, "settings/other")
             // Other's accent colour, its second row: the write below names it.
             val row = 1
-            assertEquals(ref.other.rows.indexOfFirst { it.kind == "color" }, row)
             assertTrue(tap(n, 1000 + row).bool("popup"))
-            val d = ReferenceOtherThemeScreens.ColorDialog(null, accent, presets)
-            tap(n, 5); d.neutral()
-            check(n, d, editing = false, "custom", tape)
+            tap(n, 5)
+            check(n, editing = false, "custom", tape)
             for (text in texts(random)) {
                 tap(n, 7140)
-                assertEquals(d.shown(), byId(state(n)).getValue(7000).text("label"), "the editor starts on the colour")
-                tape.answer("editing", d.shown())
+                tape.answer("editing", byId(state(n)).getValue(7000).text("label"))
                 tap(n, 7000)
                 state(n, SettingsUiOp.EDIT, "set", text)
                 val applied = effects(tap(n, 7141))
-                val expected = Color.parseOrNull(text, false)
-                assertEquals(expected != null, d.apply(text))
-                if (expected == null) {
+                // Jetpref's own parser: whether Apply takes the text.
+                if (Color.parseOrNull(text, false) == null) {
                     assertEquals(emptyList(), applied, text)
-                    check(n, d, editing = true, text, tape)
+                    check(n, editing = true, text, tape)
                     assertEquals(listOf(listOf("hideEditor")), effects(tap(n, 7142)), text)
                 } else assertEquals(listOf(listOf("hideEditor")), applied, text)
-                check(n, d, editing = false, text, tape)
+                check(n, editing = false, text, tape)
             }
-            val written = d.stored { ReferenceColorSerializer.serialize(it) }
-            assertEquals(listOf(listOf("write", "other__accent_color", written)), effects(tap(n, 7)))
+            val ok = effects(tap(n, 7))
+            val written = ok.singleOrNull()?.getOrNull(2)
+            assertEquals(listOf(listOf("write", "other__accent_color", written)), ok)
             tape.answer("written", written)
         }
         tape.finish()
@@ -275,26 +242,23 @@ class SettingsOtherThemeMatchTest {
         val p = defaults().toMutableMap()
         // The system accent as ColorPreferenceSerializer stores it.
         val storedAccent = "ff6750a400000000"
-        assertEquals(ReferenceColorSerializer.serialize(accent), storedAccent)
         val corpus = texts(random)
-        val tape = GoldenTape.ofReference("settings-other-theme-picking")
+        val tape = GoldenTape("settings-other-theme-picking")
         KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, p)
             state(n, SettingsUiOp.NAVIGATE, "settings/other")
+            // Other's accent colour, its second row: the writes below name it.
             val row = 1
-            assertEquals(ref.other.rows.indexOfFirst { it.kind == "color" }, row)
             repeat(120) { round ->
                 // Sometimes the stored colour changes underneath: a preset, the accent written out, one of the user's own.
                 if (random.nextInt(4) == 0) {
                     p["other__accent_color"] = (accents + storedAccent).random(random)
                     n.settings(SettingsUiOp.PREFERENCES, p.flatMap { listOf(it.key, it.value) }.toTypedArray())
                 }
-                val stored = p.getValue("other__accent_color").let { if (it == UNSPECIFIED) null else ReferenceColorSerializer.deserialize(it) }
-                val d = ReferenceOtherThemeScreens.ColorDialog(stored, accent, presets)
                 assertTrue(tap(n, 1000 + row).bool("popup"))
                 var editing = false
                 var keyboard = false
-                var advanced = check(n, d, editing, "open $round", tape)
+                var advanced = check(n, editing, "open $round", tape)
                 while (true) {
                     val step = random.nextInt(10)
                     val label = "round $round step $step"
@@ -305,29 +269,29 @@ class SettingsOtherThemeMatchTest {
                             break
                         }
                         step == 1 -> {
-                            val written = d.stored { ReferenceColorSerializer.serialize(it) }
-                            assertEquals(hide + listOf(listOf("write", "other__accent_color", written)), effects(tap(n, 7)), label)
+                            val ok = effects(tap(n, 7))
+                            val written = ok.lastOrNull()?.getOrNull(2)
+                            assertEquals(hide + listOf(listOf("write", "other__accent_color", written)), ok, label)
                             tape.answer("written", written)
-                            p["other__accent_color"] = written
+                            p["other__accent_color"] = requireNotNull(written)
                             n.settings(SettingsUiOp.PREFERENCES, p.flatMap { listOf(it.key, it.value) }.toTypedArray())
                             break
                         }
                         step == 2 -> {
                             assertEquals(hide, effects(tap(n, 5)), label)
-                            d.neutral(); keyboard = false
+                            keyboard = false
                         }
                         !advanced && step < 7 -> {
                             val j = random.nextInt(presets.size)
-                            tap(n, 7100 + j); d.pick(j)
+                            tap(n, 7100 + j)
                         }
-                        !advanced -> { tap(n, 7120); d.pickDefault() }
+                        !advanced -> tap(n, 7120)
                         !editing -> { tap(n, 7140); editing = true }
                         else -> {
                             tap(n, 7000); keyboard = true
                             val text = corpus.random(random)
                             state(n, SettingsUiOp.EDIT, "set", text)
                             val parses = step < 8 && Color.parseOrNull(text, false) != null
-                            if (step < 8) assertEquals(parses, d.apply(text), label)
                             if (parses) {
                                 assertEquals(listOf(listOf("hideEditor")), effects(tap(n, 7141)), label)
                                 editing = false; keyboard = false
@@ -338,7 +302,7 @@ class SettingsOtherThemeMatchTest {
                             }
                         }
                     }
-                    advanced = check(n, d, editing, label, tape)
+                    advanced = check(n, editing, label, tape)
                 }
                 assertFalse(state(n).bool("popup"))
             }
@@ -352,7 +316,6 @@ class SettingsOtherThemeMatchTest {
             state(n, SettingsUiOp.NAVIGATE, "settings/theme")
             // Theme's sunrise and sunset rows, its fourth and fifth.
             val rows = listOf(3, 4)
-            assertEquals(listOf("theme__sunrise_time", "theme__sunset_time").map { key -> ref.theme.rows.indexOfFirst { it.key == key } }, rows)
             for (is24 in listOf(false, true)) {
                 n.settings(SettingsUiOp.FACTS, facts(emptyMap(), is24))
                 for (minute in 0 until 24 * 60) {
@@ -384,8 +347,8 @@ class SettingsOtherThemeMatchTest {
         KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, defaults() + ("theme__mode" to "FOLLOW_TIME"))
             state(n, SettingsUiOp.NAVIGATE, "settings/theme")
+            // Theme's sunrise row, its fourth: the writes below name it.
             val row = 3
-            assertEquals(ref.theme.rows.indexOfFirst { it.key == "theme__sunrise_time" }, row)
             for (is24 in listOf(false, true)) {
                 n.settings(SettingsUiOp.FACTS, facts(emptyMap(), is24))
                 // On the dial: every hour by its number, then a minute on the face, then OK.

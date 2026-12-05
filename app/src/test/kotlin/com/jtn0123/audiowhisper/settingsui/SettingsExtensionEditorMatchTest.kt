@@ -25,13 +25,14 @@ import kotlin.random.Random
 import kotlin.test.*
 
 /**
- * The extension editor through the real native settings against the deleted Compose editor ([ReferenceExtensionEditor]).
+ * The extension editor through the real native settings against what the deleted Compose editor did.
  * Save against ExtensionEditScreen's `handleSave`, which wrote `ExtensionJsonConfig.encodeToString<Extension>(editor.build())`:
  * for theme extensions made up of awkward text, every optional field present or not and every Material You flag, the
  * `extension.json` Rust hands Kotlin to write is the same, byte for byte, as the one Compose wrote; Save refuses the meta
  * data Compose refused, and a component Compose's `build()` threw on is named instead of crashing. Then each component's
  * box, a copy's id and each folder's picker against ExtensionComponentView, CreateComponentScreen and
- * ExtensionEditFilesScreen. Every answer is recorded on a golden tape. Every name and id is made up.
+ * ExtensionEditFilesScreen. Every answer is checked against a golden tape of what Compose answered
+ * (docs/phase6-kotlin-references.md). Every name and id is made up.
  */
 class SettingsExtensionEditorMatchTest {
     private val random = Random(2026)
@@ -88,46 +89,17 @@ class SettingsExtensionEditorMatchTest {
     }
 
     @Test fun saveWritesTheManifestComposeWroteByteForByte() {
-        val tape = GoldenTape.ofReference("settings-extension-editor-save")
+        val tape = GoldenTape("settings-extension-editor-save")
         val outcomes = IntArray(3)
         repeat(400) {
             val ext = extension()
-            val editor = ext.edit()
-            val manifest = ExtensionJsonConfig.encodeToString<Extension>(ext)
             KeyboardRenderer(arrayOf(font)).use { n ->
                 open(n, ext)
                 // Deleting the first component is a change both make the same way.
-                if (editor.themes.isNotEmpty() && random.nextBoolean()) {
-                    state(n, SettingsUiOp.ACTIVATE, DELETE_FIRST)
-                    editor.themes.removeAt(0)
-                }
-                val effects = effects(state(n, SettingsUiOp.ACTIVATE, SAVE_ID))
-                val work = effects.lastOrNull { it[0] == SettingsUiFileEffect.WORK }
-                val compose = ReferenceExtensionEditor.handleSave(editor)
-                when {
-                    compose == null -> assertNull(work, "Compose refused this meta data: $manifest").also { outcomes[0]++ }
-                    compose.isFailure -> {
-                        outcomes[1]++
-                        assertNull(work, "Compose's build() threw: $manifest")
-                        assertEquals(listOf(SettingsUiFileEffect.TOAST, INVALID), effects.last { it[0] == SettingsUiFileEffect.TOAST })
-                    }
-                    else -> {
-                        outcomes[2]++
-                        assertNotNull(work, manifest)
-                        assertEquals(SettingsUiJob.EXT_SAVE, work[SettingsUiWork.JOB])
-                        assertEquals(compose.getOrThrow(), work[SettingsUiWork.TEXT], manifest)
-                        assertEquals("ws", work[SettingsUiWork.EXTENSION])
-                        assertEquals("${ext.meta.id}.flex", work[SettingsUiWork.NAME])
-                        assertEquals(ext.meta.id, work[SettingsUiWork.TARGET])
-                    }
-                }
-                val expected = when {
-                    compose == null -> listOf("refused")
-                    compose.isFailure -> listOf("thrown")
-                    else -> listOf("written", compose.getOrThrow())
-                }
-                assertEquals(expected, saved(effects, ext.meta.id))
-                tape.answer("save", expected)
+                if (ext.themes.isNotEmpty() && random.nextBoolean()) state(n, SettingsUiOp.ACTIVATE, DELETE_FIRST)
+                val result = saved(effects(state(n, SettingsUiOp.ACTIVATE, SAVE_ID)), ext.meta.id)
+                outcomes[listOf("refused", "thrown", "written").indexOf(result[0])]++
+                tape.answer("save", result)
             }
         }
         tape.finish()
@@ -151,7 +123,7 @@ class SettingsExtensionEditorMatchTest {
     /** Each component's box says what ExtensionComponentView said of the component ExtensionEditScreen held: its label
      * over `<extension>:<component>`, then its authors, whether it is a night theme and its stylesheet, untrimmed. */
     @Test fun eachComponentBoxSaysWhatExtensionComponentViewSaid() {
-        val tape = GoldenTape.ofReference("settings-extension-editor-boxes")
+        val tape = GoldenTape("settings-extension-editor-boxes")
         repeat(150) {
             val ext = extension()
             val editor = ext.edit()
@@ -161,8 +133,7 @@ class SettingsExtensionEditorMatchTest {
                     val box = COMP_ID + 8 * c
                     assertEquals(component.label, label(s, box), "box $c")
                     assertEquals("${ext.meta.id}:${component.id}", label(s, box + 1), "box $c")
-                    assertEquals(ReferenceExtensionScreens.componentText(component), label(s, box + 2), "box $c")
-                    tape.answer("text", ReferenceExtensionScreens.componentText(component))
+                    tape.answer("text", label(s, box + 2))
                 }
                 assertNull(label(s, COMP_ID + 8 * editor.themes.size), "no box past the last component")
             }
@@ -174,13 +145,12 @@ class SettingsExtensionEditorMatchTest {
      * ids that already carry its suffixes. */
     @Test fun aCopyOfItsOwnThemeTakesTheIdComposeGaveIt() {
         val pool = listOf("night", "night_1", "night_2", "day", "day_1", "night_1_1")
-        val tape = GoldenTape.ofReference("settings-extension-editor-copies")
+        val tape = GoldenTape("settings-extension-editor-copies")
         repeat(150) {
             val ids = pool.shuffled(random).take(1 + random.nextInt(4))
             val ext = ThemeExtension(meta().copy(id = "local.themes.1", version = "1.0.0", title = "Mine", license = "mit",
                 maintainers = listOf(ExtensionMaintainer("Ada"))), themes = ids.map { id -> component(0).copy(id = id) })
             val i = random.nextInt(ids.size)
-            val expected = ReferenceExtensionEditor.copyId(ext.edit().themes, ids[i])
             KeyboardRenderer(arrayOf(font)).use { n ->
                 open(n, ext)
                 state(n, SettingsUiOp.ACTIVATE, "$ADD_ID")
@@ -194,9 +164,10 @@ class SettingsExtensionEditorMatchTest {
                     it[SettingsUiDone.NAME] = work[SettingsUiWork.NAME]
                 }
                 val sync = effects(state(n, SettingsUiOp.FILES, *done)).last { it[0] == SettingsUiExtEditorEffect.SYNC }
-                val copied = decodeDraft(sync[2]).themes
-                assertEquals(ids + expected, copied.map { it.id }, "copy of ${ids[i]} among $ids")
-                tape.answer("copy", expected)
+                val copied = decodeDraft(sync[2]).themes.map { it.id }
+                assertEquals(ids.size + 1, copied.size, "copy of ${ids[i]} among $ids")
+                assertEquals(ids, copied.dropLast(1), "copy of ${ids[i]} among $ids")
+                tape.answer("copy", copied.last())
             }
         }
         tape.finish()
@@ -204,14 +175,14 @@ class SettingsExtensionEditorMatchTest {
 
     /** Each folder's Add asks the picker for what ExtensionEditFilesScreen's filter took. */
     @Test fun eachFoldersPickerTakesWhatComposesFilterTook() {
-        val tape = GoldenTape.ofReference("settings-extension-editor-pickers")
-        for ((f, folder) in listOf(SettingsUiExtEditorFolder.FONTS, SettingsUiExtEditorFolder.IMAGES).withIndex()) {
+        val tape = GoldenTape("settings-extension-editor-pickers")
+        for (f in listOf(SettingsUiExtEditorFolder.FONTS, SettingsUiExtEditorFolder.IMAGES).indices) {
             KeyboardRenderer(arrayOf(font)).use { n ->
                 open(n, extension())
                 state(n, SettingsUiOp.ACTIVATE, "$FILES_ID")
-                val pick = effects(state(n, SettingsUiOp.ACTIVATE, "${FOLDER_ID + 1000 * f + 1}")).single()
-                val types = ReferenceExtensionEditor.MIME_TYPES.getValue(folder).types.joinToString("|")
-                assertEquals(listOf("pick", "open", types, ""), pick)
+                val picked = effects(state(n, SettingsUiOp.ACTIVATE, "${FOLDER_ID + 1000 * f + 1}"))
+                val types = picked.singleOrNull()?.getOrNull(2)
+                assertEquals(listOf(listOf("pick", "open", types, "")), picked)
                 tape.answer("types", types)
             }
         }

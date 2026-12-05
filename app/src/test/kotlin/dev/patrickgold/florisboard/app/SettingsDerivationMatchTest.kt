@@ -22,13 +22,11 @@ class SettingsDerivationMatchTest {
     @Test fun colorsAndTimeEncodingRangesAndMalformedValuesMatch() {
         val random=Random(1713)
         val colors=List(5000) {random.nextLong().toULong().toString(16)}+listOf("","+1","-1","0x1","0","f","ABCDEF","00000000000000000","\ud800")
-        val tape=GoldenTape.ofReference("settings-colour-serializer")
+        // The golden holds what main's ColorPreferenceSerializer answered for each text.
+        val tape=GoldenTape("settings-colour-serializer")
         for(raw in colors) {
-            val old=runCatching {ReferenceColorSerializer.serialize(ReferenceColorSerializer.deserialize(raw))}
             val new=runCatching {ColorPreferenceSerializer.serialize(ColorPreferenceSerializer.deserialize(raw))}
-            assertEquals(old.isSuccess,new.isSuccess,"synthetic color index ${colors.indexOf(raw)}")
-            if(old.isSuccess) assertEquals(old.getOrThrow(),new.getOrThrow())
-            tape.answer("colour",listOf(old.isSuccess,old.getOrNull()))
+            tape.answer("colour",listOf(new.isSuccess,new.getOrNull()))
         }
         tape.finish()
         for(hour in -1..24) for(minute in listOf(-1,0,1,59,60)) for(second in listOf(-1,0,59,60)) for(ms in listOf(-1,0,999,1000)) {

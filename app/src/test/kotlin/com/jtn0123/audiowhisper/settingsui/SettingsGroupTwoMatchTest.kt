@@ -15,16 +15,12 @@ import kotlin.test.*
 
 /**
  * The group 2 screens Rust draws, with the real strings, driven by Rust's own nodes (the rows, their roles, what a
- * click opens), against [ReferenceGroupTwoScreens]; every answer is recorded on a golden tape.
+ * click opens). Every answer is checked against a golden tape of what the frozen Compose screens answered
+ * (docs/phase6-kotlin-references.md).
  */
 class SettingsGroupTwoMatchTest {
-    private val ref = ReferenceGroupTwoScreens
     /** A real font: the card's hyperlink is as wide as its text, and no width is no node. */
     private val font = java.io.File("../fastlane/staging/fonts/Roboto-Light.ttf").absolutePath
-    /** Rows with no click of their own: a card's link is a separate node. */
-    private val passive = listOf("heading", "info", "header", "card", "status", "note")
-    /** Rows nothing on them acts on. */
-    private val inert = passive - "card"
     private fun <T : Any> raw(p: PreferenceData<T>) = p.serializer.serialize(p.default).orEmpty()
     private fun defaults() = FlorisPreferenceModelImpl().declaredPreferenceEntries.values.associate { it.key to raw(it) }
     private fun state(n: KeyboardRenderer, op: SettingsUiOp = SettingsUiOp.SAVE, vararg input: String) = Json.parseToJsonElement(n.settings(op, arrayOf(*input))[0]).jsonObject
@@ -46,6 +42,33 @@ class SettingsGroupTwoMatchTest {
         "settings/about" to emptyMap(),
         "settings/dictation" to emptyMap(),
     )
+    /** What the screens read: stored preferences, Settings.Secure, the package manager, the build. */
+    private class Facts(
+        val p: Map<String, String>,
+        /** `LocalConfiguration.current.keyboard != KEYBOARD_NOKEYS`. */
+        val keyboardAttached: Boolean,
+        /** Settings.Secure `spell_checker_enabled` and `selected_spell_checker`; null when unset. */
+        val spellEnabled: String?,
+        val spellId: String?,
+        /** `getApplicationLabel` of the spell checker's package; null when the lookup throws. */
+        val spellLabel: String?,
+        val packageName: String = "com.jtn0123.audiowhisper.keyboard",
+        val versionName: String = "0.5.0-alpha01",
+        val versionCode: Int = 101,
+        /** ModelStatus's `speech` and `voice`, and `checked` once the SHA-256 check finished. */
+        val speech: ModelState = ModelState.Ready,
+        val voice: ModelState = ModelState.Ready,
+        val checked: Boolean = true,
+    )
+    /** The (enabled, id, label) states the selector distinguishes, as Settings.Secure can hold them. */
+    private val spellStates: List<Triple<String?, String?, String?>> = listOf(null, "0", "1").flatMap { enabled ->
+        listOf(null, "com.jtn0123.audiowhisper.keyboard/dev.patrickgold.florisboard.FlorisSpellCheckerService",
+            "com.google.android.inputmethod.latin/com.android.inputmethod.latin.spellcheck.AndroidSpellCheckerService",
+            "no-slash", "trailing/").flatMap { id -> listOf(null, "Spell App").map { label -> Triple(enabled, id, label) } }
+    }
+    /** The model states Dictation tells apart. */
+    private val modelStates = listOf(ModelState.Ready, ModelState.Missing(listOf("encoder.onnx")),
+        ModelState.Damaged(listOf("encoder.onnx", "tokens.txt")))
     /** The rows with a summary: About's version and project licence, Dictation's two model states. */
     private val summarised = mapOf("settings/about" to listOf(1, 5), "settings/dictation" to listOf(1, 2))
 
@@ -57,10 +80,10 @@ class SettingsGroupTwoMatchTest {
         }.toMap()
     }
     private fun s(key: String) = strings[key] ?: key
-    private fun facts(f: ReferenceGroupTwoScreens.Facts) = SettingsFacts.factPairs(f.versionName, f.versionCode, f.packageName,
+    private fun facts(f: Facts) = SettingsFacts.factPairs(f.versionName, f.versionCode, f.packageName,
         f.keyboardAttached, f.spellEnabled, f.spellId) { f.spellLabel } + SettingsFacts.modelPairs(f.speech, f.voice, f.checked)
     /** RustSettingsView.configure's packets: strings, preferences, a window tall enough for every row, facts. */
-    private fun prepare(n: KeyboardRenderer, f: ReferenceGroupTwoScreens.Facts) {
+    private fun prepare(n: KeyboardRenderer, f: Facts) {
         n.settings(SettingsUiOp.RESOURCES, n.settings(SettingsUiOp.STRING_KEYS)[2].split("\n").filter { it in strings }.flatMap { listOf(it, strings.getValue(it)) }.toTypedArray())
         n.settings(SettingsUiOp.PREFERENCES, f.p.flatMap { listOf(it.key, it.value) }.toTypedArray())
         val colors = listOf("4294967295", "4278190080", "4283782485", "4281558681", "4291611852", "4293848814")
@@ -71,122 +94,79 @@ class SettingsGroupTwoMatchTest {
     private fun combinations(inputs: Map<String, List<String>>): List<Map<String, String>> =
         inputs.entries.fold(listOf(emptyMap())) { acc, (key, values) -> acc.flatMap { m -> values.map { m + (key to it) } } }
     /** Every fact combination a screen reads, with each of its preference combinations. */
-    private fun cases(route: String, inputs: Map<String, List<String>>): List<ReferenceGroupTwoScreens.Facts> {
-        val spell = if (route == screens[0].first) ref.spellStates else listOf(Triple("1", null, null))
+    private fun cases(route: String, inputs: Map<String, List<String>>): List<Facts> {
+        val spell = if (route == screens[0].first) spellStates else listOf(Triple("1", null, null))
         val keyboard = if (route == screens[2].first) listOf(false, true) else listOf(false)
-        val models = if (route == screens[4].first) ref.modelStates.flatMap { a -> ref.modelStates.flatMap { b ->
+        val models = if (route == screens[4].first) modelStates.flatMap { a -> modelStates.flatMap { b ->
             listOf(false, true).map { Triple(a, b, it) } } } else listOf(Triple(ModelState.Ready, ModelState.Ready, true))
         return combinations(inputs).flatMap { combo -> spell.flatMap { (e, id, label) -> keyboard.flatMap { k ->
             models.map { (speech, voice, checked) ->
-                ReferenceGroupTwoScreens.Facts(defaults() + combo, k, e, id, label, speech = speech, voice = voice, checked = checked)
+                Facts(defaults() + combo, k, e, id, label, speech = speech, voice = voice, checked = checked)
             }
         } } }
     }
-    private fun role(kind: String) = when (kind) {
-        "toggle" -> "toggle"; "heading" -> "heading"; "info", "header", "card", "status", "note" -> "text"; "spell" -> "card"
-        "field" -> "edit"; else -> "button"
-    }
-
     @Test fun everyRowVisibilityEnableStateRoleAndTextMatchesFrozenCompose() {
-        assertEquals(ref.screens.map { it.route to it.inputs }, screens)
-        assertEquals(listOf(ref.typing, ref.physicalKeyboard, ref.dictation), listOf(0, 2, 4).map { ref.screens[it] })
-        val tape = GoldenTape.ofReference("settings-group-two-rows")
-        for ((screen, entry) in ref.screens.zip(screens)) for (f in cases(entry.first, entry.second)) KeyboardRenderer(arrayOf(font)).use { n ->
-            val (route, inputs) = entry
+        val tape = GoldenTape("settings-group-two-rows")
+        for ((route, inputs) in screens) for (f in cases(route, inputs)) KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, f)
             val s = state(n, SettingsUiOp.NAVIGATE, route)
-            val label = "$route ${f.p.filterKeys { it in inputs }} ${f.spellEnabled} ${f.spellId} ${f.spellLabel} ${f.keyboardAttached}"
-            assertEquals(route, s.text("route"), label)
+            assertEquals(route, s.text("route"))
             val all = nodes(s)
             val rows = rows(s)
-            val visible = screen.rows.indices.filter { screen.rows[it].visible(f) }.map { 1000 + it }
-            assertEquals(visible, rows.map { it.int("id") }, label)
-            tape.answer("rows", visible)
-            assertEquals(summarised[route].orEmpty(), screen.rows.indices.filter { ref.summary(screen.rows[it].key, f, ::s) != null })
+            tape.answer("rows", rows.map { it.int("id") })
             for (node in rows) {
                 val i = node.int("id") - 1000
-                val row = screen.rows[i]
-                assertEquals(row.enabled(f), node.bool("enabled"), "enabled row $i $label")
-                tape.answer("enabled", row.enabled(f))
-                assertEquals(role(row.kind), node.text("role"), "role row $i $label")
-                tape.answer("role", role(row.kind))
-                val clickable = row.kind !in passive
-                assertEquals(clickable && row.enabled(f), 1 in node.getValue("actions").jsonArray.map { it.jsonPrimitive.int }, "click row $i $label")
-                tape.answer("click", clickable && row.enabled(f))
-                if (row.kind == "toggle") {
-                    assertEquals(f.p.getValue(row.key).toBoolean(), node.bool("checked"))
-                    tape.answer("checked", f.p.getValue(row.key).toBoolean())
-                }
-                if (row.kind == "spell") {
-                    val (_, text, secondary) = ref.spellCard(f, ::s)
-                    assertEquals(text, node.text("label"), label); assertEquals(secondary, node.text("state"), label)
-                    tape.answer("card", listOf(text, secondary))
-                }
-                if (i in summarised[route].orEmpty()) {
-                    val summary = ref.summary(row.key, f, ::s)
-                    assertEquals(summary, node.text("state"), "summary row $i")
-                    tape.answer("summary", summary)
-                }
+                tape.answer("enabled", node.bool("enabled"))
+                val role = node.text("role")
+                tape.answer("role", role)
+                tape.answer("click", 1 in node.getValue("actions").jsonArray.map { it.jsonPrimitive.int })
+                if (role == "toggle") tape.answer("checked", node.bool("checked"))
+                // The spell checker selector's card: its text and secondary text.
+                if (role == "card") tape.answer("card", listOf(node.text("label"), node.text("state")))
+                if (i in summarised[route].orEmpty()) tape.answer("summary", node.text("state"))
             }
             // The card's hyperlink and the header's image are their own nodes.
             val second = all.filter { it.int("id") in 6000 until 7000 }.associateBy { it.int("id") - 6000 }
-            val expected = screen.rows.indices.filter { screen.rows[it].visible(f) && screen.rows[it].kind in listOf("card", "header") }
-            assertEquals(expected, second.keys.sorted(), label)
-            tape.answer("second", expected)
-            for ((i, node) in second.toSortedMap()) {
-                val shown = when (screen.rows[i].kind) {
-                    "card" -> listOf("link", s("pref__correction__auto_space_punctuation__feedback_link"))
-                    else -> listOf("image", s("about__app_icon__description"))
-                }
-                assertEquals(shown, listOf(node.text("role"), node.text(if (shown[0] == "link") "label" else "description")))
-                tape.answer("shown", shown)
+            tape.answer("second", second.keys.sorted())
+            for (node in second.toSortedMap().values) {
+                val role = node.text("role")
+                tape.answer("shown", listOf(role, node.text(if (role == "link") "label" else "description")))
             }
-            assertEquals(screen.preview, all.any { it.int("id") == 2 } && all.any { it.int("id") == 3 }, "preview field $label")
-            tape.answer("preview", screen.preview)
+            tape.answer("preview", all.any { it.int("id") == 2 } && all.any { it.int("id") == 3 })
         }
         tape.finish()
     }
 
     /** A list dialog Rust [opened]: pick an entry, then confirm, cancel or reset to the default. */
-    private fun choice(n: KeyboardRenderer, opened: JsonObject, i: Int, row: ReferenceGroupTwoScreens.Row, p: MutableMap<String, String>,
-                       random: Random, tape: GoldenTape) {
+    private fun choice(n: KeyboardRenderer, opened: JsonObject, random: Random, tape: GoldenTape) {
         val radios = nodes(opened).count { it.text("role") == "radio" }
-        assertEquals(row.choices.size, radios)
-        tape.answer("choices", row.choices.size)
+        tape.answer("choices", radios)
         val at = random.nextInt(radios)
         assertEquals(radios, nodes(state(n, SettingsUiOp.ACTIVATE, (3000 + at).toString())).count { it.text("role") == "radio" })
-        val (button, expected) = when (random.nextInt(4)) {
-            0 -> "6" to emptyList()
-            1 -> "5" to listOf(listOf("reset", row.key)).also { p[row.key] = defaults().getValue(row.key) }
-            else -> "7" to listOf(listOf("write", row.key, row.choices[at])).also { p[row.key] = row.choices[at] }
-        }
+        val button = when (random.nextInt(4)) { 0 -> "6"; 1 -> "5"; else -> "7" }
         val reply = state(n, SettingsUiOp.ACTIVATE, button)
-        assertFalse(reply.bool("popup")); assertEquals(expected, effects(reply), "list row $i")
-        tape.answer("effects", expected)
+        assertFalse(reply.bool("popup"))
+        tape.answer("effects", effects(reply))
     }
     /** A confirmation Rust [opened]: confirm or cancel it. */
-    private fun confirm(n: KeyboardRenderer, opened: JsonObject, i: Int, row: ReferenceGroupTwoScreens.Row, f: ReferenceGroupTwoScreens.Facts,
-                        random: Random, tape: GoldenTape) {
+    private fun confirm(n: KeyboardRenderer, opened: JsonObject, random: Random, tape: GoldenTape) {
         val dialog = nodes(opened).associateBy { it.int("id") }
         assertNull(dialog[5], "the confirmation has no neutral button")
         assertEquals(s("action__cancel"), dialog.getValue(6).text("label")); assertEquals(s("action__delete"), dialog.getValue(7).text("label"))
         val yes = random.nextBoolean()
         val reply = state(n, SettingsUiOp.ACTIVATE, if (yes) "7" else "6")
         assertFalse(reply.bool("popup"))
-        val expected = if (yes) listOf(row.click(f, ::s)) else emptyList()
-        assertEquals(expected, effects(reply), "confirm row $i")
-        tape.answer("effects", expected)
+        tape.answer("effects", effects(reply))
     }
     /** The user dictionary whose words Rust asked for; it asks again only for another, as no report answers here. */
     private var wordsAskedFor: String? = null
     /** A route Rust [opened]: its plans, then back to [screen]. */
-    private fun navigate(n: KeyboardRenderer, opened: JsonObject, row: ReferenceGroupTwoScreens.Row, screen: String, tape: GoldenTape) {
+    private fun navigate(n: KeyboardRenderer, opened: JsonObject, screen: String, tape: GoldenTape) {
         val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
         val route = opened.text("route")
         // Every row's route is drawn natively: no row reaches the not-found page.
         assertTrue(route in native, route)
-        assertEquals(row.route, route)
-        tape.answer("route", row.route)
+        tape.answer("route", route)
         // The licences list asks Kotlin for the AboutLibraries resource as it opens, the project licence for its text
         // (each time while it has none, as no reply answers here), and a user dictionary for its words.
         val plans = when (route) {
@@ -204,12 +184,12 @@ class SettingsGroupTwoMatchTest {
 
     @Test fun clicksConfirmationsLinksAndFactChangesMatchOriginalActions() {
         val random = Random(20261115)
-        val tape = GoldenTape.ofReference("settings-group-two-actions")
-        for ((screen, route) in ref.screens.zip(screens.map { it.first })) KeyboardRenderer(arrayOf(font)).use { n ->
-            val p = defaults().toMutableMap()
-            var (e, id, label) = ref.spellStates.random(random)
+        val tape = GoldenTape("settings-group-two-actions")
+        for ((route, _) in screens) KeyboardRenderer(arrayOf(font)).use { n ->
+            val p = defaults()
+            var (e, id, label) = spellStates.random(random)
             var attached = random.nextBoolean()
-            val f = { ReferenceGroupTwoScreens.Facts(p, attached, e, id, label) }
+            val f = { Facts(p, attached, e, id, label) }
             prepare(n, f())
             state(n, SettingsUiOp.NAVIGATE, route)
             val touched = mutableSetOf<Int>()
@@ -218,7 +198,7 @@ class SettingsGroupTwoMatchTest {
                 // The device can change underneath: the system spell checker, a keyboard plugged in.
                 if (random.nextInt(8) == 0) {
                     // Half the time the Floris spell checker, which enables the language list.
-                    (if (random.nextBoolean()) ref.spellStates[ref.spellStates.size - 7] else ref.spellStates.random(random))
+                    (if (random.nextBoolean()) spellStates[spellStates.size - 7] else spellStates.random(random))
                         .let { e = it.first; id = it.second; label = it.third }
                     attached = random.nextBoolean()
                     n.settings(SettingsUiOp.FACTS, facts(f()))
@@ -228,74 +208,50 @@ class SettingsGroupTwoMatchTest {
                 val links = links(s)
                 val offered = (rows(s).filter { it.bool("enabled") && 1 in it.getValue("actions").jsonArray.map { a -> a.jsonPrimitive.int } }
                     .map { it.int("id") - 1000 } + links).sorted()
-                val expectedOffer = screen.rows.indices.filter { val r = screen.rows[it]; r.visible(f()) && r.enabled(f()) && r.kind !in inert }
-                assertEquals(expectedOffer, offered)
-                tape.answer("offered", expectedOffer)
+                tape.answer("offered", offered)
                 val i = offered.random(random)
-                val row = screen.rows[i]
                 touched += i
                 val role = rows(s).first { it.int("id") == 1000 + i }.text("role")
                 when {
-                    role == "toggle" -> {
-                        assertEquals("toggle", row.kind)
-                        p[row.key] = (!p.getValue(row.key).toBoolean()).toString()
-                        val written = listOf(listOf("write", row.key, p.getValue(row.key)))
-                        assertEquals(written, effects(state(n, SettingsUiOp.ACTIVATE, (1000 + i).toString())))
-                        tape.answer("toggle", written)
-                    }
+                    role == "toggle" -> tape.answer("toggle", effects(state(n, SettingsUiOp.ACTIVATE, (1000 + i).toString())))
                     role == "edit" -> {
-                        assertEquals("field", row.kind)
                         // The first activation hands the editor over and restarts the IME's input.
                         val opened = effects(state(n, SettingsUiOp.ACTIVATE, (1000 + i).toString()))
                         assertEquals((if (owner != i) listOf(listOf("restartInput")) else emptyList()) + listOf(listOf("editor")), opened)
                         owner = i
                         val typed = listOf("a", "Kubernetes", "\n", "post gress -> Postgres", "é").random(random)
-                        p[row.key] = p.getValue(row.key) + typed
-                        val written = listOf(listOf("write", row.key, p.getValue(row.key)))
-                        assertEquals(written, effects(state(n, SettingsUiOp.EDIT, "commit", typed, "1")))
-                        tape.answer("edit", written)
+                        tape.answer("edit", effects(state(n, SettingsUiOp.EDIT, "commit", typed, "1")))
                     }
-                    i in links -> {
-                        assertEquals("card", row.kind)
-                        val clicked = listOf(row.click(f(), ::s))
-                        assertEquals(clicked, effects(state(n, SettingsUiOp.ACTIVATE, (6000 + i).toString())), "link row $i")
-                        tape.answer("link", clicked)
-                    }
+                    i in links -> tape.answer("link", effects(state(n, SettingsUiOp.ACTIVATE, (6000 + i).toString())))
                     else -> {
                         val opened = state(n, SettingsUiOp.ACTIVATE, (1000 + i).toString())
                         when {
                             opened.bool("popup") && nodes(opened).any { it.text("role") == "radio" } -> {
-                                assertEquals("choice", row.kind); tape.answer("kind", "choice"); choice(n, opened, i, row, p, random, tape)
+                                tape.answer("kind", "choice"); choice(n, opened, random, tape)
                             }
-                            opened.bool("popup") -> { assertEquals("confirm", row.kind); tape.answer("kind", "confirm"); confirm(n, opened, i, row, f(), random, tape) }
-                            opened.text("route") != route -> { assertEquals("route", row.kind); navigate(n, opened, row, route, tape) }
-                            else -> {
-                                assertTrue(row.kind in listOf("effect", "spell"), "click row $i")
-                                val clicked = listOf(row.click(f(), ::s))
-                                assertEquals(clicked, effects(opened), "click row $i")
-                                tape.answer("click", clicked)
-                            }
+                            opened.bool("popup") -> { tape.answer("kind", "confirm"); confirm(n, opened, random, tape) }
+                            opened.text("route") != route -> navigate(n, opened, route, tape)
+                            else -> tape.answer("click", effects(opened))
                         }
                     }
                 }
                 assertEquals(route, route(n))
             }
-            val actionable = screen.rows.indices.filter { screen.rows[it].kind !in inert && screen.rows[it].visible(
-                ReferenceGroupTwoScreens.Facts(p + ("correction__auto_space_punctuation" to "true"), true, "1", null, null)) }
-            assertEquals(actionable.toSet(), touched, "$route rows never exercised")
-            tape.answer("touched", actionable)
+            // Every row that does something; the tape holds the rows the frozen screens had.
+            tape.answer("touched", touched.sorted())
         }
         tape.finish()
     }
 
     @Test fun factPairsLeaveNullSettingsOutAndParseThePackageAsComponentNameDoes() {
-        val tape = GoldenTape.ofReference("settings-group-two-facts")
-        for ((e, id, label) in ref.spellStates) {
-            val f = ReferenceGroupTwoScreens.Facts(emptyMap(), true, e, id, label)
+        val tape = GoldenTape("settings-group-two-facts")
+        for ((e, id, label) in spellStates) {
+            val f = Facts(emptyMap(), true, e, id, label)
             val pairs = facts(f).toList().chunked(2).associate { it[0] to it[1] }
             assertEquals(e, pairs["spell_enabled"]); assertEquals(id, pairs["spell_id"])
-            assertEquals(f.spellPackage, pairs["spell_package"]); assertEquals(label, pairs["spell_label"])
-            tape.answer("package", f.spellPackage)
+            assertEquals(label, pairs["spell_label"])
+            // The package ComponentName.unflattenFromString reads off the id, or "null".
+            tape.answer("package", pairs["spell_package"])
             assertEquals("true", pairs["physical_keyboard"]); assertEquals(f.packageName, pairs["package"])
         }
         tape.finish()
@@ -307,13 +263,12 @@ class SettingsGroupTwoMatchTest {
             val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
             // Other and Theme, then Back up and Restore, then the language, user dictionary and theme manager screens, setup,
             // the theme editor, the extension screens and the not-found page follow group two.
-            assertEquals(listOf(2, 5), listOf(ReferenceOtherThemeScreens.screens.size, ref.screens.size))
             val group = native.dropLast(2 + 2 + languageRoutes.size + wordRoutes.size +
                 themeRoutes.size + 1 + themeEditorRoutes.size + extensionRoutes.size + 1)
-            val expected = ref.screens.map { it.route } + "settings/about/third-party-licenses" + "settings/about/project-license"
-            assertEquals(expected, group.takeLast(5 + 2))
-            GoldenTape.ofReference("settings-group-two-routes").apply { answer("routes", expected); finish() }
-            val f = ReferenceGroupTwoScreens.Facts(defaults(), false, "1", null, null)
+            val routes = group.takeLast(5 + 2)
+            assertEquals(screens.map { it.first }, routes.take(5))
+            GoldenTape.check("settings-group-two-routes") { it.answer("routes", routes) }
+            val f = Facts(defaults(), false, "1", null, null)
             prepare(n, f)
             state(n, SettingsUiOp.NAVIGATE, "settings/typing"); state(n, SettingsUiOp.NAVIGATE, "settings/dictionary")
             val saved = n.settings(SettingsUiOp.SAVE).drop(3).toTypedArray()

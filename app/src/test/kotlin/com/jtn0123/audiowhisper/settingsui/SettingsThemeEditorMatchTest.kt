@@ -15,7 +15,6 @@ import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import com.jtn0123.audiowhisper.settingsui.ThemeEditorNatives.removeProperty
 import dev.patrickgold.florisboard.R
-import com.jtn0123.audiowhisper.settingsui.ReferenceThemeEditor.CustomRuleComparator
 import dev.patrickgold.florisboard.app.PrettyPrintConfig
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import kotlinx.serialization.json.*
@@ -77,9 +76,11 @@ internal object ThemeEditorNatives {
         return applied
     }
 
+    /** ThemeEditorComponents' CustomRuleComparator, the order ThemeEditorScreen's editor kept rules in. */
+    private val customRuleComparator = Comparator<SnyggRule> { a, b -> SnyggStylesheetEditor.compareRules(a, b, FlorisImeUi.elementNames) }
     /** loadThemeEditorStylesheet's editor for [sheet]: parsed with PrettyPrintConfig, ordered by CustomRuleComparator,
      * with `@defines` added when it had none. */
-    fun composeEditor(sheet: String) = SnyggStylesheet.fromJson(sheet, PrettyPrintConfig).getOrThrow().edit(CustomRuleComparator)
+    fun composeEditor(sheet: String) = SnyggStylesheet.fromJson(sheet, PrettyPrintConfig).getOrThrow().edit(customRuleComparator)
         .also { it.rules.putIfAbsent(SnyggAnnotationRule.Defines, SnyggSinglePropertySetEditor()) }
     /** What ThemeEditorScreen wrote for [sheet] after [edit]: its editor built and `toJson(PrettyPrintConfig)`. */
     fun composeWrites(sheet: String, edit: SnyggStylesheetEditor.() -> Unit = {}) =
@@ -342,9 +343,8 @@ class SettingsThemeEditorMatchTest {
     }
 
     @Test fun propertiesAreThemeTranslationsNamesWithItsStrings() {
-        val map = ReferenceThemeEditor.PropertyNameMap.map { (k, v) -> k to stringNames.getValue(v) }
         val rust = Regex("""\(\s*"([^"]+)",\s*"([^"]+)",?\s*\)""").findAll(rustArray("PROPERTIES")).map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(map, rust)
-        GoldenTape.ofReference("settings-theme-property-names").apply { answer("names", map); finish() }
+        // The golden holds what ThemeTranslations' PropertyNameMap named each property and variable.
+        GoldenTape.check("settings-theme-property-names") { it.answer("names", rust) }
     }
 }

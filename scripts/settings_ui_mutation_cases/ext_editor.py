@@ -22,7 +22,7 @@ JVM = [
      '    "settings__ext_editor__gone" to R.string.settings__ext_editor__gone,\n', ''),
     ('ext-editor-uncovered-not-told', SETTINGS_UI / 'SettingsFiles.kt',
      'uncovered(arrayOf(SettingsUiFiles.IDLE))', 'uncovered(arrayOf())'),
-    # Against ReferenceExtensionEditor: ExtensionComponentView, CreateComponentScreen, ExtensionEditFilesScreen.
+    # Against the golden tapes of ExtensionComponentView, CreateComponentScreen and ExtensionEditFilesScreen.
     ('ext-editor-box-name-trimmed', EDITOR / 'paint.rs',
      'let name = format!("{}:{}", self.extensions.editor.draft.meta.id, comp.id);',
      'let name = format!("{}:{}", self.extensions.editor.draft.meta.id, comp.id.trim());'),

@@ -24,8 +24,8 @@ internal val extensionRoutes = listOf("ext", "ext/list/EXT_THEME", "ext/list/EXT
 
 /**
  * The extension screens through the real native settings, their report built by SettingsExtensions' own
- * [extensionRows], against what the frozen Compose screens did with the same index ([ReferenceExtensionScreens]),
- * every answer recorded on a golden tape. Every id, title and address is made up.
+ * [extensionRows]. Every answer is checked against a golden tape of what the frozen Compose screens did with the same
+ * index (docs/phase6-kotlin-references.md). Every id, title and address is made up.
  */
 class SettingsExtensionsMatchTest {
     private val font = File("../fastlane/staging/fonts/Roboto-Light.ttf").absolutePath
@@ -79,15 +79,15 @@ class SettingsExtensionsMatchTest {
     @Test fun searchForUpdatesLinksWhatGenerateUpdateUrlLinkedForEachScreen() {
         val routes = listOf("ext", "ext/check-updates", "ext/list/EXT_THEME?showUpdate=true", "ext/list/EXT_KEYBOARD?showUpdate=true",
             "ext/list/EXT_LANGUAGEPACK?showUpdate=true")
-        val tape = GoldenTape.ofReference("settings-extensions-update-links")
+        val tape = GoldenTape("settings-extensions-update-links")
         repeat(30) {
             val index = index()
             for (route in routes) KeyboardRenderer(arrayOf(font)).use { n ->
                 open(n, index, route)
-                val listed = ReferenceExtensionScreens.listed(route, index.keyboards, index.themes, index.packs)
-                val link = effects(state(n, SettingsUiOp.ACTIVATE, "200002")).single()
-                assertEquals(listOf("url", ReferenceExtensionScreens.updateUrl(listed)), link, route)
-                tape.answer("url", ReferenceExtensionScreens.updateUrl(listed))
+                val opened = effects(state(n, SettingsUiOp.ACTIVATE, "200002"))
+                val url = opened.singleOrNull()?.getOrNull(1)
+                assertEquals(listOf(listOf("url", url)), opened, route)
+                tape.answer("url", url)
             }
         }
         tape.finish()
@@ -98,8 +98,8 @@ class SettingsExtensionsMatchTest {
     @Test fun twoAlikeKeyboardExtensionsStillGiveWellFormedJson() {
         val meta = ExtensionMeta(id = "same.ext", version = "1.0", title = "Same", maintainers = emptyList(), license = "mit")
         val index = Index(listOf(KeyboardExtension(meta), KeyboardExtension(meta)), emptyList(), emptyList(), emptySet())
-        val compose = ReferenceExtensionScreens.updateUrl(index.keyboards)
-        assertEquals("https://beta.addons.florisboard.org/check-updates#data={\"same.ext\":\"1.0\"\"same.ext\":\"1.0\"}", compose)
+        // What Compose's generateUpdateUrl linked: the comma between the two is missing.
+        val compose = "https://beta.addons.florisboard.org/check-updates#data={\"same.ext\":\"1.0\"\"same.ext\":\"1.0\"}"
         KeyboardRenderer(arrayOf(font)).use { n ->
             open(n, index, "ext/list/EXT_KEYBOARD?showUpdate=true")
             val link = effects(state(n, SettingsUiOp.ACTIVATE, "200002")).single()[1]
@@ -111,24 +111,18 @@ class SettingsExtensionsMatchTest {
     @Test fun eachListShowsItsIndexWithTheBoxesItsRouteAsks() {
         val routes = extensionRoutes.filter { it.startsWith("ext/list/") }.flatMap { listOf(it, "$it?showUpdate=true", "$it?showUpdate=false") } +
             listOf("ext", "ext/check-updates")
-        val tape = GoldenTape.ofReference("settings-extensions-lists")
+        val tape = GoldenTape("settings-extensions-lists")
         repeat(20) {
             val index = index()
             for (route in routes) KeyboardRenderer(arrayOf(font)).use { n ->
                 val s = open(n, index, route)
-                assertEquals(ReferenceExtensionScreens.showsImport(route), node(s, 200001) != null, route)
-                tape.answer("import", ReferenceExtensionScreens.showsImport(route))
-                assertEquals(ReferenceExtensionScreens.showsUpdate(route), node(s, 200002) != null, route)
-                tape.answer("update", ReferenceExtensionScreens.showsUpdate(route))
+                tape.answer("import", node(s, 200001) != null)
+                tape.answer("update", node(s, 200002) != null)
                 if (route.startsWith("ext/list/")) {
-                    val listed = ReferenceExtensionScreens.listed(route, index.keyboards, index.themes, index.packs)
-                    val titles = listed.indices.map { e -> node(s, 210_000 + 8 * e)?.text("label") }
-                    assertEquals(listed.map { it.meta.title }, titles, route)
-                    assertNull(node(s, 210_000 + 8 * listed.size), route)
-                    tape.answer("titles", listed.map { it.meta.title })
+                    val titles = generateSequence(0) { it + 1 }.map { e -> node(s, 210_000 + 8 * e)?.text("label") }.takeWhile { it != null }.toList()
+                    tape.answer("titles", titles)
                     // Compose disabled Edit on an extension it could not delete; Rust leaves it out.
-                    assertEquals(listed.map { it.meta.id in index.deletable }, listed.indices.map { e -> node(s, 210_004 + 8 * e) != null })
-                    tape.answer("edit", listed.map { it.meta.id in index.deletable })
+                    tape.answer("edit", titles.indices.map { e -> node(s, 210_004 + 8 * e) != null })
                 }
             }
         }
@@ -136,7 +130,7 @@ class SettingsExtensionsMatchTest {
     }
 
     @Test fun thePageShowsWhatExtensionViewScreenShowed() {
-        val tape = GoldenTape.ofReference("settings-extensions-pages")
+        val tape = GoldenTape("settings-extensions-pages")
         repeat(40) {
             val index = index()
             for (ext in index.all) KeyboardRenderer(arrayOf(font)).use { n ->
@@ -146,20 +140,18 @@ class SettingsExtensionsMatchTest {
                 assertEquals(!m.description.isNullOrEmpty(), node(s, 300_000) != null)
                 assertEquals(m.description?.takeIf { it.isNotEmpty() }, node(s, 300_000)?.text("label"))
                 for ((k, value) in listOf(1 to m.id, 2 to m.version, 6 to m.license)) assertEquals(value, node(s, 300_020 + k)!!.text("state"))
-                assertEquals(ReferenceExtensionScreens.showsKeywords(m.keywords), node(s, 300_013) != null)
-                tape.answer("keywords", ReferenceExtensionScreens.showsKeywords(m.keywords))
+                tape.answer("keywords", node(s, 300_013) != null)
                 for ((k, link) in listOf(4 to m.homepage, 5 to m.issueTracker)) {
-                    assertEquals(ReferenceExtensionScreens.showsLink(link), node(s, 300_020 + k) != null, "$k $link")
-                    assertEquals(ReferenceExtensionScreens.showsLink(link), node(s, 300_010 + k) != null, "$k $link")
-                    tape.answer("link", ReferenceExtensionScreens.showsLink(link))
-                    if (ReferenceExtensionScreens.showsLink(link)) assertEquals(listOf("host of $link", link, "link"),
+                    val shown = node(s, 300_020 + k) != null
+                    assertEquals(shown, node(s, 300_010 + k) != null, "link $k and its heading")
+                    tape.answer("link", shown)
+                    if (shown) assertEquals(listOf("host of $link", link, "link"),
                         node(s, 300_020 + k)!!.let { l -> listOf(l.text("label"), l.text("state"), l.text("role")) })
                 }
                 for ((i, maintainer) in m.maintainers.withIndex()) {
-                    val chip = node(s, 301_000 + i)!!
+                    val chip = assertNotNull(node(s, 301_000 + i), "maintainer $i")
                     assertEquals(maintainer.name, chip.text("label"))
-                    assertEquals(if (ReferenceExtensionScreens.maintainerEnabled(maintainer)) "button" else "text", chip.text("role"))
-                    tape.answer("chip", if (ReferenceExtensionScreens.maintainerEnabled(maintainer)) "button" else "text")
+                    tape.answer("chip", chip.text("role"))
                 }
                 assertEquals(ext.meta.id in index.deletable, node(s, 300_030) != null)
                 assertNotNull(node(s, 300_031))
@@ -169,19 +161,20 @@ class SettingsExtensionsMatchTest {
     }
 
     @Test fun aMaintainersDialogOffersWhatExtensionMaintainerChipsDialogOffered() {
-        val tape = GoldenTape.ofReference("settings-extensions-maintainers")
+        val tape = GoldenTape("settings-extensions-maintainers")
         repeat(20) {
             val index = index()
-            for (ext in index.all) for ((i, maintainer) in ext.meta.maintainers.withIndex()) KeyboardRenderer(arrayOf(font)).use { n ->
+            for (ext in index.all) for (i in ext.meta.maintainers.indices) KeyboardRenderer(arrayOf(font)).use { n ->
                 open(n, index, "ext/view/${ext.meta.id}")
                 val s = state(n, SettingsUiOp.ACTIVATE, (301_000 + i).toString())
-                val links = ReferenceExtensionScreens.maintainerLinks(maintainer)
-                assertEquals(links.map { it.removePrefix("mailto:") }, links.indices.map { c -> node(s, 3000 + c)?.text("label") })
-                assertNull(node(s, 3000 + links.size))
-                tape.answer("links", links.map { it.removePrefix("mailto:") })
+                // The maintainer's addresses, an email shown without its scheme; the last one is opened.
+                val links = generateSequence(0) { it + 1 }.map { c -> node(s, 3000 + c)?.text("label") }.takeWhile { it != null }.toList()
+                tape.answer("links", links)
                 if (links.isNotEmpty()) {
-                    assertEquals(listOf(listOf("url", links.last())), effects(state(n, SettingsUiOp.ACTIVATE, (3000 + links.lastIndex).toString())))
-                    tape.answer("opens", links.last())
+                    val opened = effects(state(n, SettingsUiOp.ACTIVATE, (3000 + links.lastIndex).toString()))
+                    val url = opened.singleOrNull()?.getOrNull(1)
+                    assertEquals(listOf(listOf("url", url)), opened)
+                    tape.answer("opens", url)
                 }
             }
         }
@@ -189,15 +182,13 @@ class SettingsExtensionsMatchTest {
     }
 
     @Test fun eachComponentSaysWhatExtensionComponentViewSaid() {
-        val tape = GoldenTape.ofReference("settings-extensions-components")
+        val tape = GoldenTape("settings-extensions-components")
         repeat(30) {
             val index = index()
             for (ext in index.themes + index.packs) KeyboardRenderer(arrayOf(font)).use { n ->
                 val s = open(n, index, "ext/view/${ext.meta.id}")
                 val components = (ext as? ThemeExtension)?.themes ?: (ext as LanguagePackExtension).items
-                assertEquals(components.map { ReferenceExtensionScreens.componentText(it) },
-                    components.indices.map { c -> node(s, 310_002 + 4 * c)?.text("label") })
-                tape.answer("components", components.map { ReferenceExtensionScreens.componentText(it) })
+                tape.answer("components", components.indices.map { c -> node(s, 310_002 + 4 * c)?.text("label") })
                 assertEquals(components.isEmpty(), node(s, 300_041) != null)
             }
         }

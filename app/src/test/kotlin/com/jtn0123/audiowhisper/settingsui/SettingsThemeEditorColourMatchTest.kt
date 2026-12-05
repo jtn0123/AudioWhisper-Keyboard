@@ -3,6 +3,7 @@ package com.jtn0123.audiowhisper.settingsui
 import androidx.compose.ui.graphics.Color
 import com.jtn0123.audiowhisper.rust.*
 import dev.patrickgold.jetpref.material.ui.ColorRepresentation
+import dev.patrickgold.jetpref.material.ui.JetPrefColorPickerState
 import dev.patrickgold.jetpref.material.ui.parseOrNull
 import kotlinx.serialization.json.*
 import org.florisboard.lib.snygg.SnyggAnnotationRule
@@ -18,6 +19,15 @@ import kotlin.test.*
  * `Color.parseOrNull(text, withAlpha = true)` reads, as the colours it reads.
  */
 class SettingsThemeEditorColourMatchTest {
+    /** JetPrefColorPicker's state; its `setColor` and `color` are Jetpref's and Compose's own maths. */
+    private class PickerState(c: Color) : JetPrefColorPickerState {
+        override var hue = 0f
+        override var saturation = 1f
+        override var value = 1f
+        override var alpha = 1f
+        override var isEditorMode = false
+        init { setColor(c) }
+    }
     private val base = """{"${'$'}schema":"https://schemas.florisboard.org/snygg/v2/stylesheet","@defines":{},"key":{}}"""
     private fun nodes(s: JsonObject) = s.getValue("nodes").jsonArray.map { it.jsonObject }
     private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
@@ -76,7 +86,7 @@ class SettingsThemeEditorColourMatchTest {
                     continue
                 }
                 val (color, typed) = parsed
-                val state = ReferenceOtherThemeScreens.PickerState(color).color()
+                val state = PickerState(color).color()
                 assertEquals(typed.formatColor(state, true), node(applied, 7000)?.text("state"), text)
                 val row = node(ThemeEditorNatives.state(n, SettingsUiOp.ACTIVATE, "7"), 1004)
                 assertEquals(reps[i % reps.size].formatColor(color, true), row?.text("state"), text)
