@@ -51,6 +51,7 @@ def run(output, name):
                                  '--tests', '*SettingsKeyRecorderTest', '--tests', '*SettingsExtensionsMatchTest',
                                  '--tests', '*SettingsExtensionImportMatchTest',
                                  '--tests', '*SettingsExtensionEditorMatchTest', '--tests', '*SettingsFilesTest',
+                                 '--tests', '*SettingsWritesTest',
                                  '--tests', '*SettingsEntryTest'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
     failures = []
     xml = ROOT / 'app/build/test-results/testDebugUnitTest'

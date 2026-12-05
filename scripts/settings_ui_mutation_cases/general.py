@@ -1,5 +1,5 @@
-"""The renderer, settings groups 1 and 2, Jetpref writes and the third-party licences: each case must fail the test its comment names."""
-from .paths import ROOT, BASE, CAT, LIC, SETTINGS
+"""The renderer, settings groups 1 and 2, Jetpref writes, the write queue and the third-party licences: each case must fail the test its comment names."""
+from .paths import ROOT, BASE, CAT, LIC, SETTINGS, SETTINGS_UI
 
 SYNC_CLEAR, SYNC_SET = ('    (\n        "ONLY_{0}_EVENTS",\n        "enum__clipboard_sync_behavior__only_{1}_events",\n'
                          '        "enum__clipboard_sync_behavior__only_{1}_events__description",\n    ),\n'
@@ -81,6 +81,11 @@ CASES = [
      'withContext(NonCancellable) { data.reset() }', 'data.reset()'),
     ('custom-unwrapped', SETTINGS / 'SettingsDefaults.kt',
      '        SettingsPreference(custom(key, default, serializer))', '        custom(key, default, serializer)'),
+    # A screen's writes outlive it: each must fail SettingsWritesTest.
+    ('plans-run-in-the-screen', SETTINGS_UI / 'SettingsWrites.kt', 'queue.enqueue { apply(effects) }',
+     'queue.enqueue { kotlinx.coroutines.withContext(screen.coroutineContext) { apply(effects) } }'),
+    ('gone-screen-told', SETTINGS_UI / 'SettingsWrites.kt',
+     '        screen.coroutineContext.job.invokeOnCompletion { screens -= drained }\n', ''),
     # Third-party licences: each must fail SettingsLicencesMatchTest, or a Rust test where named.
     ('licence-set-file-order', LIC / 'data.rs', '    order.sort();\n', '    order.sort_by_key(|o| o.1);\n'),
     ('library-order-code-points', LIC / 'data.rs', 'a.encode_utf16().cmp(b.encode_utf16())', 'a.cmp(b)'),

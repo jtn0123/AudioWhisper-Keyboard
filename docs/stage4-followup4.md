@@ -577,11 +577,11 @@ behind.
   belongs in Jetpref's `DataStore` (send `done` inside the loop's `runCatching`, or never
   let a caller's cancellation reach the channel). `SettingsUiWriteCancellationMatchTest` says
   when an update has fixed it.
-* **Writes queued when a Rust screen is destroyed.** SettingsPlatform drains its one write
+* **Writes queued when a Rust screen is destroyed.** SettingsPlatform drained its one write
   queue in the activity's `lifecycleScope`. A write that has started finishes (see the store
-  fix), but plans still queued behind it are dropped when the activity is destroyed. Compose
-  starts each write at once, so it has no queue to lose. Draining the queue in a process
-  scope would close this; nothing in the suite hit it.
+  fix), but plans still queued behind it were dropped when the activity was destroyed. Compose
+  starts each write at once, so it has no queue to lose. (Fixed since: the queue is the
+  process's, [settings-owed](settings-owed.md#writes-outlive-their-screen).)
 * **Roleless Compose controls on Typing.** FlorisSimpleCard's `Card(onClick)` and
   FlorisHyperlinkText's clickable `Text` carry no role. The walk names them
   `floris-card-no-role` and `floris-hyperlink-no-role` and reports them as owed. Rust gives

@@ -134,7 +134,6 @@ These need no device. They are listed so they are not lost.
 * Focus highlights after a touch: whether a tap should hide them is a question for every Rust screen. ([stage4-other-theme, owed](stage4-other-theme.md#owed))
 * The Rust edit nodes do not report focus, so tools that type through accessibility refuse them. ([stage4-other-theme, owed](stage4-other-theme.md#owed))
 * One colour emoji still makes vello_cpu's 64 MiB atlas page resident. ([stage4-followup3, A6](stage4-followup3.md#still-owed))
-* Writes queued when a Rust settings screen is destroyed are dropped. Nothing in the suite hit this. ([stage4-followup4, still owed](stage4-followup4.md#still-owed))
 * A disabled row's node is clickable on Compose and not on Rust. Neither offers the click action. ([stage4-followup4, still owed](stage4-followup4.md#still-owed))
 * Jetpref's store defect is upstream. `SettingsPreference` works around it. ([stage4-followup4, still owed](stage4-followup4.md#still-owed))
 * A Merge restore cannot bring back a setting left at its default, because the backup does not hold it. ([stage4-backup-restore, owed](stage4-backup-restore.md#owed))
