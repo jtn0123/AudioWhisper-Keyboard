@@ -8,6 +8,7 @@ import org.florisboard.lib.snygg.value.NativeSnyggValues
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class SnyggValueCorpusTest {
     private val valueTest = SnyggValueMatchTest()
@@ -41,7 +42,7 @@ class SnyggValueCorpusTest {
         }
         for ((path,input) in sheets) {
             try { (runCatching {Json.parseToJsonElement(input)}.getOrNull() as? JsonObject)?.let(::visit) }
-            catch (e: AssertionError) {throw AssertionError(path,e)}
+            catch (e: AssertionError) {fail(path,e)}
         }
         assertEquals(12,sheets.count {it.first.startsWith("app/src/main/assets/ime/theme/")})
         assertTrue(values > 1000,"real stylesheet values: $values")

@@ -6,6 +6,7 @@ import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.fail
 import org.florisboard.lib.snygg.value.*
 
 /**
@@ -74,7 +75,7 @@ class SnyggEditorMatchTest {
                         }
                     }
                 }
-                try { check(tape, b) } catch (e: AssertionError) { throw AssertionError("run $run step $step", e) }
+                try { check(tape, b) } catch (e: AssertionError) { fail("run $run step $step", e) }
             }
         }
         tape.finish()

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class SnyggStylesheetMatchTest {
     private val root = File(requireNotNull(System.getProperty("snygg.repoRoot")))
@@ -61,7 +62,7 @@ class SnyggStylesheetMatchTest {
             inputs.record(listOf(path, input))
             for (flags in 0..63) {
                 try { checkSheet(tape, input, config(flags, flags and 1 != 0)) }
-                catch (e: AssertionError) { throw AssertionError(path, e) }
+                catch (e: AssertionError) { fail(path, e) }
             }
             val keys = (Json.parseToJsonElement(input) as JsonObject).keys.filter { it != "\$schema" }
             keys.forEach { checkRule(tape, it) }
