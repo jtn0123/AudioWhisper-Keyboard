@@ -323,7 +323,7 @@ Gaps, in [owed checks](owed-checks.md):
     library's dialog, and the project licence screen (Compose on both in that run; Rust's since
     compose-removal step 8).
 - **The project licence screen (compose-removal step 8):**
-  - **Rust:** `crates/render/tests/settings_ui_project_licence.rs` has 17 tests: the route and
+  - **Rust:** `crates/render/tests/settings_ui_project_licence/` has 17 tests: the route and
     its one asset read, only the visible lines drawn, the error text, axis lock and clamping on
     both axes, word selection by long press (one character between words), extending by words,
     handle drags across lines and past each other with the highlight filled between, the edge
