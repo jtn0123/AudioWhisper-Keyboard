@@ -1,0 +1,23 @@
+# subtypes-11: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 344694
+digest 4863183c494a68eb
+at 1 03cf9b4691eafe06
+at 2 a90f82a3821fcc57
+at 4 619f13d128c227b9
+at 8 17345b3e9e711c88
+at 16 e39e1b2bfdf82c57
+at 32 ac79d9072a2208f5
+at 64 2f3d2c1070afeab0
+at 128 ead64296f93044f5
+at 256 3e85dc26fb22f741
+at 512 988ea7a05a9157c1
+at 1024 b0fdb8d65fbb752c
+at 2048 27aea71a3032c778
+at 4096 0549cbc64ec74ed9
+at 8192 5764a2e3d5c079dd
+at 16384 d0cfd88875ab86b2
+at 32768 ebac26376c8500b9
+at 65536 c845a3fcbd7a5cd4
+at 131072 7223a5e912981f75
+at 262144 7c39b3283d0d30ae

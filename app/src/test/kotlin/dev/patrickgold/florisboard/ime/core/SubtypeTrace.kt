@@ -1,10 +1,12 @@
 package dev.patrickgold.florisboard.ime.core
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import dev.patrickgold.florisboard.ime.keyboard.CurrencySet
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.fail
 
 /**
  * A seeded trace of main's subtypes (frozen in ReferenceKeyboardSubtypes.kt) and the branch's
@@ -12,13 +14,14 @@ import kotlin.test.assertEquals
  * fed the same edits, language-key presses, switches by id, currency sets, cancellations and
  * process deaths. After every state both must hold the same list, active subtype, settings and
  * writes, fail alike, and serve and compute the same key graph. Failures name fields, indices and
- * hashes, never a value: the stored list is a setting.
+ * hashes, never a value: the stored list is a setting. Main's side is recorded on [tape] too, only
+ * as its digest (docs/phase6-kotlin-references.md).
  */
-internal class SubtypeTrace(private val seed: Long) {
+internal class SubtypeTrace(private val seed: Long, private val tape: GoldenTape) {
     private val random = Random(seed)
     private val inputs = SubtypeTraceInputs(random)
     val seen = HashMap<String, Int>()
-    private val graphs = SubtypeTraceGraphs(random) { saw(it) }
+    private val graphs = SubtypeTraceGraphs(random, tape) { saw(it) }
     private var sets: Map<ExtensionComponentName, CurrencySet>? = inputs.currencySets()
     private var numberRow = false
     private var numberHints = false
@@ -32,7 +35,7 @@ internal class SubtypeTrace(private val seed: Long) {
     fun run(states: Int) {
         start(inputs.raw(List(random.nextInt(4)) { inputs.subtype(it.toLong() + 1) }), -1)
         for (state in 0 until states) {
-            step()?.let { throw AssertionError("seed $seed state $state: $it") }
+            step()?.let { fail("seed $seed state $state: $it") }
         }
     }
 
@@ -93,6 +96,7 @@ internal class SubtypeTrace(private val seed: Long) {
     /** Runs up to [tasks] tasks on each keyboard; the same number must have run on both. */
     private fun runTasks(tasks: Int): Int {
         val ran = main.dispatcher.run(tasks)
+        tape.record("ran $ran")
         assertEquals(ran, branch.dispatcher.run(tasks), "seed $seed: the keyboards ran different numbers of tasks")
         return ran
     }
@@ -114,6 +118,7 @@ internal class SubtypeTrace(private val seed: Long) {
     private fun failed(): String? {
         if (main.failures != branch.failures) return "failures: main ${main.failures}, the branch ${branch.failures}"
         saw("failed alike")
+        tape.record(listOf("failed") + main.failures)
         main.end(); branch.end()
         start(inputs.raw(listOf(inputs.subtype(1))).takeIf { it.startsWith("[") } ?: "[]", -1)
         return null
@@ -135,6 +140,8 @@ internal class SubtypeTrace(private val seed: Long) {
             ?.let { return it }
         differs(main.subtypes.active, branch.subtypes.active)?.let { return "active subtype: $it" }
         val manager = (branch.subtypes as BranchSubtypes).manager
+        tape.record(listOf("store", a.lists.value, "${a.activeId()}", "${a.writes.size}") + a.writes.drop(counted))
+        tape.record(listOf("subtypes", describe(main.subtypes.active)) + mainList.map(::describe))
         if (manager.active.subtype != manager.activeSubtype) return "the branch's active entry and flow disagree"
         count(mainList)
         return currency(mainList)
@@ -147,6 +154,7 @@ internal class SubtypeTrace(private val seed: Long) {
             val b = branch.subtypes.currencySet(subtype)
             if (a !== b) return "currency sets differ: main ${a.id.hashCode()}, the branch ${b.id.hashCode()}"
             saw(if (a === CurrencySet.Fallback) "fallback currency set" else "loaded currency set")
+            tape.record(listOf("currency set", describe(subtype), setName(a)))
         }
         return null
     }
@@ -160,6 +168,10 @@ internal class SubtypeTrace(private val seed: Long) {
         if (tags.any { it in RTL }) saw("right-to-left subtype")
     }
 
+    /** Which set [set] is: the fallback, or the one loaded under a name. */
+    private fun setName(set: CurrencySet) =
+        if (set === CurrencySet.Fallback) "fallback" else "${sets?.entries?.firstOrNull { it.value === set }?.key}"
+
     private fun mode() = if (random.nextInt(3) != 0) KeyboardMode.CHARACTERS else MODES.random(random)
 
     private fun kind(writes: List<String>, at: Int) = writes.getOrNull(at)?.substringBefore(' ') ?: "none"
@@ -170,6 +182,10 @@ internal class SubtypeTrace(private val seed: Long) {
             KeyboardMode.NUMERIC_ADVANCED, KeyboardMode.PHONE, KeyboardMode.PHONE2)
     }
 }
+
+/** All of [subtype] that [differs] compares, for a golden tape: its fields, tags and hash. */
+internal fun describe(subtype: Subtype) = "$subtype ${subtype.primaryLocale.languageTag()} " +
+    "${subtype.secondaryLocales.map { it.languageTag() }} ${subtype.hashCode()}"
 
 /** The first field in which [main] and [branch] differ, by name, or null when they are equal. */
 internal fun differs(main: Subtype, branch: Subtype): String? {

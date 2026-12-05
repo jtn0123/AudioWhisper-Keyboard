@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.core
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.render.KeyGraphFactsInput
 import com.jtn0123.audiowhisper.render.RustKeyboard
 import com.jtn0123.audiowhisper.render.TRACE_PLATFORM
@@ -22,8 +23,13 @@ import kotlin.random.Random
  * Each keyboard's key graphs, kept in a `LayoutCache` under its subtype's cache key as
  * `RustKeyGraphs` keeps them (main's under `hashCode()`, the branch's under Rust's key), and
  * computed for facts that take the subtype count, language and currency set from that keyboard.
+ * Main's are recorded on [tape]: each row by its size and content hash, and each computation's keys.
  */
-internal class SubtypeTraceGraphs(private val random: Random, private val saw: (String) -> Unit) {
+internal class SubtypeTraceGraphs(
+    private val random: Random,
+    private val tape: GoldenTape,
+    private val saw: (String) -> Unit,
+) {
     private class Served(val row: Array<String>, val keyboard: RustKeyboard)
 
     private var main = LayoutCache<Served>()
@@ -52,6 +58,7 @@ internal class SubtypeTraceGraphs(private val random: Random, private val saw: (
             val field = mainServed.row.indices.firstOrNull { mainServed.row[it] != branchServed.row.getOrNull(it) }
             return "the build rows differ at field $field"
         }
+        tape.record(listOf("served $mode", hit(mainHit), "${mainServed.row.size} ${mainServed.row.contentHashCode()}"))
         if (!compute) return null
         val base = facts(mode)
         val mainKeys = keys(mainServed.keyboard, base, mainSide)
@@ -61,7 +68,7 @@ internal class SubtypeTraceGraphs(private val random: Random, private val saw: (
             mainKeys.isFailure || branchKeys.isFailure -> exceptions(mainKeys, branchKeys)
             !mainKeys.getOrThrow().contentEquals(branchKeys.getOrThrow()) -> "the computed keys differ"
             else -> null
-        }
+        }.also { if (it == null) tape.record(listOf("keys") + (mainKeys.getOrNull()?.toList() ?: listOf("${mainKeys.exceptionOrNull()?.javaClass?.name}"))) }
     }
 
     private fun serve(cache: LayoutCache<Served>, mode: KeyboardMode, numberRow: Boolean, numberHints: Boolean,
