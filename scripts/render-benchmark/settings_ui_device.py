@@ -13,6 +13,11 @@ import time
 PKG = 'com.jtn0123.audiowhisper.keyboard'
 PREFS = 'jetpref_datastore/florisboard-app-prefs.jetpref'
 IME = PKG + '/dev.patrickgold.florisboard.FlorisImeService'
+# Whether the strip's shared actions are expanded is the keyboard's state, not a choice: each time it
+# starts, NlpManager writes it from what the strip shows, whatever was restored. So no restore holds it
+# past the keyboard's start, and it is left out when the files are compared (docs/settings-device-runs.md).
+# Every other line, and every other file, must match exactly.
+KEYBOARD_STATE = (b';smartbar__shared_actions_expanded;',)
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -103,10 +108,17 @@ class SettingsDevice:
 
     def verify_files(self):
         actual = self.hashes()
-        expected = {path: entry['sha256'] for path, entry in self.original['files'].items()}
-        if actual != expected:
-            raise RuntimeError('Exact original file restoration failed')
+        for path, entry in self.original['files'].items():
+            if actual[path] != entry['sha256'] and not (path == PREFS and self.prefs_match()):
+                raise RuntimeError('Exact original file restoration failed')
         return actual
+
+    def prefs_match(self):
+        """The preferences file is the original but for the lines the keyboard writes as it starts."""
+        def rest(data):
+            return [line for line in data.splitlines() if not any(key in line for key in KEYBOARD_STATE)]
+        original = (self.baseline / self.original['files'][PREFS]['file']).read_bytes()
+        return rest(self.read_prefs()) == rest(original)
 
     def fixture(self):
         self.restore_files()
