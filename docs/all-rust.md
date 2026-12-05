@@ -445,8 +445,14 @@ Stage 5 packages 1–3, one event family at a time:
 * **Six stragglers (2026-12-05):** six frozen copies declared inside test files, which the
   inventory missed because it counted files, became 9 golden files (4.4 KB) that catch every
   mutation the copies caught ([the seventh branch's verdicts](phase6-kotlin-references.md#the-seventh-branchs-verdicts)).
-  No `Reference*` class is left in a test file. Eight frozen functions named `reference*` are
-  owed the same treatment ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
+  No `Reference*` class is left in a test file.
+* **Frozen functions (2026-12-05):** 17 frozen copies written as functions or as rules inline in
+  a test, which neither the inventory nor the class sweep counted. 16 became 16 golden files
+  (7.3 KB) that catch every mutation the copies caught: 80 of 81, the 81st an equivalent mutant
+  under the test's measure, at both ends
+  ([the eighth branch's verdicts](phase6-kotlin-references.md#the-eighth-branchs-verdicts)).
+  `referenceIconPath` stays, as the icons' golden's write path
+  ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
 
 ## Risks
 

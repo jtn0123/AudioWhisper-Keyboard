@@ -33,7 +33,9 @@ fifth branch retired the five Snygg copies kept for it, and their rows say so. T
 the last 16, and their rows say so too. The inventory counted only `.kt` files; it counts `.java`
 too now, which adds `ReferenceCaps.java` (below) and makes it 167. It counted files, so it missed
 six copies declared inside a test file; the seventh branch found them by their declarations and
-retired them, and they are the table's last six rows, which makes it 173.
+retired them, and they are the next six rows, which makes it 173. Nor did it count copies written as
+functions, or as rules worked out inline in a test; the eighth branch found 17, retired 16 and kept
+one, and they are the table's last 17 rows, which makes it 190.
 [What happened](#what-happened) says, family by family, which were retired and which were left.
 
 * **Unused (7 files).** No test reads them: nothing compares against them. They are deleted
@@ -73,6 +75,15 @@ retired them, and they are the table's last six rows, which makes it 173.
   `ReferenceSegmentation`, `ReferenceOneHanded`, `ReferencePanelScroll` and
   `ReferenceSubtypePanel`. Counting them, the inventory is 173. The seventh branch retired all six
   ([its verdicts](#the-seventh-branchs-verdicts)).
+* **Seventeen frozen functions and inline rules, not in the 173.** Seven are functions named
+  `reference*`: app's `referenceHoldDelay`, and in lib/rust's tests `referenceTarget`,
+  `referenceEditing`, `referenceCells`, `referenceChoices`, `referencePhoneLabel` and
+  `referenceSelection`. androidTest's `referenceIconPath` is the eighth. Seven more are functions
+  named plain `reference`: in lib/rust's clipboard dialog, menu, grid and touch tests, its
+  dictation preview and extract row tests, and app's `SettingsThemesMatchTest`. The last two are
+  rules worked out inline in a test's loop, in lib/rust's `PanelPresentationMatchTest` and
+  `SubtypeMatchTest`. Counting them, the inventory is 190. The eighth branch retired 16 and kept
+  `referenceIconPath` ([its verdicts](#the-eighth-branchs-verdicts)).
 
 | Family | File | Lines | Copy of | Frozen at | Tests that use it | Verdict |
 |---|---|---:|---|---|---|---|
@@ -249,15 +260,32 @@ retired them, and they are the table's last six rows, which makes it 173.
 | rust boundary | `lib/rust/src/test/kotlin/aw/rust/OneHandedMatchTest.kt`, inline `ReferenceOneHanded` | 11 | FlorisImeUi's one-handed row weights and OneHandedPanel's buttons | `7e7b5981d` | OneHandedMatchTest | Retire (missed: declared inside its test; the seventh branch) |
 | rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelScrollMatchTest.kt`, inline `ReferencePanelScroll` | 33 | Compose's AndroidFlingSpline and FlingCalculator | `95ac1f183` | PanelScrollMatchTest | Retire (missed: declared inside its test; the seventh branch) |
 | rust boundary | `lib/rust/src/test/kotlin/aw/rust/SubtypeMatchTest.kt`, inline `ReferenceSubtypePanel` | 4 | SelectSubtypePanel's rows | `a729f9f46` | SubtypeMatchTest | Retire (missed: declared inside its test; the seventh branch) |
+| render | `aw/render/RendererHoldDelayMatchTest.kt`, function `referenceHoldDelay` | 8 | InputEventDispatcher's determineLongPressDelay | `1a74db2fa` | RendererHoldDelayMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ChromeMinimumTargetMatchTest.kt`, function `referenceTarget` | 5 | Compose's minimumInteractiveComponentSize, with the next subtype row's clip | `616133f23` | ChromeMinimumTargetMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelPresentationMatchTest.kt`, function `referenceEditing` | 8 | InputEventDispatcher's and QuickAction.InsertKey's hold, repeat and close policy, before stage 3B6 | `162b7cd56` | PanelPresentationMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelPresentationMatchTest.kt`, function `referenceCells` | 11 | Compose's GridCells.Adaptive, without spacing | `162b7cd56` | PanelPresentationMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelPresentationMatchTest.kt`, function `referenceChoices` | 4 | EmojiSet's base tone and variants | `162b7cd56` | PanelPresentationMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/RenderContentMatchTest.kt`, function `referencePhoneLabel` | 7 | TextKeyButton's isTelPadKey and Compose's BiasAlignment.align | `1a74db2fa` | RenderContentMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelSelectionMatchTest.kt`, function `referenceSelection` | 14 | KeyboardEditing's handleClipboardSelect and handleArrow manual-selection flags | `162b7cd56` | PanelSelectionMatchTest | Retire (missed: a function; the eighth branch) |
+| render | `AT:aw/icons/IconGoldenDump.kt`, function `referenceIconPath` | 23 | RendererIcons.kt's iconPath at `29cb06dcd`, on Android's own Path.approximate | `1ceb0a139` | none: it writes crates/icons' golden.tsv | Keep: the icons' golden's write path (the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ClipboardDialogMatchTest.kt`, function `reference` | 9 | the clear dialog's Compose column and trailing button row | `40c5f1172` | ClipboardDialogMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ClipboardMenuMatchTest.kt`, function `reference` | 24 | ClipboardInputLayout's callbacks and state: filters, modal selection and clear | `40c5f1172` | ClipboardMenuMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ClipboardPresentationMatchTest.kt`, function `reference` | 10 | the Compose panel's StaggeredGridCells and shortest lane | `ea735d32a` | ClipboardPresentationMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ClipboardTouchMatchTest.kt`, function `reference` | 15 | Compose's 48dp minimum target, later-sibling occlusion and viewport intersection | `40c5f1172` | ClipboardTouchMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/DictationPreviewMatchTest.kt`, function `reference` | 5 | the preview's one-line StartEllipsis | `da0d7e748` | DictationPreviewMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/ExtractChromeMatchTest.kt`, function `reference` | 5 | the extract SnyggRow: weighted field, 8dp action margins, centred action | `6584f1282` | ExtractChromeMatchTest | Retire (missed: a function; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/PanelPresentationMatchTest.kt`, inline | 3 | QuickActionsOverflowPanel's overflow count and EmojiHistoryPopup's move menu | `95ac1f183` | PanelPresentationMatchTest | Retire (missed: inline in its test; the eighth branch) |
+| rust boundary | `lib/rust/src/test/kotlin/aw/rust/SubtypeMatchTest.kt`, inline | 1 | the bottom-aligned sheet Column and the input view's spacer | `ea28069bf` | SubtypeMatchTest | Retire (missed: inline in its test; the eighth branch) |
+| settingsui | `aw/settingsui/SettingsThemesMatchTest.kt`, function `reference` | 3 | ThemeManagerScreen's grouping | `10247ba30` | SettingsThemesMatchTest | Retire (missed: a function; the eighth branch) |
 
 
 ## What happened
 
-Seven branches, each stopped at a green point between families. **All 166 are retired**, and
-`ReferenceCaps.java` and the six copies declared inside test files, which the inventory missed,
-with them. One `Reference*` file is left, and it
-is not one of the inventory's: `ReferenceSnyggPalette`, which the render path added
-([kept, and why](#kept-and-why)).
+Eight branches, each stopped at a green point between families. **All 166 are retired**, and with
+them what the inventory missed: `ReferenceCaps.java`, the six copies declared inside test files,
+and 16 of the 17 frozen functions and inline rules. The 17th, `referenceIconPath`, writes a golden
+rather than checking one, and stays. One `Reference*` file is left, and it is not one of the
+inventory's: `ReferenceSnyggPalette`, which the render path added ([kept, and why](#kept-and-why)).
 
 * **`all-rust/phase6-kotlin`: dictation, reader and gif.** It retired 30: the 23 `app/src/test`
   copies in dictation (10), reader (9) and gif (4), and the **7 that no test read**
@@ -307,11 +335,20 @@ is not one of the inventory's: `ReferenceSnyggPalette`, which the render path ad
   deletion commits, one for each copy. All are case 1
   ([the seventh branch's verdicts](#the-seventh-branchs-verdicts)). A sweep for the declaration,
   not the file name, finds no other `Reference*` class in a test file; it finds eight frozen
-  functions, which are owed ([kept, and why](#kept-and-why)). The branch also dropped `Subtype`'s
+  functions, which the eighth branch took up. The branch also dropped `Subtype`'s
   unused `@Serializable` and the smartbar plan's unread `shown::KEY_ICON` column
   ([what moved](#what-moved-and-what-was-found)).
-* **Kept: none of the inventory.** The one `Reference*` file left, `ReferenceSnyggPalette`, came
-  with the render path after it: case 2 ([kept, and why](#kept-and-why)).
+* **`all-rust/phase6-functions`: the frozen functions and inline rules.** The seventh branch's
+  eight were functions named `reference*`. A wider sweep, for any function named plain `reference`
+  and for tests that work their expected answer out themselves, found nine more. It retired 16
+  onto 16 goldens, in 14 deletion commits, and kept `referenceIconPath`. All 16 are case 1
+  ([the eighth branch's verdicts](#the-eighth-branchs-verdicts)). It also pinned the dictation
+  preview's 160,000-sample cap, which no seeded input reached (`908aa9630`), and dropped the
+  smartbar plan's unread `shown::ICON` column (`f7ee3f86b`)
+  ([what moved](#what-moved-and-what-was-found)).
+* **Kept: one of the inventory, `referenceIconPath`,** which writes the icons' golden
+  ([kept, and why](#kept-and-why)). The one `Reference*` file left, `ReferenceSnyggPalette`, came
+  with the render path after the inventory: case 2.
 
 ### The method, as built
 
@@ -339,9 +376,10 @@ is not one of the inventory's: `ReferenceSnyggPalette`, which the render path ad
   already covered the same code ran beside it. Every script ran at `0500aa74f`, with the case
   modules copied in, and again at the family's deletion commit. The second, third and fifth
   branches ran each at the family's cases commit, where the references still are, and at its
-  deletion commit; the sixth at its last cases commit and its head. The goldens must catch every case the references caught. Each run is a batch
-  that ends well inside the two-hour limit on a background command, so no worktree is left with a
-  fault in it.
+  deletion commit; the sixth at its last cases commit and its head; the eighth at each of its two
+  cases commits and at its head. The goldens must catch every case the references caught. Each
+  run is a batch that ends well inside the two-hour limit on a background command, so no worktree
+  is left with a fault in it.
 * **On a device** (`41e522831`). `GoldenTape` keeps its files in a `Store`: `Classpath` is the
   JVM's, and androidTest's `DeviceGoldens` reads the test APK's assets
   (`app/src/androidTest/assets/golden`) and, given `-e referenceGolden write`, has the
@@ -355,13 +393,13 @@ is not one of the inventory's: `ReferenceSnyggPalette`, which the render path ad
 
 ### Goldens
 
-There are 277: 213 under `app/src/test/resources/golden`, 38 under `lib/rust`'s, 25 under
-`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 144,434 bytes for 59,301,270 answers, the
+There are 293: 215 under `app/src/test/resources/golden`, 52 under `lib/rust`'s, 25 under
+`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 151,722 bytes for 59,481,234 answers, the
 largest file 798 bytes. The first branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes),
 the third 65 (30,694 bytes), the fifth 57 (27,242 bytes for 3,602,330 answers), the sixth 24
 (13,924 bytes for 7,172,036 answers), the seventh 9 (4,416 bytes for 188,358 answers). The
 seed-gap branch wrote 9 more at the third branch's generators (3,340 bytes for 2,001 answers;
-[proof](#proof)).
+[proof](#proof)), and the eighth branch 16 (7,288 bytes for 179,964 answers).
 The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust after review, 56
 bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
 `backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
@@ -398,6 +436,8 @@ entry whose parent folder the archive does not list, and the extraction now make
 | layout assembly | `ab8a579b2` | 2 | 1,260 | 331,328 | LayoutAssemblyMatchTest's two layout tests |
 | popup grid and set | `93d44e40e` | 5 | 3,024 | 668,455 | PopupMatchTest, RendererPopupMatchTest |
 | the inline copies | `b3b407663` | 9 | 4,416 | 188,358 | SystemProgressMatchTest; lib/rust's ChromeSizingMatchTest, OneHandedMatchTest, DictationSegmentationMatchTest, PanelScrollMatchTest, SubtypeMatchTest |
+| the frozen functions | `2b822c1de` | 7 | 3,069 | 94,827 | RendererHoldDelayMatchTest; lib/rust's ChromeMinimumTargetMatchTest, PanelPresentationMatchTest, RenderContentMatchTest, PanelSelectionMatchTest |
+| the other frozen rules | `738e37aa6` | 9 | 4,219 | 85,137 | SettingsThemesMatchTest; lib/rust's ClipboardDialogMatchTest, ClipboardMenuMatchTest, ClipboardPresentationMatchTest, ClipboardTouchMatchTest, DictationPreviewMatchTest, ExtractChromeMatchTest, PanelPresentationMatchTest, SubtypeMatchTest |
 
 **To write a family's goldens again**, check out its generator commit, where the references
 still are, and run its tests with the variable set. Then run them twice without it, and copy the
@@ -533,6 +573,26 @@ REFERENCE_GOLDEN=write ./gradlew :lib:rust:testDebugUnitTest --rerun \
   --tests '*ChromeSizingMatchTest' --tests '*OneHandedMatchTest' \
   --tests '*DictationSegmentationMatchTest' --tests '*PanelScrollMatchTest' \
   --tests 'com.jtn0123.audiowhisper.rust.SubtypeMatchTest'
+```
+
+The eighth branch's, at its two generator commits. Where a class also holds a tape of the code
+under test, which refuses the variable, only the method with the reference's tape is named.
+
+```sh
+# 2b822c1de, the frozen functions
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*RendererHoldDelayMatchTest'
+REFERENCE_GOLDEN=write ./gradlew :lib:rust:testDebugUnitTest --rerun \
+  --tests '*ChromeMinimumTargetMatchTest' --tests '*PanelPresentationMatchTest' \
+  --tests '*PanelSelectionMatchTest' --tests '*RenderContentMatchTest'
+# 738e37aa6, the other frozen rules
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
+  --tests '*SettingsThemesMatchTest.theBoxesListTheIndexAsThemeManagerScreenGroupedAndSortedIt'
+REFERENCE_GOLDEN=write ./gradlew :lib:rust:testDebugUnitTest --rerun \
+  --tests '*ClipboardDialogMatchTest' --tests '*ClipboardMenuMatchTest' \
+  --tests '*ClipboardPresentationMatchTest' --tests '*ClipboardTouchMatchTest' \
+  --tests '*DictationPreviewMatchTest' --tests '*ExtractChromeMatchTest' \
+  --tests '*PanelPresentationMatchTest.overflowCountAndHistoryMoveMenuMatchComposePrecedence' \
+  --tests 'com.jtn0123.audiowhisper.rust.SubtypeMatchTest.sheetAndUnderlyingKeyboardRemainBottomAligned'
 ```
 
 The nlp family's goldens are no longer all main's answers. `fe49b7f86` fixed the stale strip tap
@@ -935,8 +995,47 @@ No case the copies caught got past the goldens. Two were not caught by the copie
 * segmentation's `preview-unbounded`, **not counted at either end:** a gap in the seeded inputs.
   It drops the cap that keeps a preview to its last 10 s (`PREVIEW_MAX`, 160,000 samples). The
   seeded test ends speech every 29 steps of at most 3,200 samples, so speech runs 89,600 samples
-  at most, the recorded fixtures never reach the cap either, and no cargo test pins it. It is
-  owed ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+  at most, the recorded fixtures never reach the cap either, and no cargo test pins it. The
+  eighth branch pins it (`908aa9630`), and `inline_rules` catches it now (below).
+
+The eighth branch ran each family at its cases commit, where the copies still are: `hold_delay`
+and `function_rules` at `a3e4dc5b8`, and `panel_functions` and `theme_grouping` at `84a38c8ed`. It
+ran them again at `f7ee3f86b`, its last code commit, where none is left, with `inline_rules` for
+the preview cap and the smartbar cases of `key-graph-mutations.py` and `typing-plan-mutations.py`
+for `shown::ICON`. Every run was made before the branch was rebased onto `95acb8763`, at the same
+commits under their earlier SHAs. That rebase brings the seed-gap branch's tests and goldens for
+other families and changes no file a case edits and no test these runs use; each of the 20
+commits' patches is unchanged. Every case caught at both ends was caught by the same target, and
+the restored source passed at every run. `function_rules`' `label-keeps-the-key-width` was run
+again alone at its cases commit, because the Gradle daemon died while it compiled; it was caught
+then.
+
+| Family | Script | Before | After |
+|---|---|---|---|
+| the hold delay | `phase6-mutations.py --family hold_delay` | 5 of 5 | 5 of 5 |
+| the seven frozen functions | `phase6-mutations.py --family function_rules` | 32 of 32 | 32 of 32 |
+| the nine other frozen rules | `phase6-mutations.py --family panel_functions` | 38 of 39 | 38 of 39 |
+| the theme manager's grouping | `phase6-mutations.py --family theme_grouping` | 5 of 5 | 5 of 5 |
+| the seventh branch's five lib/rust copies | `phase6-mutations.py --family inline_rules` | 40 of 41 (the seventh branch's after) | 41 of 41 |
+| the smartbar plan | `key-graph-mutations.py`, its 12 smartbar cases | not run | 12 of 12 |
+| the smartbar plan | `typing-plan-mutations.py`, its 17 smartbar cases | not run | 17 of 17 |
+
+By target, `function_rules` caught the minimum target's 6 of 6, the editing tiles' 7 of 7, the
+cells' 3 of 3, the tone choices' 4 of 4, the phone labels' 6 of 6 and the selection's 6 of 6, and
+`panel_functions` the clear dialog's 5 of 5, the menu's 8 of 8, the grid's 4 of 4, the touch
+targets' 5 of 5, the extract row's 4 of 4, the overflow rules' 4 of 4, the sheet's 5 of 5 and the
+preview ellipsis's 3 of 4, at both ends. The smartbar runs were made only at the head, since only
+the head drops the column; no case of either script names it, and every one is caught there.
+
+No case the copies caught got past the goldens. One was not caught at either end:
+
+* the preview ellipsis's `newest-character-dropped`, **an equivalent mutant under the test's
+  measure.** It skips two grapheme clusters before the first candidate, where `start_ellipsis`
+  skips one. `DictationPreviewMatchTest` measures every UTF-16 unit, the ellipsis too, at one
+  advance, so `…` and the text less its first cluster are exactly as wide as the text, which did
+  not fit. That first candidate never fits, and skipping it changes nothing. A measure that gives
+  the ellipsis its own width, as a font does, would reach it, and is owed
+  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
 
 ### Lines deleted
 
@@ -985,6 +1084,20 @@ No case the copies caught got past the goldens. Two were not caught by the copie
 | `48c0155aa` | dictation: the phrase segmentation, inline | 0 | −52, +26 |
 | `a8b49cf84` | panels: the fling spline, inline | 0 | −52, +6 |
 | `7ca96162e` | subtypes: the subtype panel's rows, inline | 0 | −12, +2 |
+| `605768ece` | render: the hold delay | 0 | −15, +2 |
+| `9d2b619cc` | chrome: the minimum target | 0 | −13, +2 |
+| `6002d334f` | panels: the editing tiles, cells and tone choices | 0 | −42, +6 |
+| `fb0b839c2` | render: the phone pad's labels | 0 | −16, +2 |
+| `ced1cbabd` | panels: the manual selection | 0 | −22, +2 |
+| `80468126c` | clipboard: the clear dialog | 0 | −16, +2 |
+| `74cef6d06` | clipboard: the menu plans | 0 | −31, +2 |
+| `daf7991ec` | clipboard: the staggered grid | 0 | −18, +3 |
+| `6289724f5` | clipboard: the touch targets | 0 | −22, +2 |
+| `c79098420` | dictation: the preview's ellipsis | 0 | −13, +2 |
+| `0ec72be01` | chrome: the extract row | 0 | −12, +2 |
+| `5c38b4db5` | panels: the overflow count and history moves, inline | 0 | −10, +2 |
+| `d1ab9b24f` | subtypes: the sheet's offsets, inline | 0 | −7, +2 |
+| `0eb6c8be5` | settings: the theme manager's grouping | 0 | −9, +2 |
 
 Across the first branch the Kotlin is −2,639 and +206 counted lines (`GoldenTape` and its test
 are 176 of the added). The mutation scripts and cases add 325 lines of Python, and cargo gains
@@ -1029,6 +1142,14 @@ held. The cases add 128 lines of Python. Production Kotlin loses one counted lin
 annotation; the ledger is tightened), `key-graph-mutations.py` loses one case (two lines), and
 cargo's tests are as many as before: the render test's two `KEY_ICON` asserts became checks of
 `ICON` and `DRAWN`.
+
+Across the eighth branch the tests' Kotlin is −182 and +61 counted lines (net −121); the 16 copies
+alone are 132 of them (the seven functions the seventh branch named 57, the seven named plain
+`reference` 71, the two inline rules 4). No file is deleted: each copy was declared in the test
+that used it. The added lines are each tape's recording, which the deletions keep, and the
+segmentation test's check of the preview cap (17). The cases add 211 lines of Python. Production
+Kotlin is unchanged. Cargo gains the preview cap's test, and its render tests lose their three
+`ICON` asserts, each beside a `DRAWN` assert that checks the same thing.
 
 ### What moved, and what was found
 
@@ -1296,8 +1417,8 @@ The seventh branch:
   `referenceEditing`, `referenceCells` and `referenceChoices`,
   `RenderContentMatchTest.referencePhoneLabel` and `PanelSelectionMatchTest.referenceSelection`;
   and androidTest's `IconGoldenDump.referenceIconPath` (`RendererIcons.kt`'s `iconPath` at
-  `29cb06dcd`). They are 80 counted lines, and owed a verdict each
-  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+  `29cb06dcd`). They are 80 counted lines. The eighth branch retired seven and kept
+  `referenceIconPath` ([its verdicts](#the-eighth-branchs-verdicts)).
 * **The segmentation's audio.** `ReferenceSegmentation` handed a phrase its samples from its own
   ring. The test now keeps all it fed (`Fed`) and refuses a slice outside that, so the questions
   are the same and none reaches past what was fed. An answer records a slice as its size and
@@ -1316,8 +1437,33 @@ The seventh branch:
 * **The smartbar plan's `shown::KEY_ICON` is gone** (`63712f371`). Rust still works out the key's
   icon for `icons::smartbar_token`; only the column went, and with it `key-graph-mutations.py`'s
   `key-icon-on-every-action`, which then changed nothing any reader sees. The natives are
-  unchanged at 464. The plan's `shown::ICON` is the same kind: no Kotlin reads it, only cargo's
-  render tests. It is owed ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+  unchanged at 464. The plan's `shown::ICON` was the same kind, and the eighth branch dropped it
+  (`f7ee3f86b`).
+
+The eighth branch:
+
+* **Nine more frozen rules, by a wider sweep.** The seventh branch's sweep found the functions
+  named `reference*` with a suffix. Seven more frozen copies are functions named plain `reference`,
+  and two tests worked their expected answer out inline from a frozen formula
+  (`PanelPresentationMatchTest`'s overflow count and history moves, and `SubtypeMatchTest`'s sheet
+  offsets). With the 16 retired, the only functions named `reference*` left in the tests are
+  `referenceIconPath`, `ReferenceSnyggPalette`'s `referenceSnyggPalette` and
+  `SnyggEditorMatchTest`'s local `reference` ([kept, and why](#kept-and-why)).
+* **The dictation preview's cap is pinned** (`908aa9630`). A preview holds at most the last 10 s
+  of speech (`PREVIEW_MAX`, 160,000 samples), and no recorded or seeded input reached it. A cargo
+  test in `dictation::segmentation` and a plain JVM check in `DictationSegmentationMatchTest` now
+  hold 15 s of speech: 15 previews, the last 5 capped, each exactly the last 160,000 samples
+  fed. Neither is a golden.
+* **The smartbar plan's `shown::ICON` is gone** (`f7ee3f86b`). Nothing in Kotlin read it:
+  `SmartbarShown` reads `CODE`, `FLAGS`, `LABEL` and `DRAWN`, the Compose smartbar draws from
+  `QuickAction` and never sees the plan, and no test or androidTest names `SmartbarActionPlan` or
+  `SmartbarIcon`. Its only readers were three asserts in cargo's render tests, each beside a
+  `DRAWN` assert that checks the same thing. Rust still plans each action's `SmartbarIcon` and
+  picks `DRAWN` from it, so a row is `CODE`, `FLAGS`, `LABEL` and `DRAWN`. Production Kotlin,
+  which reads the generated constants by name, and the natives are unchanged.
+* **`compareRules` has no caller in main code.** `SnyggStylesheetEditor.compareRules` is in
+  lib/snygg's main sources, but only two tests call it: `SnyggEditorMatchTest` and
+  `SettingsThemeEditorMatchTest`. Nothing in `app/src/main` or any `lib/*/src/main` does.
 
 ### The fifth branch's verdicts
 
@@ -1388,6 +1534,36 @@ with them before. The rest of what they copied asks Rust now.
 | `ReferencePanelScroll` | 1 | Compose's `AndroidFlingSpline` and `FlingCalculator`. They are internal to Compose and not on lib/rust's test classpath, so no test can hold Rust to the real ones; `PanelRules.scroll` flings the Rust panels | `panel-scroll-spline` |
 | `ReferenceSubtypePanel` | 1 | `SelectSubtypePanel`'s rows; `SubtypeRules.rows` for the Rust sheet, while the fallback still lays out its own | `subtype-panel-rows` |
 
+### The eighth branch's verdicts
+
+The 17 frozen functions and inline rules, against the same three cases. **None of the 16 retired
+is case 3,** and none is case 2. Each test compared Rust with its copy, never with a class that
+ships, so the golden of the copy's answers holds what the copy held. The Compose fallback, which
+ships until step K, still runs some of what they copied: the clipboard panel's dialog, grid,
+menu and targets (`ClipboardInputLayout`), the overflow panel, the emoji history popup, the
+subtype sheet, the text keys' phone labels and the dictation preview's ellipsis. Nothing compared
+Rust with those before, and nothing does now. The rest of what they copied asks Rust now.
+
+| Copy | Case | What it copied, and where that is now | Now held by |
+|---|---|---|---|
+| `referenceHoldDelay` | 1 | `InputEventDispatcher.determineLongPressDelay`, gone; the Rust renderer's semantic snapshot carries each key's hold delay | `renderer-hold-delays` |
+| `referenceTarget` | 1 | Compose's `minimumInteractiveComponentSize`, with the next subtype row's clip; `ImeChromeRules.minimumTarget` | `chrome-minimum-targets` |
+| `referenceEditing` | 1 | the editing tiles' hold, repeat and close policy before stage 3B6; `PanelRules.editing` | `panel-editing` |
+| `referenceCells` | 1 | Compose's `GridCells.Adaptive`; `PanelRules.cells` | `panel-cells` |
+| `referenceChoices` | 1 | `EmojiSet`'s base tone and variants; `PanelRules.emojiChoices` | `panel-emoji-choices` |
+| `referencePhoneLabel` | 1 | `TextKeyButton`'s `isTelPadKey` and Compose's `BiasAlignment.align`; `RenderContentRules.phoneLabel` | `phone-labels` |
+| `referenceSelection` | 1 | `KeyboardEditing`'s manual-selection flags; `PanelRules.selection` | `panel-selection` |
+| `referenceIconPath` | none: no comparison | `iconPath` on Android's own `Path.approximate`; it writes the icons' golden (below) | itself, as the write path |
+| `ClipboardDialogMatchTest`'s `reference` | 1 | the clear dialog's column and trailing button row; `PanelRules.clipboardDialog` | `clipboard-dialog` |
+| `ClipboardMenuMatchTest`'s `reference` | 1 | `ClipboardInputLayout`'s filters, modal selection and clear plans; `PanelRules.clipboardMenu` | `clipboard-menu` |
+| `ClipboardPresentationMatchTest`'s `reference` | 1 | the panel's `StaggeredGridCells` and shortest lane; `PanelRules.clipboardGrid` | `clipboard-grid` |
+| `ClipboardTouchMatchTest`'s `reference` | 1 | Compose's 48dp minimum target, occlusion and viewport clip; `PanelRules.clipboardTargets` | `clipboard-targets` |
+| `DictationPreviewMatchTest`'s `reference` | 1 | the preview's one-line `StartEllipsis`; `ImeChromeRules.startEllipsis` | `dictation-preview-ellipsis` |
+| `ExtractChromeMatchTest`'s `reference` | 1 | the extract `SnyggRow`; `ImeChromeRules.extract` | `chrome-extract` |
+| `PanelPresentationMatchTest`'s inline rule | 1 | `QuickActionsOverflowPanel`'s overflow count and `EmojiHistoryPopup`'s move menu; `PanelRules.overflowAndHistoryMoves` | `panel-overflow-moves` |
+| `SubtypeMatchTest`'s inline rule | 1 | the bottom-aligned sheet and the input view's spacer; `SubtypeRules.geometry` | `subtype-sheet-geometry` |
+| `SettingsThemesMatchTest`'s `reference` | 1 | `ThemeManagerScreen`'s grouping, gone; Rust's settings themes screen | `settings-themes-grouping` |
+
 ### Kept, and why
 
 * **`ReferenceSnyggPalette`: kept, case 2.** It is the one `Reference*` file left, and not one of
@@ -1401,10 +1577,21 @@ with them before. The rest of what they copied asks Rust now.
   theirs to record; `FixtureSuggester`, from the fourth branch, is the same kind.
 * **Everything else in the inventory is retired:** the 26 held for the render path and Snygg's 5
   by the fifth branch ([its verdicts](#the-fifth-branchs-verdicts)), the 16 left by the sixth
-  ([its verdicts](#the-sixth-branchs-verdicts)), and the six declared inside test files by the
-  seventh ([its verdicts](#the-seventh-branchs-verdicts)).
-* **Outside the inventory: eight frozen functions, owed.** The seventh branch's sweep for
-  declarations found frozen copies written as functions named `reference*` in six test files
-  (80 counted lines; [what moved](#what-moved-and-what-was-found) names them). The brief that
-  retired the six classes did not cover them. Each is owed a verdict the same way
-  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+  ([its verdicts](#the-sixth-branchs-verdicts)), the six declared inside test files by the
+  seventh ([its verdicts](#the-seventh-branchs-verdicts)), and 16 frozen functions and inline
+  rules by the eighth ([its verdicts](#the-eighth-branchs-verdicts)).
+* **`referenceIconPath`: kept, the icons' golden's write path.** `IconGoldenDump`, under
+  androidTest, flattens each icon with Android's own `Path.approximate`, as `RendererIcons.kt`'s
+  `iconPath` did at `29cb06dcd`. `scripts/icon-golden.sh` turns what it prints into
+  `crates/icons/tests/fixtures/golden.tsv`, which cargo checks on every run
+  (`crates/icons/src/golden.rs`). So its answers are a golden already, and it is how that golden
+  is written, as `GoldenTape.ofReference` is a JVM golden's. No test compares Rust with it at run
+  time, and deleting it would leave the golden no way to be written again from the real platform.
+* **`SnyggEditorMatchTest`'s local `reference`: kept, it checks Kotlin.** It is a frozen rule
+  order, and the test holds lib/snygg's own `SnyggStylesheetEditor.compareRules` to it, not Rust.
+  It is Kotlin against Kotlin, so no Rust answer would replace it; it goes when `compareRules`
+  does, which only tests call ([what moved](#what-moved-and-what-was-found)).
+* **Fixtures that hold a stored format.** `TtsChunkMatchTest`'s frozen constants,
+  `SettingsWordsMatchTest`'s frozen export, `SettingsLanguagesMatchTest`'s stored form and the
+  `compose*` helpers that build backups and archives are the data a test reads, not copies of
+  rules that moved, so there are no answers of theirs to record.
