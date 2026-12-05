@@ -1,0 +1,23 @@
+# gestures-glides: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 366000
+digest c7258b09112eacec
+at 1 6df564670099e609
+at 2 19a1fce4b6b89a41
+at 4 a7638bf58fce5ef2
+at 8 444ddedbad336c21
+at 16 cfb418568a54e2b2
+at 32 bcce1df0694152a1
+at 64 2d979833ef36a9b2
+at 128 1906c442290d34d9
+at 256 fd868126d0e6c675
+at 512 7e9e3ccccfb95e84
+at 1024 20ad564c5f86f973
+at 2048 c1112e89211b9d9a
+at 4096 81868595524cff82
+at 8192 80386ed1e9fcaedc
+at 16384 a3e0c378480c84f1
+at 32768 5c3df05f92207cd2
+at 65536 8a61a7c4fe28d39c
+at 131072 b8ff810fef4b0f11
+at 262144 cdbd92bed4dc3c2d

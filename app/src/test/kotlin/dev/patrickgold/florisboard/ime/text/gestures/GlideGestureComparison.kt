@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.text.gestures
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTypingGesture.Detector.PointerData
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTypingGesture.Detector.Position
 import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_CANCEL
@@ -18,7 +19,8 @@ import kotlin.random.Random
  * Puts the glide detector in Rust ([GlideTypingGesture.Detector]) up against the Kotlin it
  * replaced, [ReferenceGlideDetector], wherever this runs: the JVM's tests and, copied in for a
  * check, the phone. Both hear the same events at the same clock, and two listeners on each record
- * every call. It records each difference and how often each outcome was seen.
+ * every call. It records each difference and how often each outcome was seen, and the Kotlin's
+ * answers on a [GoldenTape].
  */
 class GlideGestureComparison {
     val differences = mutableListOf<String>()
@@ -57,7 +59,7 @@ class GlideGestureComparison {
      * key's width and the glide's speed, from every kind of key, cancels, other actions, and a
      * clock that jumps, stands still, goes back and wraps.
      */
-    fun glides(random: Random, runs: Int, steps: Int) = repeat(runs) { run ->
+    fun glides(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) { run ->
         var now = TIMES.random(random)
         val keySize = KEY_SIZES.random(random)
         val kotlin = ReferenceGlideDetector(keySize) { now }
@@ -77,13 +79,18 @@ class GlideGestureComparison {
             val kotlinAnswer = kotlin.onTouchEvent(event, key, density)
             val rustAnswer = touch(rust, event, key, density)
             check("touch", input, kotlinAnswer, rustAnswer)
+            tape.record(listOf("touch", "$kotlinAnswer"))
             for (i in kotlinCalls.indices) {
                 check("calls ${i + 1}", input, kotlinCalls[i].calls.size, rustCalls[i].calls.size)
                 check("last call ${i + 1}", input, kotlinCalls[i].calls.lastOrNull(), rustCalls[i].calls.lastOrNull())
+                tape.record(listOf("calls ${i + 1}", "${kotlinCalls[i].calls.size}", "${kotlinCalls[i].calls.lastOrNull()}"))
             }
             see(outcome(event, before, kotlin.pointerData, key))
         }
-        for (i in kotlinCalls.indices) check("calls ${i + 1}", "run $run", kotlinCalls[i].calls, rustCalls[i].calls)
+        for (i in kotlinCalls.indices) {
+            check("calls ${i + 1}", "run $run", kotlinCalls[i].calls, rustCalls[i].calls)
+            tape.record(listOf("run calls ${i + 1}") + kotlinCalls[i].calls)
+        }
     }
 
     /** What the keyboard's wrapper hands its detector from a `MotionEvent`. */

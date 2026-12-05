@@ -1,0 +1,12 @@
+# gestures-edges: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 128
+digest cd5e6797ca10706d
+at 1 cac53acb27e37501
+at 2 b68ed39efbb040d7
+at 4 ba366ced1f33c69b
+at 8 3725ef21f1a5e7fd
+at 16 9eb38c89cf1ccdb5
+at 32 82fbd512f09ce5e5
+at 64 df8d81d19ea65a9d
+at 128 cd5e6797ca10706d

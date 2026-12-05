@@ -1,0 +1,23 @@
+# gestures-swipes: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 288043
+digest 0935c563b1b7a914
+at 1 3db646e4ed6c5a70
+at 2 6a47ad8323cea306
+at 4 b157f6760a171322
+at 8 9e0c1e84070e3c0f
+at 16 1d09f748e54bf06b
+at 32 7f79d4e47f9f40f6
+at 64 a343547d6f874f15
+at 128 f0f734964d17c5c6
+at 256 2bd952f1e82b47f5
+at 512 15e3af83b9dfcde2
+at 1024 f68ed5b9d934f741
+at 2048 bbf42724bc163663
+at 4096 5597560710c9ff92
+at 8192 c981789c0eb670f9
+at 16384 a0964102302ffa1e
+at 32768 210651db6a3c7e84
+at 65536 6cd93794967c6079
+at 131072 a14c3200dcbba226
+at 262144 f0dbb715408f5463

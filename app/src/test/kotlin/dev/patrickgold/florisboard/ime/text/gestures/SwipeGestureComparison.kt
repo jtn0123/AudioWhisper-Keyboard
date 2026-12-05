@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.text.gestures
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -9,7 +10,7 @@ import kotlin.random.Random
  * Puts the swipe detector in Rust ([SwipeGesture.Detector]) up against the Kotlin it replaced,
  * [ReferenceSwipeDetector], wherever this runs: the JVM's tests and, copied in for a check, the
  * phone. It records each difference and how often each outcome was seen, so a caller can tell the
- * runs reached them all.
+ * runs reached them all. The Kotlin's answers go on a [GoldenTape] as well.
  */
 class SwipeGestureComparison {
     val differences = mutableListOf<String>()
@@ -46,7 +47,7 @@ class SwipeGestureComparison {
      * Random runs of fingers going down, moving, lifting and cancelled, several at once and out of
      * order, with moves around the swipe distance and on the edges between directions.
      */
-    fun swipes(random: Random, runs: Int, steps: Int) = repeat(runs) { run ->
+    fun swipes(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) { run ->
         val kotlinListener = Recorder()
         val rustListener = Recorder()
         val kotlin = ReferenceSwipeDetector(kotlinListener)
@@ -76,6 +77,7 @@ class SwipeGestureComparison {
                     val kotlinAnswer = kotlin.onTouchMove(id, 0, x, y, settings.density, settings.distance, always)
                     val rustAnswer = rust.move(id, x, y, settings.density, settings.distance, always)
                     check("move", "$input, id $id to ($x, $y), always $always", kotlinAnswer, rustAnswer)
+                    tape.record(listOf("move", "$kotlinAnswer"))
                     see(outcome("move", kotlinListener, before))
                 }
                 in 15..17 -> {
@@ -90,6 +92,7 @@ class SwipeGestureComparison {
                         id, x, y, velocityX, velocityY, settings.density, settings.distance, settings.velocity,
                     )
                     check("up", "$input, id $id at ($x, $y), velocity ($velocityX, $velocityY)", kotlinAnswer, rustAnswer)
+                    tape.record(listOf("up", "$kotlinAnswer"))
                     see(outcome("up", kotlinListener, before))
                 }
                 else -> {
@@ -100,6 +103,7 @@ class SwipeGestureComparison {
             }
             check("swipes", input, kotlinListener.events.size, rustListener.events.size)
             check("last swipe", input, kotlinListener.events.lastOrNull(), rustListener.events.lastOrNull())
+            tape.record(listOf("swipes", "${kotlinListener.events.size}", "${kotlinListener.events.lastOrNull()}"))
         }
     }
 
@@ -108,7 +112,7 @@ class SwipeGestureComparison {
      * from it, at densities and scales that keep it there: the reflections of the one pair of
      * floats a search of 10^10 found. A sector takes its lower edge.
      */
-    fun edges() {
+    fun edges(tape: GoldenTape) {
         val (a, b) = EDGE
         val reflections = listOf(a to b, b to a).flatMap { (x, y) -> listOf(x to y, -x to y, x to -y, -x to -y) }
         for ((x, y) in reflections) for (density in listOf(1f, 2f, 4f, 0.5f)) for (scale in listOf(1f, 0.5f, 0.25f, 2f)) {
@@ -120,9 +124,12 @@ class SwipeGestureComparison {
             kotlin.onTouchDown(0, 0, 0f, 0f, density)
             rust.down(0, 0f, 0f, density)
             val input = "($px, $py) at density $density"
-            check("edge move", input, kotlin.onTouchMove(0, 0, px, py, density, 32, true), rust.move(0, px, py, density, 32, true))
-            check("edge up", input, kotlin.onTouchUp(0, px, py, 1e4f, 0f, density, 32, 1900), rust.up(0, px, py, 1e4f, 0f, density, 32, 1900))
+            val moved = kotlin.onTouchMove(0, 0, px, py, density, 32, true)
+            check("edge move", input, moved, rust.move(0, px, py, density, 32, true))
+            val up = kotlin.onTouchUp(0, px, py, 1e4f, 0f, density, 32, 1900)
+            check("edge up", input, up, rust.up(0, px, py, 1e4f, 0f, density, 32, 1900))
             check("edge swipes", input, kotlinListener.events, rustListener.events)
+            tape.record(listOf("edge", "$moved", "$up", "${kotlinListener.events}"))
             see("edge ${kotlinListener.events.first().direction}")
         }
     }
