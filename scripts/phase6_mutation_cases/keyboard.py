@@ -4,7 +4,10 @@ selector choices (KeySelectorsMatchTest), the layout cache (LayoutAssemblyMatchT
 keyboard's geometry (TextKeyboardMatchTest) and every evaluated keyboard's keys and bounds (LayoutAssemblyMatchTest's
 layout tests), the glide scorer behind SwipeIndex (SwipeIndexTest), and the user dictionary's editor, import and
 export (SettingsWordsMatchTest and SettingsWordsTest). input.py's double-space case breaks the shift crate too;
-glide-mutations.py keeps the cases for the tuned scorer, and settings_ui_mutation_cases/words.py the screens'."""
+glide-mutations.py keeps the cases for the tuned scorer, and settings_ui_mutation_cases/words.py the screens'.
+
+Left out as equivalent: dropping a key label's own test for URI_COMPONENT_TLD (-255 is already below SPACE,
+so `code < SPACE` holds for it either way)."""
 SHIFT = 'lib/rust/crates/shift/src/lib.rs'
 COMPOSING = 'lib/rust/crates/composing/src/rules.rs'
 EMOJI = 'lib/rust/crates/emoji/src/'
@@ -88,8 +91,6 @@ CASES = [
      'codes::SPACE | codes::CJK_SPACE | codes::HALF_SPACE', 'models'),
     ('undiscoverable-keys-found', KEYS + 'models.rs', '.any(|key| key.code == code && key.discoverable)',
      '.any(|key| key.code == code)', 'models'),
-    ('tld-shows-its-code', KEYS + 'models.rs', 'if display || code == codes::URI_COMPONENT_TLD || code < codes::SPACE {',
-     'if display || code < codes::SPACE {', 'models'),
     ('dotted-circle-doubled', KEYS + 'models.rs', 'if non_spacing && !label.starts_with(&[0x25cc]) {', 'if non_spacing {',
      'models'),
     ('uri-popups-after-email', KEYS + 'models.rs', '3 => &[6, 7, 4, 5, 0, 1],', '3 => &[4, 5, 6, 7, 0, 1],', 'models'),

@@ -1,10 +1,12 @@
 package dev.patrickgold.florisboard.ime.media.emoji
 
 import com.jtn0123.audiowhisper.golden.GoldenTape
+import com.jtn0123.audiowhisper.rust.EmojiRules
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -58,6 +60,17 @@ class EmojiMatchTest {
         val assets = listOf("none", "language", "country", "variant").map { "asset: $it" }
         val noData = listOf("no data: none", "no data: threw")
         assertSeen(comparison, listOf("query: none", "query: valid") + noData + tones + assets)
+    }
+
+    @Test
+    fun aQueryHoldsOnlyLetters() {
+        // validateInputQuery's pattern is ^[A-Za-z]*$, so a digit anywhere after the prefix leaves
+        // no query, as it does for any other character that is not an ASCII letter.
+        assertEquals("abc", EmojiRules.validateQuery(":abc", ":", 1))
+        for (composing in listOf(":abc1", ":1abc", ":a2c", ":0")) {
+            assertNull(EmojiRules.validateQuery(composing, ":", 1), "a digit in a query of ${composing.length - 1}")
+        }
+        assertNull(EmojiRules.validateQuery("ab9", "", 1))
     }
 
     private companion object {
