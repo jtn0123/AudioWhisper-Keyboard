@@ -1,0 +1,23 @@
+# layout-assembly-bundled: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 311328
+digest 10cd1e2e8d6e70f1
+at 1 d9f2e0374f3ea53c
+at 2 8449c60ef393f913
+at 4 6cbb6ab34cb16831
+at 8 22f628260fefb666
+at 16 cab19929592c1bbf
+at 32 130e19c77904313c
+at 64 67576aaad1fcb7c7
+at 128 f39e789478f220fe
+at 256 1747c0f94d207492
+at 512 b0aadd911ecc0bfd
+at 1024 bfabd3daacdfe182
+at 2048 86c4c134985f2ef4
+at 4096 3d32bf91c887eb54
+at 8192 7bce86269302c886
+at 16384 090ad194c13d06cd
+at 32768 334ad410ad73e2a5
+at 65536 a381c4c3dd3efe7f
+at 131072 287d851ba37b60ca
+at 262144 1d0721d2eb2eecbb
