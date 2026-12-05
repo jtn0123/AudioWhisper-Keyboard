@@ -15,22 +15,23 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/**
+ * Theme resolution in Rust (SnyggTheme, through SnyggCompilerAdapter) over every bundled stylesheet,
+ * every app element and state predicate, and seeded sheets: every compiled style and query is held
+ * to what main's Kotlin gave (golden digests, docs/phase6-kotlin-references.md), and the light and
+ * dark handoff to its frozen fixture.
+ */
 class SnyggCompilationMatchTest {
     private val root = File(requireNotNull(System.getProperty("snygg.repoRoot")))
     private val initial = SnyggSinglePropertySet(mapOf(Snygg.FontSize to SnyggSpSizeValue(14.sp)))
-    private fun ReferenceSnyggTheme.ask(name: String, attrs: SnyggQueryAttributes, selector: SnyggSelector,
-        parent: SnyggSinglePropertySet = initial, multiplier: Float = 1f) =
-        query(name, attrs, selector, parent, yellowLightScheme, yellowDarkScheme, multiplier)
     private fun SnyggTheme.ask(name: String, attrs: SnyggQueryAttributes, selector: SnyggSelector,
         parent: SnyggSinglePropertySet = initial, multiplier: Float = 1f) =
         query(name, attrs, selector, parent, yellowLightScheme, yellowDarkScheme, multiplier)
-    private fun compare(tape: GoldenTape, a: ReferenceSnyggTheme, b: SnyggTheme, name: String, attrs: SnyggQueryAttributes,
+    private fun compare(tape: GoldenTape, theme: SnyggTheme, name: String, attrs: SnyggQueryAttributes,
         selector: SnyggSelector, parent: SnyggSinglePropertySet = initial, multiplier: Float = 1f): SnyggSinglePropertySet {
-        val expected = a.ask(name, attrs, selector, parent, multiplier)
-        val actual = b.ask(name, attrs, selector, parent, multiplier)
-        assertEquals(expected.properties.toList(), actual.properties.toList(), "$name $attrs $selector x$multiplier")
-        tape.see("query", expected.properties.toList())
-        return expected
+        val actual = theme.ask(name, attrs, selector, parent, multiplier)
+        tape.see("query", actual.properties.toList())
+        return actual
     }
     private fun elements(): List<String> {
         val src = File(root, "app/src/main/kotlin/dev/patrickgold/florisboard/ime/theme/FlorisImeUi.kt").readText()
@@ -67,38 +68,33 @@ class SnyggCompilationMatchTest {
     }
     @Test fun `every bundled stylesheet every app element and state predicate combination matches`() {
         val domains = domains()
-        GoldenTape.ofReference("snygg-compile-inputs").apply {
-            see("elements", elements()); see("modes", modes); see("shifts", shifts); see("domains", domains)
-            finish()
+        GoldenTape.check("snygg-compile-inputs") { inputs ->
+            inputs.see("elements", elements()); inputs.see("modes", modes); inputs.see("shifts", shifts); inputs.see("domains", domains)
         }
-        val tape = GoldenTape.ofReference("snygg-compile-corpus")
+        val tape = GoldenTape("snygg-compile-corpus")
         var count = 0
-        for ((path, json) in SnyggStylesheetMatchTest().sheets()) {
-            val refSheet = ReferenceSnyggStylesheet.fromJson(json).getOrThrow()
+        for ((_, json) in SnyggStylesheetMatchTest().sheets()) {
             val sheet = SnyggStylesheet.fromJson(json).getOrThrow()
-            assertEquals(refSheet.rules.values.toList(), sheet.rules.values.toList())
-            tape.see("values", refSheet.rules.values.toList())
-            val a = ReferenceSnyggTheme.compileFrom(SnyggStylesheet(refSheet.schema, refSheet.rules.mapKeys { it.key.production() }))
+            tape.see("values", sheet.rules.values.toList())
             val b = SnyggTheme.compileFrom(sheet)
-            assertEquals(a.style.toList(), b.style.toList(), path)
-            tape.see("style", a.style.toList())
+            tape.see("style", b.style.toList())
             val names = (elements() + sheet.rules.keys.filterIsInstance<SnyggElementRule>().map { it.elementName } + "absent").distinct()
             // Every root mode/shift/selector combination supplies the actual inherited context.
             val parents = modes.flatMap { mode -> shifts.flatMap { shift -> SnyggSelector.entries.map { selector ->
                 val attrs = mapOf("mode" to mode, "shiftstate" to shift)
-                val r = compare(tape, a, b, "root", attrs, SnyggSelector.NONE)
-                attrs to compare(tape, a, b, "window", attrs, selector, r)
+                val r = compare(tape, b, "root", attrs, SnyggSelector.NONE)
+                attrs to compare(tape, b, "window", attrs, selector, r)
             } } }.distinct()
             for (name in names) {
                 val rules = sheet.rules.keys.filterIsInstance<SnyggElementRule>().filter { it.elementName == name }
                 for (attrs in queries(rules, domains)) for (selector in SnyggSelector.entries) {
                     for ((_, parent) in parents.distinctBy { it.second }) {
-                        compare(tape, a, b, name, attrs, selector, parent); count++
+                        compare(tape, b, name, attrs, selector, parent); count++
                     }
                 }
                 // Exercise every concrete app attribute value as well as all predicate products.
                 for ((key, values) in domains) for (v in values) {
-                    compare(tape, a, b, name, mapOf(key to v), SnyggSelector.NONE); count++
+                    compare(tape, b, name, mapOf(key to v), SnyggSelector.NONE); count++
                 }
             }
         }
@@ -122,7 +118,7 @@ class SnyggCompilationMatchTest {
         }
     }
     @Test fun `seeded programmatic stylesheets queries parent chains and float bits match`() {
-        val tape = GoldenTape.ofReference("snygg-compile-seeded")
+        val tape = GoldenTape("snygg-compile-seeded")
         val random = Random(250510)
         repeat(1000) {
             val rules = linkedMapOf<SnyggRule, SnyggPropertySet>(SnyggAnnotationRule.Defines to
@@ -132,23 +128,21 @@ class SnyggCompilationMatchTest {
                 rules[SnyggElementRule("e${random.nextInt(4)}", attrs, SnyggSelector.entries.random(random))] = SnyggSinglePropertySet(values(random))
             }
             val sheet = SnyggStylesheet(SnyggStylesheet.SCHEMA_V2, rules)
-            val a = ReferenceSnyggTheme.compileFrom(sheet)
             val b = SnyggTheme.compileFrom(sheet)
-            assertEquals(a.style.toList(), b.style.toList())
-            tape.see("style", a.style.toList())
+            tape.see("style", b.style.toList())
             var parent = SnyggSinglePropertySet(values(random))
             repeat(30) {
-                parent = compare(tape, a, b, "e${random.nextInt(5)}", mapOf("code" to random.nextInt(5)),
+                parent = compare(tape, b, "e${random.nextInt(5)}", mapOf("code" to random.nextInt(5)),
                     SnyggSelector.entries.random(random), parent,
                     listOf(0f, -0f, .5f, 1f, 1.75f, Float.POSITIVE_INFINITY).random(random))
             }
         }
         tape.finish()
     }
-    @Test fun `prototype light and dark handoff matches reference and exports Rust oracle`() {
+    @Test fun `prototype light and dark handoff matches its frozen fixture and exports Rust oracle`() {
         val result = buildJsonObject {
             for ((path, input) in SnyggStylesheetMatchTest().sheets().filter { it.first.endsWith("/floris_day.json") || it.first.endsWith("/floris_night.json") }) {
-                val theme = ReferenceSnyggTheme.compileFrom(SnyggStylesheet.fromJson(input).getOrThrow())
+                val theme = SnyggTheme.compileFrom(SnyggStylesheet.fromJson(input).getOrThrow())
                 val attrs = mapOf("mode" to "characters", "shiftstate" to "unshifted", "code" to 97)
                 val parent = theme.ask("window", attrs, SnyggSelector.NONE, theme.ask("root", attrs, SnyggSelector.NONE))
                 put(path, buildJsonObject {

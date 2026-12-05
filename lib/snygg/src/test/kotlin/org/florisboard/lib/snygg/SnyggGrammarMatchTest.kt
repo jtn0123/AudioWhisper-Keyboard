@@ -5,28 +5,27 @@ import org.junit.jupiter.api.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
 
+/**
+ * Snygg's rule grammar in Rust (SnyggGrammarAdapter): patterns, seeded rules, every UTF-16 unit,
+ * order and attribute edits, each answer held to the one main's Kotlin gave (golden digests,
+ * docs/phase6-kotlin-references.md).
+ */
 class SnyggGrammarMatchTest {
     @Test
     fun `schema generator grammar patterns stay identical`() {
-        assertEquals(ReferenceSnyggAnnotationRule.Defines.pattern.pattern, SnyggAnnotationRule.Defines.pattern.pattern)
-        assertEquals(ReferenceSnyggAnnotationRule.Font.pattern.pattern, SnyggAnnotationRule.Font.pattern.pattern)
-        assertEquals(ReferenceSnyggAttributes.ATTRIBUTE_REGEX.pattern, SnyggAttributes.ATTRIBUTE_REGEX.pattern)
-        assertEquals(ReferenceSnyggElementRule.pattern.pattern, SnyggElementRule.pattern.pattern)
-        assertEquals(ReferenceSnyggStylesheet.SCHEMA_V2, SnyggStylesheet.SCHEMA_V2)
-        GoldenTape.ofReference("snygg-grammar-patterns").apply {
-            see("defines", ReferenceSnyggAnnotationRule.Defines.pattern.pattern)
-            see("font", ReferenceSnyggAnnotationRule.Font.pattern.pattern)
-            see("attribute", ReferenceSnyggAttributes.ATTRIBUTE_REGEX.pattern)
-            see("element", ReferenceSnyggElementRule.pattern.pattern)
-            see("schema", ReferenceSnyggStylesheet.SCHEMA_V2)
-            finish()
+        GoldenTape.check("snygg-grammar-patterns") { tape ->
+            tape.see("defines", SnyggAnnotationRule.Defines.pattern.pattern)
+            tape.see("font", SnyggAnnotationRule.Font.pattern.pattern)
+            tape.see("attribute", SnyggAttributes.ATTRIBUTE_REGEX.pattern)
+            tape.see("element", SnyggElementRule.pattern.pattern)
+            tape.see("schema", SnyggStylesheet.SCHEMA_V2)
         }
         assertEquals(SnyggStylesheet.SCHEMA_V2, SnyggGrammarAdapter.metadata[4])
     }
 
     @Test
     fun `seeded rules selectors attributes constructors and exact comparison match`() {
-        val tape = GoldenTape.ofReference("snygg-grammar-rules")
+        val tape = GoldenTape("snygg-grammar-rules")
         val random = Random(0x5A723)
         val names = listOf("key", "unknown-element", "0", "-", "A-Z", "bad_name", "", "é", "key\n")
         val values = listOf("0", "-0", "01", "+1", "-2", "2", "10", "1..4", "4..1", "2147483648", "2147483648..1",
@@ -46,64 +45,50 @@ class SnyggGrammarMatchTest {
         }
         rules.forEach { input ->
             checkRule(tape, input)
-            sameResult(tape, input, runCatching { ReferenceSnyggAttributes.from(input) }, runCatching { SnyggAttributes.from(input) },
-                { it.toMap() to it.toString() }, { it.toMap() to it.toString() })
-            sameResult(tape, input, runCatching { ReferenceSnyggAnnotationRule.Defines.fromOrNull(input) },
-                runCatching { SnyggAnnotationRule.Defines.fromOrNull(input) }, { it?.toString() }, { it?.toString() })
-            sameResult(tape, input, runCatching { ReferenceSnyggAnnotationRule.Font.fromOrNull(input) },
-                runCatching { SnyggAnnotationRule.Font.fromOrNull(input) }, { it?.toString() }, { it?.toString() })
-            sameResult(tape, input, runCatching { ReferenceSnyggElementRule.fromOrNull(input) },
-                runCatching { SnyggElementRule.fromOrNull(input) }, { it?.snapshot() }, { it?.snapshot() })
+            answer(tape, runCatching { SnyggAttributes.from(input) }) { it.toMap() to it.toString() }
+            answer(tape, runCatching { SnyggAnnotationRule.Defines.fromOrNull(input) }) { it?.toString() }
+            answer(tape, runCatching { SnyggAnnotationRule.Font.fromOrNull(input) }) { it?.toString() }
+            answer(tape, runCatching { SnyggElementRule.fromOrNull(input) }) { it?.snapshot() }
         }
-        val valid = rules.mapNotNull { runCatching { ReferenceSnyggRule.fromOrNull(it) }.getOrNull() }
+        val valid = rules.mapNotNull { runCatching { SnyggRule.fromOrNull(it) }.getOrNull() }
         repeat(20000) {
             val a = valid.random(random)
             val b = valid.random(random)
-            assertEquals(a.compareTo(b), a.production().compareTo(b.production()), "$a vs $b")
             tape.see("compare", a.compareTo(b))
         }
-        assertEquals(valid.sorted().map { it.snapshot() }, valid.map { it.production() }.sorted().map { it.snapshot() })
         tape.see("sorted", valid.sorted().map { it.snapshot() })
         (selectors + listOf("xpressed", "xnone", ":", "\uD800focus")).forEach { s ->
-            sameResult(tape, s, runCatching { ReferenceSnyggSelector.from(s) }, runCatching { SnyggSelector.from(s) },
-                { it.ordinal to it.toString() }, { it.ordinal to it.toString() })
+            answer(tape, runCatching { SnyggSelector.from(s) }) { it.ordinal to it.toString() }
         }
         names.forEach { name ->
-            sameResult(tape, name, runCatching { ReferenceSnyggElementRule(name) }, runCatching { SnyggElementRule(name) },
-                { it.toString() }, { it.toString() })
+            answer(tape, runCatching { SnyggElementRule(name) }) { it.toString() }
         }
         tape.finish()
     }
 
     @Test
     fun `seeded attribute edits and arbitrary constructor maps match`() {
-        val tape = GoldenTape.ofReference("snygg-grammar-attributes")
+        val tape = GoldenTape("snygg-grammar-attributes")
         val random = Random(23723)
         val texts = listOf("", "1", "10", "2", "2147483647", "-2147483648", "+01", "٣", "\uD800", "a`,b", "x")
         repeat(4000) {
             val pairs = Array(random.nextInt(6)) { listOf("a", "b", "unknown", "", "\uDFFF").random(random) to
                 List(random.nextInt(5)) { texts.random(random) as Any } }
-            var a = ReferenceSnyggAttributes.of(*pairs)
             var b = SnyggAttributes.of(*pairs)
             repeat(10) {
-                assertEquals(a.toMap(), b.toMap())
-                assertEquals(a.toString(), b.toString())
-                tape.see("map", a.toMap())
-                tape.see("text", a.toString())
-                val other = ReferenceSnyggAttributes.of(*Array(3) { "a" to List(3) { texts.random(random) as Any } })
-                assertEquals(a.compareTo(other), b.compareTo(SnyggAttributes(other.toMap())))
-                tape.see("compare", a.compareTo(other))
+                tape.see("map", b.toMap())
+                tape.see("text", b.toString())
+                val other = SnyggAttributes.of(*Array(3) { "a" to List(3) { texts.random(random) as Any } })
+                tape.see("compare", b.compareTo(SnyggAttributes(other.toMap())))
                 val edits = Array(random.nextInt(5)) { texts.random(random) to (texts.random(random) as Any) }
-                when (random.nextInt(3)) {
-                    0 -> { a = a.including(*edits); b = b.including(*edits) }
-                    1 -> { a = a.excluding(*edits); b = b.excluding(*edits) }
-                    else -> { a = a.toggling(*edits); b = b.toggling(*edits) }
+                b = when (random.nextInt(3)) {
+                    0 -> b.including(*edits)
+                    1 -> b.excluding(*edits)
+                    else -> b.toggling(*edits)
                 }
             }
-            assertEquals(a.toMap(), b.toMap())
-            assertEquals(a.toString(), b.toString())
-            tape.see("map", a.toMap())
-            tape.see("text", a.toString())
+            tape.see("map", b.toMap())
+            tape.see("text", b.toString())
         }
         tape.finish()
     }

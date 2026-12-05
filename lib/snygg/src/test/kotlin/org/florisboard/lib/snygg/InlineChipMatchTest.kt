@@ -3,7 +3,6 @@ package org.florisboard.lib.snygg
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.sp
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.ImeTheme
 import com.jtn0123.audiowhisper.rust.ImeThemeChip
@@ -13,25 +12,22 @@ import com.materialkolor.Contrast
 import com.materialkolor.PaletteStyle
 import kotlin.random.Random
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.florisboard.lib.color.ColorPalette
 import org.florisboard.lib.color.MaterialYouFlags
 import org.florisboard.lib.color.getColor
 import org.florisboard.lib.snygg.ui.materialYouScheme
-import org.florisboard.lib.snygg.value.SnyggSpSizeValue
 
 /**
  * Seeded traces of the inline autofill chips' colours: main queried `inline-autofill-chip` in
  * Compose, inside the keyboard's window, below the theme's root, and styled the chips with its
- * static background (else white) and foreground (else black). Here the frozen Kotlin query
- * ([ReferenceSnyggTheme]) walks that chain and Rust (crates/imetheme's `inline`) answers from the
- * stylesheet's JSON, as the theme manager now asks, over the bundled stylesheets and synthetic
- * ones, every keyboard mode and shift state, and several palettes. They must match exactly.
+ * static background (else white) and foreground (else black). Rust (crates/imetheme's `inline`)
+ * answers from the stylesheet's JSON, as the theme manager now asks, over the bundled stylesheets
+ * and synthetic ones, every keyboard mode and shift state, and several palettes, and every answer
+ * is held to the colours main's query gave (golden digests, docs/phase6-kotlin-references.md).
  */
 class InlineChipMatchTest {
     private val names = ColorPalette.colorNames
-    private val initial = SnyggSinglePropertySet(mapOf("font-size" to SnyggSpSizeValue(14.sp)))
     private val palettes: List<Pair<ColorScheme, ColorScheme>> = listOf(yellowLightScheme to yellowDarkScheme) +
         listOf(0xFF6750A4, 0xFF006A6A, 0xFFB3261E, 0xFF000000).flatMap { primary ->
             listOf(MaterialYouFlags(), MaterialYouFlags(PaletteStyle.Vibrant, Contrast.High)).map { flags ->
@@ -44,7 +40,7 @@ class InlineChipMatchTest {
             .mapNotNull { SnyggStylesheet.fromJson(it).getOrNull() }
         assertTrue(bundled.size >= 12)
         for (seed in SEEDS) {
-            val tape = GoldenTape.ofReference("snygg-inline-chip-$seed")
+            val tape = GoldenTape("snygg-inline-chip-$seed")
             val random = Random(seed)
             val seen = mutableMapOf<String, Int>()
             var rejected = 0
@@ -53,20 +49,22 @@ class InlineChipMatchTest {
                 .take(SYNTHETIC).toList()
             val sources = bundled.map { "" } + made.map { it.first }
             val pool = bundled + made.map { it.second }
-            val compiled = pool.map { ReferenceSnyggTheme.compileFrom(it) to it.toJson().getOrThrow() }
+            val compiled = pool.map { it.toJson().getOrThrow() }
             assertTrue(made.count { "[mode=" in it.first || "[shiftstate=" in it.first } > SYNTHETIC / 2, "seed $seed: few attributes")
             repeat(STATES) {
                 val at = if (random.nextInt(10) < 3) random.nextInt(bundled.size) else random.nextInt(bundled.size, compiled.size)
-                val (theme, json) = compiled[at]
+                val json = compiled[at]
                 val (mode, shift) = MODES.random(random) to SHIFTS.random(random)
                 val (light, dark) = palettes.random(random)
-                val expected = expected(theme, mode, shift, light, dark, random.nextFloat() + 0.5f)
-                assertEquals(expected, actual(json, mode, shift, light, dark), "seed $seed sheet $at $mode $shift")
-                tape.see("chip", expected)
+                // Main's query was asked at a seeded font size multiplier, which no colour depends on;
+                // the draw stays so the trace, and its golden, stay the same.
+                random.nextFloat()
+                val chip = actual(json, mode, shift, light, dark)
+                tape.see("chip", chip)
                 fun see(what: String) { seen[what] = (seen[what] ?: 0) + 1 }
                 see(if (at < bundled.size) "bundled" else "synthetic")
-                see(if (expected.first == Color.White.toArgb()) "default background" else "themed background")
-                see(if (expected.second == Color.Black.toArgb()) "default foreground" else "themed foreground")
+                see(if (chip.first == Color.White.toArgb()) "default background" else "themed background")
+                see(if (chip.second == Color.Black.toArgb()) "default foreground" else "themed foreground")
                 if ("`$mode`" in sources[at] || "`$shift`" in sources[at]) see("names the state")
             }
             println("Inline chip trace seed $seed: $STATES states identical over ${pool.size} stylesheets " +
@@ -74,16 +72,6 @@ class InlineChipMatchTest {
             assertTrue(seen.size == 7 && seen.values.all { it > 1000 }, "seed $seed covered $seen")
             tape.finish()
         }
-    }
-
-    private fun expected(theme: ReferenceSnyggTheme, mode: String, shift: String, light: ColorScheme, dark: ColorScheme,
-        multiplier: Float): Pair<Int, Int> {
-        val attributes = mapOf("mode" to mode, "shiftstate" to shift)
-        var style = initial
-        for ((element, query) in listOf("root" to attributes, "window" to attributes, "inline-autofill-chip" to emptyMap())) {
-            style = theme.query(element, query, SnyggSelector.NONE, style, light, dark, multiplier)
-        }
-        return style.background(Color.White).toArgb() to style.foreground(Color.Black).toArgb()
     }
 
     private fun actual(json: String, mode: String, shift: String, light: ColorScheme, dark: ColorScheme): Pair<Int, Int> {

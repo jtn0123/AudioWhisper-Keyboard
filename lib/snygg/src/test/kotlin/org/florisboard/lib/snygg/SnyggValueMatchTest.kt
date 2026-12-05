@@ -1,71 +1,54 @@
 package org.florisboard.lib.snygg
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.SnyggValues
-import org.florisboard.lib.snygg.reference.*
 import org.florisboard.lib.snygg.value.*
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
+/**
+ * Snygg's values read, written and chosen by Rust (NativeSnyggValues, SnyggValues): every answer
+ * is held to the one main's Kotlin gave (golden digests, docs/phase6-kotlin-references.md).
+ */
 class SnyggValueMatchTest {
     private val encoders get() = NativeSnyggValues.encoders
     internal fun check(tape: GoldenTape, id: Int, input: String) {
-        val reference = referenceValueEncoders[id]
         val native = encoders[id]
-        val a = reference.deserialize(input)
-        val b = native.deserialize(input)
-        sameResult(tape, "encoder $id input $input", a, b, { it.production() }, { it })
-        if (a.isSuccess && b.isSuccess) {
-            assertEquals(native, b.getOrThrow().encoder(), "encoder choice $id")
-            val serialized = reference.serialize(a.getOrThrow())
-            val actual = native.serialize(b.getOrThrow())
-            sameResult(tape, "serialization $id $input", serialized, actual, {it}, {it})
-            if (serialized.isSuccess) {
-                sameResult(tape, "round trip $id $input", reference.deserialize(serialized.getOrThrow()),
-                    native.deserialize(actual.getOrThrow()), {it.production()}, {it})
-            }
-        }
+        val result = native.deserialize(input)
+        answer(tape, result) { it }
+        val value = result.getOrNull() ?: return
+        assertEquals(native, value.encoder(), "encoder choice $id")
+        val serialized = native.serialize(value)
+        answer(tape, serialized) { it }
+        serialized.onSuccess { answer(tape, native.deserialize(it)) { again -> again } }
     }
     internal fun all(tape: GoldenTape, input: String) {
         encoders.indices.forEach { check(tape, it, input) }
-        val selected = referenceValueEncoders.firstNotNullOfOrNull { it.deserialize(input).getOrNull() }
         val actual = SnyggValues.call(8, (listOf(encoders.size.toString()) + encoders.indices.map {it.toString()} + input).toTypedArray()).toList()
-        assertEquals(selected?.production(), actual.takeIf {it.isNotEmpty()}?.let(NativeSnyggValues::value), "selected $input")
-        tape.see("selected", selected?.production())
+        tape.see("selected", actual.takeIf {it.isNotEmpty()}?.let(NativeSnyggValues::value))
     }
     @Test fun `metadata defaults wrong encoder types and specs match`() {
-        val tape = GoldenTape.ofReference("snygg-value-metadata")
+        val tape = GoldenTape("snygg-value-metadata")
         assertEquals(28, encoders.size)
         for (id in encoders.indices) {
-            val a = referenceValueEncoders[id]; val b = encoders[id]
-            assertEquals(a.defaultValue().production(), b.defaultValue(), "default $id")
-            tape.see("default", a.defaultValue().production())
-            assertEquals(a.spec is ReferenceSnyggKeywordValueSpec, b.spec is SnyggKeywordValueSpec, "keyword schema type $id")
-            tape.see("keyword", a.spec is ReferenceSnyggKeywordValueSpec)
-            val refSpecs = listOf(a.spec) + a.alternativeSpecs
+            val b = encoders[id]
+            tape.see("default", b.defaultValue())
+            tape.see("keyword", b.spec is SnyggKeywordValueSpec)
             val specs = listOf(b.spec) + b.alternativeSpecs
-            assertEquals(refSpecs.map { listOf(it.id, it.parsePattern.toString(), it.packTemplate) },
-                specs.map { listOf(it.id, it.parsePattern.toString(), it.packTemplate) }, "specs $id")
-            tape.see("specs", refSpecs.map { listOf(it.id, it.parsePattern.toString(), it.packTemplate) })
+            tape.see("specs", specs.map { listOf(it.id, it.parsePattern.toString(), it.packTemplate) })
             for (other in encoders.indices) {
-                sameResult(tape, "wrong type $id $other", a.serialize(referenceValueEncoders[other].defaultValue()),
-                    b.serialize(encoders[other].defaultValue()), {it}, {it})
+                answer(tape, b.serialize(encoders[other].defaultValue())) { it }
             }
             for (i in specs.indices) {
                 for (input in directed) {
-                    val ma = referenceSnyggIdToValueMapOf("existing" to "kept")
-                    val mb = snyggIdToValueMapOf("existing" to "kept")
-                    sameResult(tape, "spec parse $id $i $input", runCatching {refSpecs[i].parse(input,ma);ma},
-                        runCatching {specs[i].parse(input,mb);mb}, {it}, {it})
-                    assertEquals(ma, mb)
-                    tape.see("map", ma)
-                    sameResult(tape, "spec pack $id $i", runCatching {refSpecs[i].pack(ma)}, runCatching {specs[i].pack(mb)}, {it}, {it})
+                    val map = snyggIdToValueMapOf("existing" to "kept")
+                    answer(tape, runCatching { specs[i].parse(input, map); map }) { it }
+                    tape.see("map", map)
+                    answer(tape, runCatching { specs[i].pack(map) }) { it }
                 }
             }
         }
@@ -86,7 +69,7 @@ class SnyggValueMatchTest {
         "uri(`flex:/a#x#z`)", "uri(`flex:/a[0]`)", "uri(`flex://`)", "uri(`flex:/é`)", "uri(`flex:/\uD800`)", "uri(`flex:/a\tb`)")
 
     @Test fun `directed cases whitespace case and seeded mutations match`() {
-        val tape = GoldenTape.ofReference("snygg-value-directed")
+        val tape = GoldenTape("snygg-value-directed")
         for (input in directed) {
             all(tape, input); all(tape, " \t$input\r\n"); all(tape, input.uppercase()); all(tape, input.lowercase())
         }
@@ -109,20 +92,18 @@ class SnyggValueMatchTest {
     }
 
     @Test fun `programmatic float and integer serialization edge cases match`() {
-        val tape = GoldenTape.ofReference("snygg-value-floats")
+        val tape = GoldenTape("snygg-value-floats")
         val random = Random(0x24F10A7)
         val floats = listOf(0f, -0f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.MIN_VALUE,
             Float.MAX_VALUE, java.lang.Float.MIN_NORMAL, 0.001f, 0.0001f, 10000000f, 99.99999f, 100f, -1f, 1f) + List(20000) {Float.fromBits(random.nextInt())}
         for (f in floats) {
-            val pairs = listOf(4 to (ReferenceSnyggDpSizeValue(f.dp) to SnyggDpSizeValue(f.dp)),
-                5 to (ReferenceSnyggSpSizeValue(f.sp) to SnyggSpSizeValue(f.sp)),
-                6 to (ReferenceSnyggPercentageSizeValue(f) to SnyggPercentageSizeValue(f)),
-                19 to (ReferenceSnyggRoundedCornerDpShapeValue(f.dp,0.dp,0.dp,0.dp) to SnyggRoundedCornerDpShapeValue(f.dp,0.dp,0.dp,0.dp)))
-            for ((id, pair) in pairs) sameResult(tape, "float $id ${f.toRawBits()}", referenceValueEncoders[id].serialize(pair.first),encoders[id].serialize(pair.second),{it},{it})
+            val values = listOf(4 to SnyggDpSizeValue(f.dp), 5 to SnyggSpSizeValue(f.sp), 6 to SnyggPercentageSizeValue(f),
+                19 to SnyggRoundedCornerDpShapeValue(f.dp,0.dp,0.dp,0.dp))
+            for ((id, value) in values) answer(tape, encoders[id].serialize(value)) { it }
         }
         for (n in listOf(Int.MIN_VALUE,-1,0,1,99,100,101,Int.MAX_VALUE)) {
-            sameResult(tape, "lines $n", ReferenceSnyggTextMaxLinesValue.serialize(ReferenceSnyggTextMaxLinesValue(n)), SnyggTextMaxLinesValue.serialize(SnyggTextMaxLinesValue(n)),{it},{it})
-            sameResult(tape, "corners $n", ReferenceSnyggRoundedCornerPercentShapeValue.serialize(ReferenceSnyggRoundedCornerPercentShapeValue(n,n,n,n, androidx.compose.foundation.shape.RoundedCornerShape(0.dp))), SnyggRoundedCornerPercentShapeValue.serialize(SnyggRoundedCornerPercentShapeValue(n,n,n,n, androidx.compose.foundation.shape.RoundedCornerShape(0.dp))),{it},{it})
+            answer(tape, SnyggTextMaxLinesValue.serialize(SnyggTextMaxLinesValue(n))) { it }
+            answer(tape, SnyggRoundedCornerPercentShapeValue.serialize(SnyggRoundedCornerPercentShapeValue(n,n,n,n, RoundedCornerShape(0.dp)))) { it }
         }
         tape.finish()
     }

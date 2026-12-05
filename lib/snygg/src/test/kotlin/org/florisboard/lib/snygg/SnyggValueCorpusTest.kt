@@ -13,11 +13,10 @@ class SnyggValueCorpusTest {
     private val valueTest = SnyggValueMatchTest()
     private fun compare(tape: GoldenTape, rule: SnyggRule, input: JsonElement, flags: Int) {
         val config = SnyggJsonConfiguration.of(ignoreInvalidProperties = flags and 1 != 0, ignoreInvalidValues = flags and 2 != 0)
-        sameResult(tape, "property $rule $input $flags", runCatching {ReferenceSnyggPropertyCodec.decode(rule,config,input)},
-            runCatching {SnyggPropertySet.fromJsonElement(rule,config,input)}, {it}, {it})
+        answer(tape, runCatching {SnyggPropertySet.fromJsonElement(rule,config,input)}) {it}
     }
     @Test fun `all real theme values and inline stylesheet fixtures match every encoder`() {
-        val tape = GoldenTape.ofReference("snygg-value-corpus")
+        val tape = GoldenTape("snygg-value-corpus")
         val sheets = SnyggStylesheetMatchTest().sheets().toMutableList()
         val root = File(requireNotNull(System.getProperty("snygg.repoRoot")))
         val process = ProcessBuilder("git","ls-files","-z").directory(root).start()
@@ -50,7 +49,7 @@ class SnyggValueCorpusTest {
         println("Snygg value corpus: ${sheets.size} file/archive/inline documents, $values value occurrences across 28 encoders")
     }
     @Test fun `property choice missing variables required values and error precedence match`() {
-        val tape = GoldenTape.ofReference("snygg-property-codec")
+        val tape = GoldenTape("snygg-property-codec")
         val rules = listOf(SnyggAnnotationRule.Defines, SnyggAnnotationRule.Font("Test"), SnyggElementRule("key"))
         val random = Random(0x24DEC0DE)
         val names = listOf("src","foreground","font-weight","shape","font-size","border-width","--missing","--x","--bad_name","unknown")
@@ -67,13 +66,11 @@ class SnyggValueCorpusTest {
             val sets = List(random.nextInt(1,4)) {JsonObject(buildMap {repeat(random.nextInt(8)) {put(names.random(random),values.random(random))}})}
             compare(tape,rule,if(rule is SnyggAnnotationRule.Font) JsonArray(sets) else sets[0], random.nextInt(4))
         }
-        // Explicitly compare native source-order choice with independent reference iteration.
+        // Native source-order choice over shuffled encoder lists.
         for (input in listOf("normal","none","1dp","100%","var(--missing)","inherit","transparent")) {
             val ids = NativeSnyggValues.encoders.indices.shuffled(random)
-            val expected = ids.firstNotNullOfOrNull {i -> referenceValueEncoders[i].deserialize(input).getOrNull()?.production()}
             val rows = com.jtn0123.audiowhisper.rust.SnyggValues.call(8,(listOf(ids.size.toString())+ids.map {it.toString()}+input).toTypedArray()).toList()
-            assertEquals(expected,rows.takeIf {it.isNotEmpty()}?.let(NativeSnyggValues::value))
-            tape.see("choice", expected)
+            tape.see("choice", rows.takeIf {it.isNotEmpty()}?.let(NativeSnyggValues::value))
         }
         tape.finish()
     }
