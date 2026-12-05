@@ -1,7 +1,11 @@
 """The editor pair: Rust's editor plans, attributes and session (EditorPlanMatchTest, EditorFlowMatchTest,
 EditorBoundaryTest, NlpEditorHandoffMatchTest), the keyboard's own spaces (SpacingMatchTest), and the
 input dispatcher's lifecycle and routing behind them (InputDispatchMatchTest, InputFixtureMatchTest).
-editor-mutations.py and input-mutations.py keep their own cases, which break the same code."""
+editor-mutations.py and input-mutations.py keep their own cases, which break the same code.
+
+Left out as equivalent: refusing a composing refresh that finds the region unchanged. Only REFRESH
+reaches that branch, it makes no edit and queues nothing either way, and its one caller,
+refreshComposing, drops the flag (it returns Unit, as the reference's and upstream's do)."""
 EDITOR = 'lib/rust/crates/editor/src/'
 SPACING = 'lib/rust/crates/spacing/src/'
 INPUT = 'lib/rust/crates/input/src/'
@@ -81,9 +85,6 @@ CASES = [
     ('changed-region-not-sent', EDITOR + 'session.rs',
      'if c.composing() != composing {\n                ops.push(Op::composing(c.composing()));',
      'if c.composing() != composing {', 'editor'),
-    ('unchanged-refresh-refused', EDITOR + 'session.rs',
-     '} else if !pending.publish {\n                return self.done(true, vec![]);',
-     '} else if !pending.publish {\n                return self.done(false, vec![]);', 'editor'),
     ('late-by-one-more', EDITOR + 'session.rs', 'own.is_some_and(|at| at + 1 < self.queue.len());',
      'own.is_some_and(|at| at + 2 < self.queue.len());', 'editor'),
     # The dispatcher: presses, releases, holds and repeats.

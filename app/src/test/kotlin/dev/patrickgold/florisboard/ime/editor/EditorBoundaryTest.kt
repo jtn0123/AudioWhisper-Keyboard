@@ -6,6 +6,8 @@ import com.jtn0123.audiowhisper.rust.EditorSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The pairings' answers are checked against golden tapes of the frozen reference editor's (docs/phase6-kotlin-references.md). */
 class EditorBoundaryTest {
@@ -29,6 +31,39 @@ class EditorBoundaryTest {
             }
             p.reconcile()
         } }
+    }
+    @Test fun `a raw editor refuses to move the selection and leaves the field alone`() {
+        // The reference's setSelection returns false for a raw input editor before touching the field.
+        val ic=FakeInputConnection()
+        ic.external("ab",2)
+        NativeEditorDriver(ic).use { d ->
+            d.raw=true;d.input=0
+            d.run(EditorOp.START,"2","2",WireFlag.encode(true))
+            assertFalse(d.run(EditorOp.SELECT,"0","1"))
+            assertEquals(listOf<Any>("ab",2,2,-1,-1,0),ic.state())
+        }
+    }
+    @Test fun `an update is late only while a later edit of the keyboard's own is still owed`() {
+        // EditorOp.LATE: a report of one of the keyboard's edits that it has already followed with
+        // another is news of the past, so the first of two unreported commits is late and the second is not.
+        val ic=FakeInputConnection()
+        NativeEditorDriver(ic).use { d ->
+            d.run(EditorOp.START,"0","0",WireFlag.encode(true))
+            d.run(EditorOp.COMMIT,"a");val first=ic.cursorUpdates().single()
+            d.run(EditorOp.COMMIT,"b");val second=ic.cursorUpdates().single()
+            assertTrue(d.session.isLate(first[0],first[1],first[2],first[3]))
+            assertFalse(d.session.isLate(second[0],second[1],second[2],second[3]))
+        }
+    }
+    @Test fun `a backspace after a glide takes the whole word only when the setting asks`() {
+        // Upstream handleBackwardDelete deletes the word only with prefs.glide.immediateBackspaceDeletesWord
+        // on; with it off the key takes one character, as it does after typing.
+        for((immediate,left) in listOf(true to "",false to "wor")) AutoCorrectionUndoFlowTest.Editor(immediateWord=immediate).use {
+            it.swipe("word")
+            assertEquals("word",it.ic.text)
+            it.backward()
+            assertEquals(left,it.ic.text,"immediate=$immediate")
+        }
     }
     @Test fun `fake EditText replaces composing and selection in UTF16`() {
         val ic=FakeInputConnection()

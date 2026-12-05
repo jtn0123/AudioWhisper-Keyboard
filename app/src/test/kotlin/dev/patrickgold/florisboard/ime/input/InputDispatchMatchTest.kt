@@ -123,6 +123,21 @@ class InputDispatchMatchTest {
             assertEquals(EMIT_UP.toLong(),d.call(UP,KeyCode.DELETE.toLong(),4)[0])
         }
     }
+    @Test fun `a timer from any earlier press, not only the last, cannot block or repeat a newer one`() {
+        // Upstream's InputEventDispatcher cancels a press's long-press job when the key goes up, so no
+        // earlier press's timer reaches a later press, however many presses back it was scheduled.
+        InputDispatch().use { d ->
+            d.call(INIT,KeyCode.DELETE.toLong())
+            val first=d.call(DOWN,KeyCode.DELETE.toLong(),1,1)[4]
+            d.call(UP,KeyCode.DELETE.toLong(),2)
+            d.call(DOWN,KeyCode.DELETE.toLong(),3,1);d.call(UP,KeyCode.DELETE.toLong(),4)
+            val third=d.call(DOWN,KeyCode.DELETE.toLong(),5,1)[4]
+            assertEquals(first+2,third)
+            assertTrue(d.call(HOLD_RESULT,KeyCode.DELETE.toLong(),0,0,first).isEmpty())
+            assertTrue(d.call(HOLD_RESULT,KeyCode.DELETE.toLong(),1,0,first).isEmpty())
+            assertEquals(EMIT_UP.toLong(),d.call(UP,KeyCode.DELETE.toLong(),6)[0])
+        }
+    }
     @Test fun `closed lifecycle and malformed packets reject access`() {
         val d=InputDispatch();d.close();d.close()
         assertFailsWith<IllegalStateException>{d.call(FACTS,0,0,300)}

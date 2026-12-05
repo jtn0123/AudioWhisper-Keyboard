@@ -15,10 +15,12 @@ import kotlin.test.assertTrue
  * read from the editor's expected content, and cursor updates that may come late.
  */
 class AutoCorrectionUndoFlowTest {
-    private class Editor(
+    /** Also driven by EditorBoundaryTest, for a backspace after a glide. */
+    internal class Editor(
         val ic: PlanConnection = FakeInputConnection(),
         private val autoSpacePunctuation: Boolean = false,
         inputType: Int = 0x4001,
+        private val immediateWord: Boolean = true,
     ) : AutoCloseable {
         private val driver = NativeEditorDriver(ic)
         private val auto = EditorInstance.AutoSpaceState()
@@ -44,7 +46,7 @@ class AutoCorrectionUndoFlowTest {
             configure()
             driver.session.call(EditorOp.CONTEXT, auto.bits.toString(), phantom.bits.toString(), KeyVariation.NORMAL.value.toString(), if (autoSpacePunctuation) "1" else "0",
                 "en", rule.symbolsPrecedingAutoSpace, rule.symbolsFollowingAutoSpace, rule.symbolsPrecedingPhantomSpace,
-                rule.symbolsFollowingPhantomSpace, "1")
+                rule.symbolsFollowingPhantomSpace, WireFlag.encode(immediateWord))
             driver.run(operation, *fields)
             val spaces = driver.session.call(EditorOp.SPACES)
             auto.bits = spaces[EditorSpaces.AUTO_SPACE].toInt()
@@ -67,6 +69,9 @@ class AutoCorrectionUndoFlowTest {
         fun type(text: String) = text.forEach { edit(EditorOp.TYPE_CHAR, it.toString()); catchUp() }
 
         fun swipe(word: String) { edit(EditorOp.GESTURE, word); catchUp() }
+
+        /** The backspace key, as KeyboardManager.handleBackwardDelete sends it: one character. */
+        fun backward() { edit(EditorOp.BACKWARD, "0"); catchUp() }
 
         /** KeyboardManager.autoCorrect committing [corrected], then [separator] as its key does. */
         fun autoCorrect(corrected: String, separator: String) {
