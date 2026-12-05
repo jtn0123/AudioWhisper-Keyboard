@@ -115,7 +115,7 @@ row says so.
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Not checked: that TalkBack announces the focused field as editing and offers its editing options there (the emulator runs without audio, and TalkBack's speech was not shown), and that Switch Access can focus the field and type into it. | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E73 | Keyboard: a start in which Android starts the keyboard's service only as a field is focused, as after a reinstall or an update. The first frame posted has no keys, and the window shows the smartbar over a plain key area for 43 to 162 ms, as on the base build (14 to 155 ms); E72's fixes spare only the second surface. Find where the 1.4 to 1.6 s from the process's start to the surface's acquiring goes, and when the keyboard manager is made on this path and how long its layouts take; fix it, then record five such starts again. | [cold-start-blank, what is left](cold-start-blank.md#what-is-left) |
-| E74 | Keyboard: in 2 of 5 cold starts the window's backdrop shows for one or two frames (23 and 35 ms) before the surface's first frame, which holds the keys. Decide whether to tie the window's first frame to the surface's with `SurfaceHolder.Callback2.surfaceRedrawNeededAsync`, which holds the window back by those frames; if so, record five cold starts and one warm again. | [cold-start-blank, what is left](cold-start-blank.md#what-is-left) |
+| E75 | Keyboard: on a cold start the render thread posts its first frame 123 to 222 ms after acquiring the surface, though drawing it takes 12 to 38 ms, and in 3 of 5 cold starts on 0359d8c34 the window showed its backdrop for 20 to 47 ms before it. E74's wait for that frame cost more than it hid. Find where the rest of the worker's start goes (its renderer, fonts and buffers) and shorten it; then record five cold starts and one warm. | [first-frame-window, what is left](first-frame-window.md#what-is-left) |
 
 ## Not device checks, but still owed
 
@@ -272,3 +272,9 @@ These need no device. They are listed so they are not lost.
   one for one. In the same session, refresh went from 38.2% to 22.0% of the main thread's samples
   in mode switches and from 35.1% to 18.6% in subtype switches. Main-thread CPU went from 14.5 to
   11.5 ms (mode) and from 12.5 to 10.0 ms (subtype) a switch.
+* E74 is closed by [first-frame-window](first-frame-window.md), on emulator-5558. Tying the
+  window's first frame to the surface's with `surfaceRedrawNeededAsync` was tried and measured.
+  On one build, with the wait on and off alternately, it showed the window and its keys 59 ms
+  later on average over 8 cold starts (5 to 94 ms), to hide a gap of 0 to 47 ms on the base
+  build and none in those 8 starts without it. It is not committed. A sooner first frame from
+  the render thread, which would close the gap, is E75.

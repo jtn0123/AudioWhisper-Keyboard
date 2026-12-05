@@ -1066,3 +1066,17 @@ drop, and over making the scene the surface's size, which would draw the keys wi
 headroom their popups need. The GPU renderer, kept only to be measured, is still replaced, as it
 cannot be resized. **Would change if** a device gives a resized SurfaceView a new native window;
 the worker is then replaced, as before, which costs a surface but draws the same.
+
+## The keyboard's window does not wait for its surface's first frame (2026-12-05)
+
+The keyboard's window shows its own first frame when it is drawn, not when the surface's render
+thread has posted the keys. Holding it back with `SurfaceHolder.Callback2.surfaceRedrawNeededAsync`,
+answered by the render thread and bounded, was built and measured (E74,
+[first-frame-window](first-frame-window.md)). On one build with the wait on and off alternately,
+it showed the window and its keys 59 ms later on average over 8 cold starts, to hide a gap of 0 to
+47 ms on the base build. The window's frame is ready about 75 ms before the surface's, and without
+the wait Android spends that time starting the slide-in. Gboard's window never shows without keys
+because its keys are views in the window's frame; ours are in a SurfaceView. The gap is left to a
+sooner first frame from the render thread (E75). **Would change if** the render thread's first
+frame came within a frame of the window's, so the wait would cost almost nothing, or a start were
+found where the gap is long enough to outweigh the delay.
