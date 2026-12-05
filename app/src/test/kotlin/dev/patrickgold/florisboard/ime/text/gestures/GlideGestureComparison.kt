@@ -3,12 +3,6 @@ package dev.patrickgold.florisboard.ime.text.gestures
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTypingGesture.Detector.PointerData
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTypingGesture.Detector.Position
-import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_CANCEL
-import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_DOWN
-import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_MOVE
-import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_POINTER_DOWN
-import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_POINTER_UP
-import dev.patrickgold.florisboard.ime.text.gestures.ReferenceMotionEvent.Companion.ACTION_UP
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlin.math.PI
 import kotlin.math.cos
@@ -16,19 +10,13 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Puts the glide detector in Rust ([GlideTypingGesture.Detector]) up against the Kotlin it
- * replaced, [ReferenceGlideDetector], wherever this runs: the JVM's tests and, copied in for a
- * check, the phone. Both hear the same events at the same clock, and two listeners on each record
- * every call. It records each difference and how often each outcome was seen, and the Kotlin's
- * answers on a [GoldenTape].
+ * Asks the glide detector in Rust ([GlideTypingGesture.Detector]) the questions the Kotlin it
+ * replaced answered, and records its answers on a [GoldenTape] of the Kotlin's
+ * (docs/phase6-kotlin-references.md). Two listeners record every call. It counts how often each
+ * outcome was seen, so a caller can tell the runs reached them all.
  */
 class GlideGestureComparison {
-    val differences = mutableListOf<String>()
     val seen = mutableMapOf<String, Int>()
-
-    private fun check(what: String, input: String, kotlin: Any?, rust: Any?) {
-        if (kotlin != rust && differences.size < MAX_DIFFERENCES) differences += "$what($input): kotlin $kotlin, rust $rust"
-    }
 
     private fun see(what: String) {
         seen[what] = (seen[what] ?: 0) + 1
@@ -55,46 +43,61 @@ class GlideGestureComparison {
     private class Finger(val id: Int, var x: Float, var y: Float)
 
     /**
+     * The parts of a `MotionEvent` the keyboard's wrapper reads: its masked action, its action
+     * index, and each pointer's id and positions (its history, oldest first, then where it is now).
+     */
+    private class Event(
+        val actionMasked: Int,
+        val actionIndex: Int,
+        private val ids: IntArray,
+        private val xs: List<FloatArray>,
+        private val ys: List<FloatArray>,
+    ) {
+        val historySize: Int get() = xs[0].size - 1
+
+        fun getPointerId(index: Int) = ids[index]
+
+        fun getX(index: Int) = xs[index][historySize]
+
+        fun getY(index: Int) = ys[index][historySize]
+
+        fun getHistoricalX(index: Int, pos: Int) = xs[index][pos]
+
+        fun getHistoricalY(index: Int, pos: Int) = ys[index][pos]
+    }
+
+    /**
      * Random touches: fingers going down and lifting in any order, moves with history, around a
      * key's width and the glide's speed, from every kind of key, cancels, other actions, and a
      * clock that jumps, stands still, goes back and wraps.
      */
-    fun glides(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) { run ->
+    fun glides(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) {
         var now = TIMES.random(random)
         val keySize = KEY_SIZES.random(random)
-        val kotlin = ReferenceGlideDetector(keySize) { now }
         val rust = GlideTypingGesture.Detector(keySize) { now }
-        val kotlinCalls = List(2) { Recorder().also { kotlin.registerListener(it) } }
-        val rustCalls = List(2) { Recorder().also { rust.registerListener(it) } }
+        val followed = POINTER_DATA.get(rust) as PointerData
+        val calls = List(2) { Recorder().also { rust.registerListener(it) } }
         var density = DENSITIES.random(random)
         var key = KEYS.random(random)
         val fingers = mutableListOf<Finger>()
-        repeat(steps) { step ->
+        repeat(steps) {
             now += GAPS.random(random).takeIf { it != 0L } ?: random.nextLong(-1_000, 1_000)
             if (random.nextInt(30) == 0) density = DENSITIES.random(random)
             if (random.nextInt(30) == 0) key = KEYS.random(random)
-            val event = event(random, fingers, kotlin.pointerData, now, density, keySize)
-            val input = "run $run step $step: action ${event.actionMasked} at $now, key $key, density $density"
-            val before = kotlin.pointerData.positions.size to kotlin.pointerData.isActuallyGesture
-            val kotlinAnswer = kotlin.onTouchEvent(event, key, density)
-            val rustAnswer = touch(rust, event, key, density)
-            check("touch", input, kotlinAnswer, rustAnswer)
-            tape.record(listOf("touch", "$kotlinAnswer"))
-            for (i in kotlinCalls.indices) {
-                check("calls ${i + 1}", input, kotlinCalls[i].calls.size, rustCalls[i].calls.size)
-                check("last call ${i + 1}", input, kotlinCalls[i].calls.lastOrNull(), rustCalls[i].calls.lastOrNull())
-                tape.record(listOf("calls ${i + 1}", "${kotlinCalls[i].calls.size}", "${kotlinCalls[i].calls.lastOrNull()}"))
+            val event = event(random, fingers, followed, now, density, keySize)
+            val before = followed.positions.size to followed.isActuallyGesture
+            val answer = touch(rust, event, key, density)
+            tape.record(listOf("touch", "$answer"))
+            for (i in calls.indices) {
+                tape.record(listOf("calls ${i + 1}", "${calls[i].calls.size}", "${calls[i].calls.lastOrNull()}"))
             }
-            see(outcome(event, before, kotlin.pointerData, key))
+            see(outcome(event, before, followed, key))
         }
-        for (i in kotlinCalls.indices) {
-            check("calls ${i + 1}", "run $run", kotlinCalls[i].calls, rustCalls[i].calls)
-            tape.record(listOf("run calls ${i + 1}") + kotlinCalls[i].calls)
-        }
+        for (i in calls.indices) tape.record(listOf("run calls ${i + 1}") + calls[i].calls)
     }
 
     /** What the keyboard's wrapper hands its detector from a `MotionEvent`. */
-    private fun touch(rust: GlideTypingGesture.Detector, event: ReferenceMotionEvent, key: Int?, density: Float): Boolean {
+    private fun touch(rust: GlideTypingGesture.Detector, event: Event, key: Int?, density: Float): Boolean {
         val index = event.actionIndex
         val points = when (event.actionMasked) {
             ACTION_DOWN, ACTION_POINTER_DOWN -> floatArrayOf(event.getX(index), event.getY(index))
@@ -106,7 +109,7 @@ class GlideGestureComparison {
         return rust.touch(event.actionMasked, event.getPointerId(index), points, points.size, density, key)
     }
 
-    private fun outcome(event: ReferenceMotionEvent, before: Pair<Int, Boolean?>, after: PointerData, key: Int?): String {
+    private fun outcome(event: Event, before: Pair<Int, Boolean?>, after: PointerData, key: Int?): String {
         val (count, decided) = before
         val grew = after.positions.size > count
         return when (event.actionMasked) {
@@ -137,7 +140,7 @@ class GlideGestureComparison {
         now: Long,
         density: Float,
         keySize: Float,
-    ): ReferenceMotionEvent {
+    ): Event {
         val action = when (random.nextInt(24)) {
             0, 1 -> ACTION_DOWN
             // At most six fingers, so there is always an id left for another.
@@ -178,7 +181,7 @@ class GlideGestureComparison {
         now: Long,
         density: Float,
         keySize: Float,
-    ): ReferenceMotionEvent {
+    ): Event {
         val xs = fingers.map { FloatArray(history + 1) }
         val ys = fingers.map { FloatArray(history + 1) }
         for ((f, finger) in fingers.withIndex()) {
@@ -188,7 +191,7 @@ class GlideGestureComparison {
                 ys[f][h] = finger.y
             }
         }
-        return ReferenceMotionEvent(action, actionIndex, fingers.map { it.id }.toIntArray(), xs, ys)
+        return Event(action, actionIndex, fingers.map { it.id }.toIntArray(), xs, ys)
     }
 
     /**
@@ -221,7 +224,16 @@ class GlideGestureComparison {
     }
 
     private companion object {
-        const val MAX_DIFFERENCES = 20
+        const val ACTION_DOWN = 0
+        const val ACTION_UP = 1
+        const val ACTION_MOVE = 2
+        const val ACTION_CANCEL = 3
+        const val ACTION_POINTER_DOWN = 5
+        const val ACTION_POINTER_UP = 6
+
+        /** The detector's mirror of the glide it follows, which the next touch is aimed from. */
+        val POINTER_DATA = GlideTypingGesture.Detector::class.java.getDeclaredField("pointerData")
+            .apply { isAccessible = true }
         val SWIPE_KEYS = listOf(KeyCode.DELETE, KeyCode.SHIFT, KeyCode.SPACE, KeyCode.CJK_SPACE)
         val KEYS = SWIPE_KEYS + listOf(null, null, null, 'a'.code, 'q'.code, KeyCode.UNSPECIFIED, KeyCode.ENTER, -1, 12_289)
         val KEY_SIZES = listOf(36f, 36f, 32f, 48f, 0f, 1f, -1f, Float.NaN)

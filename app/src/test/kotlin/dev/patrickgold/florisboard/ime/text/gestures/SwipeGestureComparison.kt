@@ -7,18 +7,12 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Puts the swipe detector in Rust ([SwipeGesture.Detector]) up against the Kotlin it replaced,
- * [ReferenceSwipeDetector], wherever this runs: the JVM's tests and, copied in for a check, the
- * phone. It records each difference and how often each outcome was seen, so a caller can tell the
- * runs reached them all. The Kotlin's answers go on a [GoldenTape] as well.
+ * Asks the swipe detector in Rust ([SwipeGesture.Detector]) the questions the Kotlin it replaced
+ * answered, and records its answers on a [GoldenTape] of the Kotlin's (docs/phase6-kotlin-references.md).
+ * It counts how often each outcome was seen, so a caller can tell the runs reached them all.
  */
 class SwipeGestureComparison {
-    val differences = mutableListOf<String>()
     val seen = mutableMapOf<String, Int>()
-
-    private fun check(what: String, input: String, kotlin: Any?, rust: Any?) {
-        if (kotlin != rust && differences.size < MAX_DIFFERENCES) differences += "$what($input): kotlin $kotlin, rust $rust"
-    }
 
     private fun see(what: String) {
         seen[what] = (seen[what] ?: 0) + 1
@@ -39,27 +33,21 @@ class SwipeGestureComparison {
         val density = DENSITIES.random(random)
         val distance = DISTANCES.random(random)
         val velocity = VELOCITIES.random(random)
-
-        override fun toString() = "density $density, distance $distance, velocity $velocity"
     }
 
     /**
      * Random runs of fingers going down, moving, lifting and cancelled, several at once and out of
      * order, with moves around the swipe distance and on the edges between directions.
      */
-    fun swipes(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) { run ->
-        val kotlinListener = Recorder()
-        val rustListener = Recorder()
-        val kotlin = ReferenceSwipeDetector(kotlinListener)
-        val rust = SwipeGesture.Detector(rustListener)
+    fun swipes(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) {
+        val listener = Recorder()
+        val rust = SwipeGesture.Detector(listener)
         var settings = Settings(random)
         val at = mutableMapOf<Int, Pair<Float, Float>>()
-        repeat(steps) { step ->
-            val input = "run $run step $step, $settings"
+        repeat(steps) {
             val id = ID.random(random)
             when (random.nextInt(20)) {
                 0 -> {
-                    kotlin.onTouchEvent(ACTION_DOWN)
                     rust.reset()
                     at.clear()
                 }
@@ -67,43 +55,33 @@ class SwipeGestureComparison {
                 in 2..5 -> {
                     val start = start(random)
                     at[id] = start
-                    kotlin.onTouchDown(id, 0, start.first, start.second, settings.density)
                     rust.down(id, start.first, start.second, settings.density)
                 }
                 in 6..14 -> {
                     val (x, y) = moved(random, at[id] ?: start(random), settings).also { at[id] = it }
                     val always = random.nextInt(4) == 0
-                    val before = kotlinListener.events.size
-                    val kotlinAnswer = kotlin.onTouchMove(id, 0, x, y, settings.density, settings.distance, always)
-                    val rustAnswer = rust.move(id, x, y, settings.density, settings.distance, always)
-                    check("move", "$input, id $id to ($x, $y), always $always", kotlinAnswer, rustAnswer)
-                    tape.record(listOf("move", "$kotlinAnswer"))
-                    see(outcome("move", kotlinListener, before))
+                    val before = listener.events.size
+                    val answer = rust.move(id, x, y, settings.density, settings.distance, always)
+                    tape.record(listOf("move", "$answer"))
+                    see(outcome("move", listener, before))
                 }
                 in 15..17 -> {
                     val (x, y) = moved(random, at[id] ?: start(random), settings)
                     val (velocityX, velocityY) = velocity(random, settings)
                     at.remove(id)
-                    val before = kotlinListener.events.size
-                    val kotlinAnswer = kotlin.onTouchUp(
+                    val before = listener.events.size
+                    val answer = rust.up(
                         id, x, y, velocityX, velocityY, settings.density, settings.distance, settings.velocity,
                     )
-                    val rustAnswer = rust.up(
-                        id, x, y, velocityX, velocityY, settings.density, settings.distance, settings.velocity,
-                    )
-                    check("up", "$input, id $id at ($x, $y), velocity ($velocityX, $velocityY)", kotlinAnswer, rustAnswer)
-                    tape.record(listOf("up", "$kotlinAnswer"))
-                    see(outcome("up", kotlinListener, before))
+                    tape.record(listOf("up", "$answer"))
+                    see(outcome("up", listener, before))
                 }
                 else -> {
                     at.remove(id)
-                    kotlin.onTouchCancel(id)
                     rust.cancel(id)
                 }
             }
-            check("swipes", input, kotlinListener.events.size, rustListener.events.size)
-            check("last swipe", input, kotlinListener.events.lastOrNull(), rustListener.events.lastOrNull())
-            tape.record(listOf("swipes", "${kotlinListener.events.size}", "${kotlinListener.events.lastOrNull()}"))
+            tape.record(listOf("swipes", "${listener.events.size}", "${listener.events.lastOrNull()}"))
         }
     }
 
@@ -116,21 +94,14 @@ class SwipeGestureComparison {
         val (a, b) = EDGE
         val reflections = listOf(a to b, b to a).flatMap { (x, y) -> listOf(x to y, -x to y, x to -y, -x to -y) }
         for ((x, y) in reflections) for (density in listOf(1f, 2f, 4f, 0.5f)) for (scale in listOf(1f, 0.5f, 0.25f, 2f)) {
-            val kotlinListener = Recorder()
-            val rustListener = Recorder()
-            val kotlin = ReferenceSwipeDetector(kotlinListener)
-            val rust = SwipeGesture.Detector(rustListener)
+            val listener = Recorder()
+            val rust = SwipeGesture.Detector(listener)
             val (px, py) = x * scale * density to y * scale * density
-            kotlin.onTouchDown(0, 0, 0f, 0f, density)
             rust.down(0, 0f, 0f, density)
-            val input = "($px, $py) at density $density"
-            val moved = kotlin.onTouchMove(0, 0, px, py, density, 32, true)
-            check("edge move", input, moved, rust.move(0, px, py, density, 32, true))
-            val up = kotlin.onTouchUp(0, px, py, 1e4f, 0f, density, 32, 1900)
-            check("edge up", input, up, rust.up(0, px, py, 1e4f, 0f, density, 32, 1900))
-            check("edge swipes", input, kotlinListener.events, rustListener.events)
-            tape.record(listOf("edge", "$moved", "$up", "${kotlinListener.events}"))
-            see("edge ${kotlinListener.events.first().direction}")
+            val moved = rust.move(0, px, py, density, 32, true)
+            val up = rust.up(0, px, py, 1e4f, 0f, density, 32, 1900)
+            tape.record(listOf("edge", "$moved", "$up", "${listener.events}"))
+            see("edge ${listener.events.first().direction}")
         }
     }
 
@@ -200,8 +171,6 @@ class SwipeGestureComparison {
     }
 
     private companion object {
-        const val MAX_DIFFERENCES = 20
-        const val ACTION_DOWN = 0
         val EDGE = 1952.4448f to 808.7291f
         val ID = listOf(0, 0, 0, 1, 1, 2, 3, 4, 5, -1, -2, 9)
         val DENSITIES = listOf(1f, 1f, 2f, 2f, 4f, 0.75f, 1.5f, 2.625f, 2.75f, 3f, 3.5f, 0.1f, 0f, -2f, Float.NaN)
