@@ -8,6 +8,10 @@
 //!
 //! Lines break greedily at ICU (UAX #14) opportunities, as Compose's default `LineBreak.Simple`
 //! does, with trailing spaces hanging and over-long words split at cluster boundaries.
+//!
+//! Each paragraph runs the way its first strong character does, as Compose's default
+//! `TextDirection.Content` (Android's `FIRSTSTRONG_LTR`) decides it paragraph by paragraph, and
+//! a right-to-left paragraph's lines end at the right edge of Compose's text box.
 use icu_segmenter::{
     LineSegmenter,
     options::{LineBreakOptions, LineBreakStrictness},
@@ -20,6 +24,8 @@ use skrifa::{
     raw::types::{F2Dot14, GlyphId, Tag},
 };
 use std::{collections::HashMap, ops::Range};
+
+use crate::text_direction::{align_right_to_left, rtl};
 
 /// The size Minikin lays non-linear text out at (`static_cast<int>(textSize)`).
 pub fn layout_size(size: f32) -> f32 {
@@ -153,6 +159,7 @@ struct Atom {
 struct Paragraph {
     baseline: f32,
     height: f32,
+    rtl: bool,
 }
 
 /// A line's height and baseline as StaticLayout gives them to Compose: whole pixels from the
@@ -172,10 +179,12 @@ pub fn line_metrics(ascent: f32, descent: f32, line_height: f32) -> (f32, f32) {
 
 /// Convert an unwrapped Parley layout, shaped at the real size without letter spacing, into
 /// Android's wrapped layout. Runs are taken in logical order to break lines, and each line is
-/// then drawn in visual order ([`visual`]). `line_height` is the style's explicit line height in
-/// px, or 0 for the font's own.
+/// then drawn in visual order ([`visual`]). A paragraph that runs the other way from `shaped`'s
+/// base direction ([`crate::text_direction::turned`]) is taken from `other`, the same text shaped from that side, since
+/// parley resolves every paragraph against the one base. `line_height` is the style's explicit
+/// line height in px, or 0 for the font's own.
 pub(crate) fn build(
-    shaped: &parley::Layout<()>,
+    [shaped, other]: [&parley::Layout<()>; 2],
     text: &str,
     line_height: f32,
     letter_spacing: f32,
@@ -186,13 +195,22 @@ pub(crate) fn build(
     let mut paragraphs = Vec::new();
     let mut atoms = Vec::new();
     for (paragraph, line) in shaped.lines().enumerate() {
+        let rtl = rtl(&text[line.text_range()]);
+        let line = match other.get(paragraph) {
+            Some(turned) if rtl != shaped.is_rtl() => turned,
+            _ => line,
+        };
         let m = line.metrics();
         let (height, baseline) = line_metrics(
             m.baseline - m.content_block_min_coord,
             m.content_block_max_coord - m.baseline,
             line_height,
         );
-        paragraphs.push(Paragraph { baseline, height });
+        paragraphs.push(Paragraph {
+            baseline,
+            height,
+            rtl,
+        });
         let mut line_runs: Vec<_> = line.runs().collect();
         line_runs.sort_by_key(|r| r.text_range().start);
         for run in line_runs {
@@ -203,7 +221,12 @@ pub(crate) fn build(
     }
     let mut layout = Layout::default();
     let mut y = 0.0f32;
-    for range in break_lines(text, &atoms, max_width) {
+    let ranges = break_lines(text, &atoms, max_width);
+    let wrapped = ranges
+        .iter()
+        .any(|r| r.end < atoms.len() && r.end > r.start && !atoms[r.end - 1].hard);
+    let mut placed = Vec::new();
+    for range in ranges {
         let line_atoms = &atoms[range];
         let paragraph = line_atoms
             .first()
@@ -213,15 +236,17 @@ pub(crate) fn build(
         };
         let top = y;
         let start = line_atoms.first().map_or(text.len(), |a| a.range.start);
-        let mut line = place(line_atoms, &runs, start, shaped.is_rtl());
+        let (mut line, advance) = place(line_atoms, &runs, start, p.rtl);
         line.top = top;
         line.baseline = top + p.baseline;
         line.height = p.height;
         layout.width = layout.width.max(line.width);
+        placed.push((p.rtl, advance));
         layout.lines.push(line);
         y += p.height;
     }
     layout.height = y;
+    align_right_to_left(&mut layout, &placed, wrapped, max_width);
     layout
 }
 
@@ -334,11 +359,11 @@ fn visual(atoms: &[Atom], rtl: bool) -> Vec<usize> {
     order
 }
 
-/// Position one line's atoms in [`visual`] order. Android shapes each line on its own, so the
-/// line's last glyph keeps no kerning toward the next line, and Minikin drops the half letter
-/// spacing outside the line's first and last clusters (its LEFT_EDGE and RIGHT_EDGE run flags),
-/// in measurement and drawing alike.
-fn place(atoms: &[Atom], runs: &[Run], start: usize, rtl: bool) -> Line {
+/// Position one line's atoms in [`visual`] order from x = 0, with the line's full advance, hanging
+/// spaces included. Android shapes each line on its own, so the line's last glyph keeps no kerning
+/// toward the next line, and Minikin drops the half letter spacing outside the line's first and
+/// last clusters (its LEFT_EDGE and RIGHT_EDGE run flags), in measurement and drawing alike.
+fn place(atoms: &[Atom], runs: &[Run], start: usize, rtl: bool) -> (Line, f32) {
     let tail = atoms.iter().rposition(|a| !a.hard);
     let mut lefts = vec![0.0f32; atoms.len()];
     let mut widths = vec![0.0f32; atoms.len()];
@@ -399,7 +424,7 @@ fn place(atoms: &[Atom], runs: &[Run], start: usize, rtl: bool) -> Line {
     let hanging: f32 = visible.map_or(pen, |v| {
         widths[v + 1..].iter().sum::<f32>() + atoms[v].spacing / 2.0
     });
-    Line {
+    let line = Line {
         range: start..end,
         top: 0.0,
         baseline: 0.0,
@@ -407,7 +432,8 @@ fn place(atoms: &[Atom], runs: &[Run], start: usize, rtl: bool) -> Line {
         width: pen - hanging,
         runs: line_runs,
         carets,
-    }
+    };
+    (line, pen)
 }
 
 /// Greedy line breaking over atoms; returns atom ranges per line.

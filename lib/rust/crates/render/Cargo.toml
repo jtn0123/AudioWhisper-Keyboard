@@ -28,6 +28,8 @@ read-fonts = "=0.47.0"
 # Android-style hinted UI text: unscaled advances and UAX #14 break opportunities.
 skrifa = { version = "=0.49.0", default-features = false, features = ["std"] }
 icu_segmenter = { version = "=2.3.0", default-features = false, features = ["compiled_data"] }
+# Each settings paragraph's direction, from its first strong character's bidi class.
+icu_properties = { version = "=2.3.0", default-features = false, features = ["compiled_data"] }
 vello_cpu = "=0.4.0"
 # The experimental GPU renderer (`hybrid`), only with the feature of that name.
 vello_hybrid = { version = "=0.2.0", default-features = false, features = ["wgpu", "text"], optional = true }

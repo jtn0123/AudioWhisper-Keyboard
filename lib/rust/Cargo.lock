@@ -1666,6 +1666,7 @@ dependencies = [
  "gestures",
  "glifo 0.3.0",
  "icons",
+ "icu_properties",
  "icu_segmenter",
  "input",
  "keys",

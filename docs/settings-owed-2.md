@@ -4,6 +4,7 @@
 [first branch](settings-owed.md).
 
 1. [Backing up runs off the main thread, in its turn among the writes](#backing-up-runs-off-the-main-thread-in-its-turn-among-the-writes)
+2. [Wrapped right-to-left paragraphs end at the right edge](#wrapped-right-to-left-paragraphs-end-at-the-right-edge)
 
 ## Backing up runs off the main thread, in its turn among the writes
 
@@ -41,3 +42,64 @@ holds the first write:
 | `backup-copies-on-main` | the copy runs on the main thread, as before |
 | `backup-packs-on-main` | the zip runs on the main thread |
 | `backup-failure-names-nothing-packed` | a copy that throws is packed and reported `OK` |
+
+## Wrapped right-to-left paragraphs end at the right edge
+
+**Before.** The Rust settings path (`Text::android`) shaped the whole text with one base
+direction, the first strong character's, and placed every line from x = 0. Since
+[script-fallback](script-fallback.md) its lines were in visual order, but a wrapped right-to-left
+paragraph was still left-aligned, and a paragraph that ran the other way from the text's first was
+resolved against the wrong base.
+
+**Now.** Each paragraph takes its direction as Android's `TextView` and Compose's `Text` take it
+(`FIRSTSTRONG_LTR`, Compose's `TextDirection.Content`): the first character whose bidi class is
+L, R or AL, outside isolates, and left to right when there is none (`text_direction::rtl`, from
+`icu_properties`, already in the tree through Parley).
+
+* A right-to-left paragraph that wraps ends every line at the box's right edge, as
+  `ALIGN_NORMAL` places it. The box is the width Compose gives a `Text` that wraps: the maximum.
+* A right-to-left paragraph that does not wrap keeps its place at the text's start. Compose sizes
+  such a `Text` to its own width, rounded up to whole pixels, so a one-line name is not pushed
+  across its row. Its hanging spaces sit at the left, so the line starts at the box minus its full
+  advance.
+* Mixed lines follow their paragraph's direction. A paragraph that runs the other way from the
+  text's first is taken from a second layout shaped with the opposite base
+  (`BaseDirection`), so its spaces and brackets resolve as they would in that paragraph alone.
+  Text whose paragraphs all run one way is shaped once, as before.
+* A left-to-right paragraph is laid out exactly as before.
+
+**Test.** `render/tests/settings_rtl.rs` (5 tests), with made-up Hebrew and Latin paragraphs
+and the device's faces, as `script_fallback.rs` uses them:
+
+* a wrapped Hebrew paragraph starts every line at the right edge, and its short last line does
+  not touch the left;
+* an unwrapped Hebrew line starts at the text start, and its box is whole pixels;
+* a Hebrew-first paragraph with Latin in it starts at the right with the Latin reading left to
+  right; a Latin-first one with Hebrew in it starts at the left;
+* in a two-paragraph text, each paragraph's lines are the lines that paragraph has alone, either
+  way round, including bracketed words, which are mirrored only in a right-to-left paragraph;
+* four left-to-right layouts match, by a digest of every glyph, line and caret, the layouts
+  this branch's base drew.
+
+At the base, the first four failed and the fifth passed. Every settings golden is unchanged.
+
+**Mutations** (`script-fallback-mutations.py`, all caught, with the two settings-order cases it
+already had):
+
+| Case | Fault |
+|---|---|
+| `rtl-lines-not-moved` | right-to-left lines placed from the left, as before |
+| `rtl-box-is-the-widest-line` | a wrapped paragraph's box is its widest line, not the maximum |
+| `rtl-box-not-whole-pixels` | an unwrapped line's box is not rounded up |
+| `rtl-hanging-spaces-not-counted` | the hanging spaces are left out of the line's advance |
+| `first-strong-ignores-latin` | a Latin first strong character is skipped |
+| `direction-of-the-whole-text` | every paragraph takes the text's direction |
+| `turned-paragraph-not-reshaped` | a turned paragraph is resolved against the text's base |
+
+The last one first survived: paragraphs whose only base-dependent characters were spaces drew
+the same glyphs at the same places either way. The bracketed paragraphs now catch it.
+
+**Still owed.** A right-to-left line in a Rust settings field that does not wrap starts at the
+field's left edge. A full-width Compose `TextField` lays its text out at the field's width, so it
+may right-align that line; not checked. Nothing types right-to-left text into a settings field
+today, because no bundled layout is right-to-left (E47).

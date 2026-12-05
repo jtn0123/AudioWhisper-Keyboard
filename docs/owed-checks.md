@@ -125,7 +125,7 @@ row says so.
 
 These need no device. They are listed so they are not lost.
 
-* The Rust settings path places every line from the left, so a wrapped right-to-left paragraph would not be right-aligned. Nothing draws one today: settings strings are English and subtype names are one line. Fix it before any right-to-left translation or multi-line right-to-left text ships. ([script-fallback, what stays owed](script-fallback.md#what-stays-owed))
+* A right-to-left line that does not wrap, in a Rust settings field, starts at the field's left edge; a full-width Compose `TextField` may right-align it. Not checked, and nothing types right-to-left text into a settings field today (E47). Wrapped right-to-left paragraphs end at the right edge since settings-owed-2. ([settings-owed-2, wrapped right-to-left paragraphs](settings-owed-2.md#wrapped-right-to-left-paragraphs-end-at-the-right-edge))
 * GIPHY live results need an API key. ([stage2-consolidation, open items](stage2-consolidation.md#open-items))
 * The settings renderer has no route transition and no dialog enter animation. TalkBack's page scroll jumps where Compose animates it. ([stage4-licences, device results](stage4-licences.md#device-results))
 * Copying the read-only hex value. Step 8 built read-only text selection for the project licence (`project_licence/selection.rs`); the hex field does not use it yet. ([stage4-other-theme, owed](stage4-other-theme.md#owed))

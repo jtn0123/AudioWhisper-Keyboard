@@ -1,6 +1,8 @@
 //! System font registration, fallback and shaping using Parley.
 use parley::fontique::{FontInfoOverride, GenericFamily};
-use parley::{FontContext, FontFamily, FontFamilyName, Layout, LayoutContext, StyleProperty};
+use parley::{
+    BaseDirection, FontContext, FontFamily, FontFamilyName, Layout, LayoutContext, StyleProperty,
+};
 use std::{collections::HashMap, sync::Arc};
 
 pub use crate::font_fallback::{Fallback, Fonts};
@@ -234,10 +236,23 @@ impl Text {
         }
         // Shape at the real size without spacing; Minikin adds spacing per cluster itself and,
         // as the device fixture shows, keeps optional ligatures when spacing is set.
-        let mut shaped = self.shape(text, size, (Font::Sans, false), weight, [line_height, 0.0]);
+        let metrics = [line_height, 0.0];
+        let mut shaped = self.shape(text, size, (Font::Sans, false), weight, metrics);
         shaped.break_all_lines(None);
+        // A paragraph that runs the other way from the text's first is shaped again from its side.
+        let other = crate::text_direction::turned(&shaped, text).then(|| {
+            let base = if shaped.is_rtl() {
+                BaseDirection::Ltr
+            } else {
+                BaseDirection::Rtl
+            };
+            let font = (Font::Sans, false);
+            let mut other = self.shape_from(text, size, font, weight, metrics, base);
+            other.break_all_lines(None);
+            other
+        });
         let layout = Arc::new(crate::android_text::build(
-            &shaped,
+            [&shaped, other.as_ref().unwrap_or(&shaped)],
             text,
             line_height,
             letter_spacing,
@@ -258,7 +273,21 @@ impl Text {
         weight: i32,
         metrics: [f32; 2],
     ) -> Layout<()> {
-        let mut layout = self.build(text, size, font, weight, metrics, &[]);
+        self.shape_from(text, size, font, weight, metrics, BaseDirection::Auto)
+    }
+
+    /// [`Self::shape`], with every paragraph resolved against `base`.
+    fn shape_from(
+        &mut self,
+        text: &str,
+        size: f32,
+        font: (Font, bool),
+        weight: i32,
+        metrics: [f32; 2],
+        base: BaseDirection,
+    ) -> Layout<()> {
+        let build = [size, metrics[0], metrics[1]];
+        let mut layout = self.build(text, build, font, weight, base, &[]);
         if !crate::font_fallback::has_joined(text) {
             return layout;
         }
@@ -266,22 +295,23 @@ impl Text {
         if splits.is_empty() {
             return layout;
         }
-        self.build(text, size, font, weight, metrics, &splits)
+        self.build(text, build, font, weight, base, &splits)
     }
 
     fn build(
         &mut self,
         text: &str,
-        size: f32,
+        [size, line_height, letter_spacing]: [f32; 3],
         (font, italic): (Font, bool),
         weight: i32,
-        [line_height, letter_spacing]: [f32; 2],
+        base: BaseDirection,
         splits: &[usize],
     ) -> Layout<()> {
         let family = self.family(font);
         let mut builder = self
             .context
             .ranged_builder(&mut self.fonts, text, 1.0, true);
+        builder.set_base_direction(base);
         builder.push_default(StyleProperty::FontSize(size));
         builder.push_default(StyleProperty::LetterSpacing(letter_spacing));
         if line_height > 0.0 {

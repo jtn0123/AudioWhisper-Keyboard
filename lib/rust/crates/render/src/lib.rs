@@ -38,6 +38,7 @@ pub mod smartbar_scene;
 mod smartbar_touch;
 pub mod style;
 pub mod text;
+mod text_direction;
 pub mod theme;
 pub mod theme_fonts;
 mod theme_scene;

@@ -5,8 +5,10 @@ panics in every target it names, and the source bytes are always restored. pytho
     python3 -I scripts/script-fallback-mutations.py --check     # only whether every case still applies
 
 The targets are the render crate's `script_fallback` test (each script's fallback faces, the cluster
-split for IPA hints, and right-to-left order on the key-label and settings paths) and awnative's
-`render_fonts` unit tests (the faces crossing the boundary). The Kotlin half, which asks the
+split for IPA hints, and right-to-left order on the key-label and settings paths), its
+`settings_rtl` test (each settings paragraph's direction, and a right-to-left paragraph's lines
+ending at the right edge), and awnative's `render_fonts` unit tests (the faces crossing the
+boundary). The Kotlin half, which asks the
 platform for those faces, is checked on a device: scripts/device-mutations.py's `fonts` family.
 
 Run with no other Cargo operation in this checkout, and do not read the source as the truth while
@@ -30,13 +32,15 @@ RENDER = ROOT / 'lib/rust/crates/render/src'
 TEXT = RENDER / 'text.rs'
 FALLBACK = RENDER / 'font_fallback.rs'
 ANDROID = RENDER / 'android_text.rs'
+DIRECTION = RENDER / 'text_direction.rs'
 FONTS = ROOT / 'lib/rust/crates/awnative/src/render_fonts.rs'
 # Test targets: (package, cargo test arguments).
 TARGETS = {
     'script_fallback': ('render', ['--test', 'script_fallback']),
+    'settings_rtl': ('render', ['--test', 'settings_rtl']),
     'render_fonts': ('awnative', ['--lib', 'render_fonts']),
 }
-SCRIPTS, BOUNDARY = 'script_fallback', 'render_fonts'
+SCRIPTS, BOUNDARY, RTL = 'script_fallback', 'render_fonts', 'settings_rtl'
 CASES = [
     # Each script's faces, as the platform hands them over.
     ('fallbacks-dropped', TEXT, 'register(&mut context, &fonts.fallbacks)', 'register(&mut context, &[])', [SCRIPTS]),
@@ -56,6 +60,17 @@ CASES = [
     # Right to left on the settings path (key labels take Parley's own order).
     ('settings-line-not-reversed', ANDROID, '    if rtl {\n        order.reverse();\n    }\n', '', [SCRIPTS]),
     ('settings-stretch-not-reversed', ANDROID, '        order[i..i + against].reverse();\n', '', [SCRIPTS]),
+    # Each settings paragraph's direction, and where a right-to-left paragraph's lines end.
+    ('rtl-lines-not-moved', DIRECTION, 'let dx = right - advance;', 'let dx = 0.0;', [RTL]),
+    ('rtl-box-is-the-widest-line', DIRECTION, '    let right = if wrapped {\n        limit\n    } else {',
+     '    let right = if false {\n        limit\n    } else {', [RTL]),
+    ('rtl-box-not-whole-pixels', DIRECTION, 'widest.ceil().min(limit)', 'widest.min(limit)', [RTL]),
+    ('rtl-hanging-spaces-not-counted', ANDROID, '    (line, pen)\n}', '    (line, pen - hanging)\n}', [RTL]),
+    ('first-strong-ignores-latin', DIRECTION, 'BidiClass::LeftToRight if isolated == 0 => return false,',
+     'BidiClass::LeftToRight if false => return false,', [RTL]),
+    ('direction-of-the-whole-text', ANDROID, 'let rtl = rtl(&text[line.text_range()]);', 'let rtl = shaped.is_rtl();',
+     [RTL]),
+    ('turned-paragraph-not-reshaped', TEXT, 'crate::text_direction::turned(&shaped, text).then(', 'false.then(', [RTL]),
     # The faces crossing the boundary.
     ('unreadable-ends-the-list', FONTS, 'let Some(font) = mapped(&path) else {\n            continue;',
      'let Some(font) = mapped(&path) else {\n            return Ok(out);', [BOUNDARY]),

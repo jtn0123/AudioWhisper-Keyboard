@@ -156,7 +156,9 @@ and the restored source passes both targets:
 | Settings order | the line not reversed; a stretch not reversed | `script_fallback` |
 | The boundary | an unreadable file ends the list; every file mapped again; array lengths unchecked | `render_fonts` |
 
-All 13 were caught on 2026-12-04.
+All 13 were caught on 2026-12-04. The script has since gained seven paragraph-direction cases
+against `settings_rtl`,
+[settings-owed-2](settings-owed-2.md#wrapped-right-to-left-paragraphs-end-at-the-right-edge).
 
 `scripts/device-mutations.py --family fonts` breaks `RendererFonts` four ways. All four were
 caught at the device check, and each restored build passed:
@@ -225,6 +227,8 @@ Each `RendererFonts` query also costs 45 to 63 ms of a background thread, once f
   S24.
 * **E70**: an E28 `cpu-trials` run on a quiet host, with an Arabic subtype active and the Rust
   renderer on, against main's build.
-* The settings path still places every line from the left. A wrapped right-to-left paragraph
-  would not be right-aligned. Nothing draws one today: settings strings are English, and
-  subtype names are a single line.
+* The settings path still placed every line from the left, so a wrapped right-to-left paragraph
+  was not right-aligned. (Fixed since: each paragraph takes its own direction and a wrapped
+  right-to-left one ends at the right edge,
+  [settings-owed-2](settings-owed-2.md#wrapped-right-to-left-paragraphs-end-at-the-right-edge).
+  A field's unwrapped right-to-left line stays owed there.)
