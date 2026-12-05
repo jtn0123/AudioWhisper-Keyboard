@@ -296,7 +296,8 @@ On this path the first frame posted still has no keys: it drew in under 3 ms, wh
 with keys took 12 to 51 ms. The window shows it, the smartbar over a plain key area, until the
 keys come. A spares the second surface; the empty time is no shorter. Not established: where the
 1.4 to 1.6 s from the process's start to the surface's acquiring goes, and so when the keyboard
-manager is made on this path and how long its layouts take. E73 owes the cause and a fix.
+manager is made on this path and how long its layouts take. E73 found the cause and shortened
+it ([fresh-process-start](fresh-process-start.md)).
 
 **The backdrop before the surface's first frame.** Android can tie a window's first frame to its
 SurfaceView's: with `SurfaceHolder.Callback2.surfaceRedrawNeededAsync`, the window reports its

@@ -8,7 +8,8 @@ they come. This page gives the cause, written before any fix, and what a fix nee
 ([part 3, the fonts kept](#part-3-the-fonts-kept)), then the layouts
 ([part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)). Showing
 nothing until the layouts come, bounded, was built and measured, and not kept
-([part 2, measured and not kept](#part-2-measured-and-not-kept)).
+([part 2, measured and not kept](#part-2-measured-and-not-kept)). Parts 3 and 1 together are
+measured against main at the end ([parts 3 and 1 against main](#parts-3-and-1-against-main)).
 
 1. [Method](#method)
 2. [Where the time goes](#where-the-time-goes)
@@ -18,6 +19,7 @@ nothing until the layouts come, bounded, was built and measured, and not kept
 6. [Part 3, the fonts kept](#part-3-the-fonts-kept)
 7. [Part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)
 8. [Part 2, measured and not kept](#part-2-measured-and-not-kept)
+9. [Parts 3 and 1 against main](#parts-3-and-1-against-main)
 
 ## Method
 
@@ -344,3 +346,44 @@ shown without keys. That gap is now the render thread's first frame landing afte
 own (E75), not the layouts. It removed most black frames, but also the slide-in. So fresh starts
 paid 50 to 100 ms and their slide-in for no shorter keyless window. The decision is in
 [decisions](decisions.md#part-2-of-e73-measured-and-not-kept-2026-12-05).
+
+## Parts 3 and 1 against main
+
+**Measured.** As for part 2, two builds alternated on emulator-5558, with the same logging
+added to both:
+
+- **A** is main, at ccb3abb70.
+- **B** is this branch rebased on it: parts 3 and 1, without part 2.
+
+B had the fonts' answer kept, as after an update; A keeps none. The host was loaded by other work,
+at load averages of 3 to 8.
+
+**Fresh starts.** There were six of each. Times are from the process's start, in ms:
+
+| | A | B |
+|---|---|---|
+| Keys visible | 1,423–1,718 (median 1,476) | 913–1,030 (median 968) |
+| Main thread's wait for the fonts | 650–786 | 0–138, and 0 in 4 of 6 |
+| Layouts reach the keyboard (its first snapshot with keys) | 1,404–1,682 (median 1,446) | 580–947 (median 920) |
+| Window shown without keys | 27–86 (mean 52) | 17–183 (mean 88) |
+| of which black | none | 20–52 (3 of 6) |
+
+The keys come about half a second sooner. On main the window showed late, once its main thread
+had the fonts, by when the layouts were nearly in, so it was without keys only briefly. Now it
+shows well before them, and its surface's first frame comes 80 to 140 ms after them (as measured
+for part 2). Shortening that is E75.
+
+**Cold and warm starts.** There were 19 cold and 16 warm pairs. Times are from the show request,
+in ms:
+
+| | A | B |
+|---|---|---|
+| Cold, keys visible | 219–387 (median 264) | 217–484 (median 246) |
+| Cold, window shown without keys | 20–52 (3 of 19) | 17–108 (4 of 19) |
+| Warm, keys visible | 109–260 (median 128) | 121–284 (median 130) |
+| Black | 0 | 0 |
+
+Against the A start recorded next to it, a cold start of B was 12 ms faster on average (median
+2 ms). A warm one was 5 ms slower on average (median 8 ms), slower in 11 of 16, within the noise
+(standard error 4 ms). The surface's first frame came at the same median, 91 ms after the
+request, in both, so the keyboard's own part of a warm start is unchanged.
