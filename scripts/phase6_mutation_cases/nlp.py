@@ -49,8 +49,9 @@ CASES = [
     ('aim-setting-lost', EVENTS, '(NlpEvent.AIM to WireFlag.encode(aim))', '(NlpEvent.AIM to WireFlag.encode(true))',
      'trace'),
     ('dictionary-never-lent', EVENTS, 'candidate, content != null)', 'candidate, false)', 'trace'),
+    # The null test stays: idOf takes a candidate that is not null, so `if (false)` does not compile.
     ('candidate-id-lost', STATE, 'if (candidate != null) event[NlpEvent.CANDIDATE] =',
-     'if (false) event[NlpEvent.CANDIDATE] =', 'trace'),
+     'if (candidate != null && false) event[NlpEvent.CANDIDATE] =', 'trace'),
     ('plan-not-published', STATE, 'if (WireFlag.decode(plan[NlpEventPlan.PUBLISH])) publish(',
      'if (false) publish(', 'trace'),
     # A tap on a row the StateFlow kept from an equal list: refused again, or found by value, which
