@@ -1090,7 +1090,9 @@ The subtype side is ready for the plain-View root. Nothing it needs is Compose's
   classes: the readers take them, and the presets are parsed from `extension.json` in Kotlin.
 * **The references.** `ReferenceThemeManager` and `ReferenceFlorisImeThemeBaseStyle` stay in
   the test sources while the theme traces run against main, and `ReferenceKeyboardSubtypes` and
-  `ReferenceSubtypeBuildRow` while the subtype traces do.
+  `ReferenceSubtypeBuildRow` while the subtype traces do. Phase 6 has since retired the theme
+  pair: the theme traces check golden digests of their answers
+  ([phase6-kotlin-references](phase6-kotlin-references.md#the-fifth-branchs-verdicts)).
 
 **For item 4, the plain-View root.** The subtype's side is in [what item 4 needs from the
 subtype side](#what-item-4-needs-from-the-subtype-side); the theme's:

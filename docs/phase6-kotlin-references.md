@@ -28,8 +28,9 @@ The verdict column is the plan at `0500aa74f`, changed twice on 2026-11-23. Firs
 took the render path off Compose, Snygg's palette with it, so its references are kept "in flight,
 the Compose-free render path". Then the second branch kept three more that the render path or
 the test drivers stand on, the lead kept three Snygg copies with the palette's two, and two small
-codecs moved to the app family that uses them. [What happened](#what-happened) says, family by
-family, which were retired and which were left.
+codecs moved to the app family that uses them. On 2026-12-04, with the render path on main, the
+fifth branch retired the five Snygg copies kept for it, and their rows say so.
+[What happened](#what-happened) says, family by family, which were retired and which were left.
 
 * **Unused (7 files).** No test reads them: nothing compares against them. They are deleted
   without goldens, since there is nothing to record.
@@ -49,7 +50,8 @@ family, which were retired and which were left.
 * **Snygg's palette (2 files): kept, in flight, the Compose-free render path.**
   `ReferenceSnyggTheme` resolves dynamic colours through Material 3's colour schemes, and
   `ReferenceSnyggAppearanceValue` holds the colour values named by `ColorPalette`. The palette
-  code they guard is that branch's.
+  code they guard is that branch's. Once it landed, the fifth branch retired both
+  ([what happened](#what-happened)).
 * **After that branch** ([phase3-compose-free-path](phase3-compose-free-path.md)): it kept the
   8 render and 2 palette references green without changing them, and added one more,
   `aw/render/ReferenceSnyggPalette.kt` (18 lines): main's `snyggPalette`, verbatim, which
@@ -198,14 +200,14 @@ family, which were retired and which were left.
 | rust boundary | `lib/rust/src/test/kotlin/aw/rust/ReferenceSmartbar.kt` | 138 | ? | `2acffcd62` | SmartbarMatchTest | Retire |
 | snygg | `lib/snygg: ReferenceSnyggAttributes.kt` | 180 | Snygg's SnyggAttributes | `938765749` | SnyggEditorMatchTest, SnyggGrammarMatchTest | Retire |
 | snygg | `lib/snygg: ReferenceSnyggPropertyCodec.kt` | 41 | Snygg's SnyggPropertyCodec | `9f917ec17` | SnyggValueCorpusTest | Retire |
-| snygg | `lib/snygg: ReferenceSnyggPropertySetEditor.kt` | 333 | Snygg's SnyggPropertySetEditor | `6b09d0ca9` | SnyggEditorMatchTest | Keep: in flight, the Compose-free render path |
+| snygg | `lib/snygg: ReferenceSnyggPropertySetEditor.kt` | 333 | Snygg's SnyggPropertySetEditor | `6b09d0ca9` | SnyggEditorMatchTest | Retire (kept for the render path until it landed) |
 | snygg | `lib/snygg: ReferenceSnyggRule.kt` | 137 | Snygg's SnyggRule | `938765749` | SnyggEditorMatchTest, SnyggGrammarMatchTest, SnyggMatchSupport | Retire |
-| snygg | `lib/snygg: ReferenceSnyggSpec.kt` | 149 | Snygg's SnyggSpec | `6b09d0ca9` | SnyggEditorMatchTest | Keep: in flight, the Compose-free render path |
+| snygg | `lib/snygg: ReferenceSnyggSpec.kt` | 149 | Snygg's SnyggSpec | `6b09d0ca9` | SnyggEditorMatchTest | Retire (kept for the render path until it landed) |
 | snygg | `lib/snygg: ReferenceSnyggStylesheet.kt` | 75 | Snygg's SnyggStylesheet | `938765749` | SnyggCompilationMatchTest, SnyggEditorMatchTest, SnyggGrammarMatchTest, SnyggMatchSupport | Retire |
 | snygg | `lib/snygg: ReferenceSnyggStylesheetEditor.kt` | 50 | Snygg's SnyggStylesheetEditor | `6b09d0ca9` | SnyggEditorMatchTest | Retire |
-| snygg | `lib/snygg: ReferenceSnyggTheme.kt` | 137 | Snygg's SnyggTheme | `6b09d0ca9` | InlineChipMatchTest, RenderThemeMatchTest, SnyggCompilationMatchTest, SnyggThemeTest | Keep: in flight, the Compose-free render path (palette) |
-| snygg | `lib/snygg: ReferenceSnyggValueBridge.kt` | 64 | Snygg's SnyggValueBridge | `9f917ec17` | SnyggCompilationMatchTest, SnyggGrammarMatchTest, SnyggMatchSupport, SnyggValueCorpusTest, SnyggValueEdgesMatchTest, SnyggValueMatchTest | Keep: in flight, the Compose-free render path |
-| snygg | `lib/snygg: reference/ReferenceSnyggAppearanceValue.kt` | 160 | Snygg's SnyggAppearanceValue | `9f917ec17` | SnyggValueEdgesMatchTest | Keep: in flight, the Compose-free render path (palette) |
+| snygg | `lib/snygg: ReferenceSnyggTheme.kt` | 137 | Snygg's SnyggTheme | `6b09d0ca9` | InlineChipMatchTest, RenderThemeMatchTest, SnyggCompilationMatchTest, SnyggThemeTest | Retire (kept for the render path, with the palette, until it landed) |
+| snygg | `lib/snygg: ReferenceSnyggValueBridge.kt` | 64 | Snygg's SnyggValueBridge | `9f917ec17` | SnyggCompilationMatchTest, SnyggGrammarMatchTest, SnyggMatchSupport, SnyggValueCorpusTest, SnyggValueEdgesMatchTest, SnyggValueMatchTest | Retire (kept for the render path until it landed) |
+| snygg | `lib/snygg: reference/ReferenceSnyggAppearanceValue.kt` | 160 | Snygg's SnyggAppearanceValue | `9f917ec17` | SnyggValueEdgesMatchTest | Retire (kept for the render path, with the palette, until it landed) |
 | snygg | `lib/snygg: reference/ReferenceSnyggFontValue.kt` | 90 | Snygg's SnyggFontValue | `9f917ec17` | SnyggValueEdgesMatchTest | Retire |
 | snygg | `lib/snygg: reference/ReferenceSnyggIdToValueMap.kt` | 26 | Snygg's SnyggIdToValueMap | `9f917ec17` | SnyggValueMatchTest | Retire |
 | snygg | `lib/snygg: reference/ReferenceSnyggPaddingValue.kt` | 78 | Snygg's SnyggPaddingValue | `9f917ec17` | SnyggValueEdgesMatchTest | Retire |
@@ -229,8 +231,8 @@ family, which were retired and which were left.
 
 ## What happened
 
-Four branches so far, each stopped at a green point between families. **119 references are
-retired.**
+Five branches so far, each stopped at a green point between families. **150 references are
+retired**, and 16 are kept.
 
 * **`all-rust/phase6-kotlin`: dictation, reader and gif.** It retired 30: the 23 `app/src/test`
   copies in dictation (10), reader (9) and gif (4), and the **7 that no test read**
@@ -253,14 +255,20 @@ retired.**
   `ReferenceLatinSuggester` copied no Kotlin, and stays as `FixtureSuggester`. Five families'
   device goldens were written on emulator-5556, and a1's on the host, the only place its
   reference ran.
-* **Kept:** the 8 render references and the 5 they build on, Snygg's 5, and 3 more the second
-  branch kept: `ReferenceKeyboardSubtypes`, `ReferencePlatform` and `ReferenceEditorRange` (with
-  `ReferenceCaps.java`, which the inventory did not count).
-  [Kept, and why](#kept-and-why) lists them.
-* **Held for the render path (26):** settingsui's other 7, theme's 2, snygg's 16 and app's
-  `ReferenceColorSerializer`. The render-path branch moves the palette maths and touches Snygg and
-  the theme editor, so they wait for it to land. Their verdicts above are still the plan;
-  [Kept, and why](#kept-and-why) says why each waits.
+* **`all-rust/phase6-render-references`: the 26 held for the render path, and Snygg's 5.** Once
+  the Compose-free render path was on main, it retired 31, in three deletion commits: theme 2,
+  Snygg 21 (the 16 held and the 5 kept for the palette, whose code is Rust's now) and settingsui 8
+  (its other 7 and app's `ReferenceColorSerializer`). Each one's answers are goldens now. Two
+  pieces of two of them were never copies of shipped code, and moved instead:
+  `ReferenceOtherThemeScreens`' `PickerState` is Jetpref's own picker state, so
+  `SettingsThemeEditorColourMatchTest` compares with the real library, and
+  `ReferenceThemeEditor`'s `CustomRuleComparator` was one call of production's
+  `SnyggStylesheetEditor.compareRules`. None guards Compose code that still ships.
+  [The fifth branch's verdicts](#the-fifth-branchs-verdicts) gives each file's.
+* **Kept (16):** the 8 render references and the 5 they build on, and 3 more the second branch
+  kept: `ReferenceKeyboardSubtypes`, `ReferencePlatform` and `ReferenceEditorRange` (with
+  `ReferenceCaps.java`, which the inventory did not count). [Kept, and why](#kept-and-why) lists
+  them.
 
 ### The method, as built
 
@@ -286,10 +294,11 @@ retired.**
   `AssertionFailedError` in a fresh report, so a mutant that does not compile is never caught,
   and the restored source must pass. The scripts that
   already covered the same code ran beside it. Every script ran at `0500aa74f`, with the case
-  modules copied in, and again at the family's deletion commit. The second and third branches ran
-  each at the family's cases commit, where the references still are, and at its deletion commit. The
-  goldens must catch every case the references caught. Each run is a batch that ends well inside
-  the two-hour limit on a background command, so no worktree is left with a fault in it.
+  modules copied in, and again at the family's deletion commit. The second, third and fifth
+  branches ran each at the family's cases commit, where the references still are, and at its
+  deletion commit. The goldens must catch every case the references caught. Each run is a batch
+  that ends well inside the two-hour limit on a background command, so no worktree is left with a
+  fault in it.
 * **On a device** (`41e522831`). `GoldenTape` keeps its files in a `Store`: `Classpath` is the
   JVM's, and androidTest's `DeviceGoldens` reads the test APK's assets
   (`app/src/androidTest/assets/golden`) and, given `-e referenceGolden write`, has the
@@ -303,9 +312,10 @@ retired.**
 
 ### Goldens
 
-There are 178: 150 under `app/src/test/resources/golden`, 27 under `lib/rust`'s and 1 under
-`lib/kotlin`'s. They hold 95,512 bytes for 48,336,545 answers, the largest file 798 bytes. The first
-branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes), the third 65 (30,694 bytes).
+There are 235: 182 under `app/src/test/resources/golden`, 27 under `lib/rust`'s, 25 under
+`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 122,754 bytes for 51,938,875 answers, the
+largest file 798 bytes. The first branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes),
+the third 65 (30,694 bytes), the fifth 57 (27,242 bytes for 3,602,330 answers).
 The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust after review, 56
 bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
 `backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
@@ -330,6 +340,9 @@ entry whose parent folder the archive does not list, and the extraction now make
 | rust boundary | `c9e59485d` | 27 | 12,371 | 709,341 | lib/rust's ClipboardMatchTest, GlideTrailMatchTest, MediaPresentationMatchTest, NlpPureMatchTest, PanelRulesMatchTest, RendererSmartbarTouchMatchTest, SmartbarMatchTest, NlpMatchTest, NlpHarnessMatchTest |
 | settingsui: drag, scrollbar | `428ce96d1` | 2 | 811 | 643 | SettingsDragMatchTest, SettingsScrollbarMatchTest |
 | settingsui: licences | `5876fe9f7` | 3 | 1,110 | 981 | SettingsLicencesMatchTest |
+| theme | `9d6864f36` | 5 | 2,504 | 750,067 | ThemeMatchTest |
+| snygg | `6378593dd` | 25 | 13,494 | 2,732,134 | lib/snygg's SnyggGrammarMatchTest, SnyggStylesheetMatchTest, SnyggValueMatchTest, SnyggValueEdgesMatchTest, SnyggValueCorpusTest, SnyggCompilationMatchTest, SnyggEditorMatchTest, RenderThemeMatchTest, InlineChipMatchTest |
+| settingsui: the screens, theme editor and colour | `fc24ed43b`, `9e73863f8` | 27 | 11,244 | 120,129 | SettingsUiMatchTest, SettingsGroupOneMatchTest, SettingsGroupTwoMatchTest, SettingsOtherThemeMatchTest, SettingsExtensionsMatchTest, SettingsExtensionEditorMatchTest, SettingsThemeEditorMatchTest, SettingsDerivationMatchTest |
 
 **To write a family's goldens again**, check out its generator commit, where the references
 still are, and run its tests with the variable set. Then run them twice without it, and copy the
@@ -404,6 +417,26 @@ REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
   --tests '*SettingsScrollbarMatchTest' --tests '*SettingsDragMatchTest'
 # 5876fe9f7, settingsui's licence screen
 REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*SettingsLicencesMatchTest'
+```
+
+The fifth branch's, each at its generator commit. `9e73863f8` added each dialog's switch to the
+two transaction tapes that `fc24ed43b` wrote, so the settings goldens are written at the later
+one, where the references still are. Snygg's tests are `lib/snygg`'s.
+
+```sh
+# 9d6864f36, theme
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*.ime.theme.ThemeMatchTest'
+# 6378593dd, snygg
+REFERENCE_GOLDEN=write ./gradlew :lib:snygg:testDebugUnitTest --rerun \
+  --tests '*SnyggGrammarMatchTest' --tests '*SnyggStylesheetMatchTest' --tests '*SnyggValueMatchTest' \
+  --tests '*SnyggValueEdgesMatchTest' --tests '*SnyggValueCorpusTest' --tests '*SnyggCompilationMatchTest' \
+  --tests '*SnyggEditorMatchTest' --tests '*RenderThemeMatchTest' --tests '*InlineChipMatchTest'
+# 9e73863f8, settingsui's screens, theme editor and colour
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
+  --tests '*SettingsUiMatchTest' --tests '*SettingsGroupOneMatchTest' --tests '*SettingsGroupTwoMatchTest' \
+  --tests '*SettingsOtherThemeMatchTest' --tests '*SettingsExtensionsMatchTest' \
+  --tests '*SettingsExtensionEditorMatchTest' --tests '*SettingsThemeEditorMatchTest' \
+  --tests '*SettingsDerivationMatchTest'
 ```
 
 The nlp family's goldens are no longer all main's answers. `fe49b7f86` fixed the stale strip tap
@@ -619,6 +652,50 @@ both ends, while `A1SessionMatchTest` still compared with the reference at the g
 the dictation deletion, `dictation-proof.py` passed on all 7 fixtures twice: from freshly made
 WAVs with 10 timings, and `--jni-free`, with `libsherpa-onnx-jni.so` mapped at none of the 7.
 
+The fifth branch ran each family's cases where the references still are and where they are gone.
+The runs were at the commits below before the branch was rebased twice, onto `b519ab284` and
+`86a64e517`; those bring the zip and locale fixes, which change no file a case edits and no test
+these runs use. Every case caught at both ends was caught by the same targets.
+
+| Family | Script | Before | After |
+|---|---|---|---|
+| theme | `phase6-mutations.py --family theme` (`9f439f5d2`, `a167e0182`) | 27 of 31 | the same 27 of 31 |
+| snygg | `phase6-mutations.py --family snygg` (`01f616f01`, `b332e432d`) | 46 of 47 | the same 46 of 47 |
+| settingsui: the screens, theme editor and colour | `phase6-mutations.py --family settings_screens` (`bc1a18b32` and `27d28b2d3`, `09e87de0b` and `b332e432d`) | 63 of 64 | the same 63 of 64 |
+
+Snygg's after run is at `b332e432d`, the deletion with one fix to three of its tests.
+`SnyggEditorMatchTest`, `SnyggStylesheetMatchTest` and `SnyggValueCorpusTest` caught a failing step
+and threw it again as a plain `java.lang.AssertionError` with the step or path, which the script
+does not count. `rename-keeps-old-key` and `added-rule-wrong-set` failed the editor test that way
+before. `b332e432d` throws it through kotlin.test's `fail(message, cause)` instead, and those two
+ran again before with that change applied, and were caught. Settings ran its first 25 cases at
+`bc1a18b32` and `09e87de0b`, and the rest at `27d28b2d3`, which fixes
+`utility-action-always-shown` (run again there), and `b332e432d`; the three picker cases ran
+before with `1a354e6ac`'s case module copied in. Three cases met a Gradle daemon
+that went away, and their reports held no assertion failure at all: `chip-window-unkeyed` before,
+and `confirm-swap` and theme's `abandoned-load-finishes` after. Each ran again by name at the same
+commit.
+
+No case the references caught got past the goldens. 6 cases are not counted at either end:
+
+* **Caught, but not by an assertion (2):** theme's `clear-ignored` and `failure-kept`. A theme
+  kept after a clear is asked for under a slot `ThemeUpdates` has dropped, so its map throws
+  `NoSuchElementException`; a failed load reported as loaded makes it unwrap the failure, which
+  throws the load's own `SnyggInvalidRuleException`. `ThemeMatchTest` fails at both ends, not by an
+  assertion.
+* **Equivalent mutants (3):**
+  * theme's `abandoned-load-finishes`. `ThemeUpdates` answers every load step with `LOADED` in the
+    same call, so no load is pending when an update starts, and resetting it changes nothing.
+  * theme's `clear-not-reported`. Rust drops its loaded themes but `ThemeUpdates` keeps its map;
+    Rust never hands out a slot twice, so no stale entry is asked for. It leaks the old themes
+    until the next real clear, and changes no answer.
+  * snygg's `weight-in-fifties`. A Kotlin weight reaches Rust as its keyword (`nativeKey`), and
+    Rust makes weights only from keywords, all hundreds, so no weight that is not a hundred
+    reaches the check.
+* **Outside what the references compared (1):** settingsui's `hex-label-zero-line`, the colour
+  dialog's label laid out zero lines tall. Neither the copy nor the goldens hold layout;
+  `settings-ui-mutations.py` catches it in cargo (`settings_ui_other_theme`).
+
 ### Lines deleted
 
 | Commit | What | Files deleted | Counted lines |
@@ -647,6 +724,9 @@ WAVs with 10 timings, and `--jni-free`, with `libsherpa-onnx-jni.so` mapped at n
 | `3618ddada` | suggest: the A1 references, with `SplitWordsTest` | 6 | −287, +81 |
 | `eab92b894` | reader: the voice | 2 | −144, +21 |
 | `82e77004c` | dictation: the device session | 8 | −549, +40 |
+| `a167e0182` | theme | 2 | −481, +11 |
+| `105faa2bf` | snygg | 21 | −2,681, +149 |
+| `09e87de0b` | settingsui: the screens, theme editor and colour | 8 | −1,079, +241 |
 
 Across the first branch the Kotlin is −2,639 and +206 counted lines (`GoldenTape` and its test
 are 176 of the added). The mutation scripts and cases add 325 lines of Python, and cargo gains
@@ -665,6 +745,13 @@ Across the fourth branch the Kotlin and Java are −1,329 and +428 counted lines
 deleted files alone are 997 of them (dictation 487, reader 254, suggest 187 with `SplitWordsTest`,
 lib 58, gif 11). Its Python is +531 and −89 lines, most of it the two new scripts,
 `device-goldens.py` and `device-mutations.py`. Cargo is unchanged.
+
+Across the fifth branch the Kotlin is −4,477 and +1,122 counted lines (net −3,355); the deleted
+files alone are 3,356 of them (Snygg 2,339, settingsui 581, theme 436). Most of the added lines
+are the generators' recording, which the deletions keep: the settings drivers now read each row's
+kind, choices and slider bounds from Rust's nodes, where they read the copies' row models. The
+cases add 398 lines of Python. `lib/snygg`'s tests take `lib/rust`'s test fixtures, for
+`GoldenTape`: one line of its build file. Cargo is unchanged.
 
 ### What moved, and what was found
 
@@ -848,16 +935,65 @@ The fourth branch:
   in all 9 runs without it and right in all 9 with it. All 72 mutate and restore writes in 29
   scripts use it, and `test_mutation_cases.py` fails any other.
 
+The fifth branch:
+
+* **The settings drivers read Rust's nodes.** The settings tests chose what to ask from the
+  copies' row models: each row's kind, a dialog's choices, a slider's bounds, whether a dialog has
+  a switch. They now read those from the nodes Rust draws, and record them, so the goldens hold
+  each screen's shape as well as its answers. `SettingsGroupOneMatchTest`'s
+  `referenceKeysAreDeclaredPreferencesAndBoundsAreFrozen` held the copy's slider keys and bounds
+  to `SettingsRules`, and went with it; a slider's effects, which its bounds decide, are on the
+  transaction tapes. The first generator left each dialog's switch off those two tapes, though
+  the references compared it; `9e73863f8` records it.
+* **What was never a copy moved.** `ReferenceOtherThemeScreens`' `PickerState` implements
+  Jetpref's `JetPrefColorPickerState`, and its `setColor` and `color` are Jetpref's and Compose's
+  own; it is now `SettingsThemeEditorColourMatchTest`'s, and the three picker cases fault the
+  Rust round trip it is compared with. `ReferenceThemeEditor`'s `CustomRuleComparator` called
+  production's `SnyggStylesheetEditor.compareRules` with `FlorisImeUi`'s element names; the test's
+  natives make that call now. `SettingsGroupTwoMatchTest`'s `Facts`, the spell checker and model
+  states it sets up, is fixture data and moved into the test.
+* **A case that could not be caught** (`27d28b2d3`). `utility-action-always-shown` cut the
+  `.shown(…)` call off a builder chain and left the chain dangling, so the mutant did not compile;
+  it now removes the call whole. It was run again at both ends.
+* **Goldens of the inputs.** `snygg-compile-inputs` records the element names
+  `SnyggCompilationMatchTest` reads from `FlorisImeUi.kt`, with `KeyboardMode`'s and
+  `InputShiftState`'s entries and the layouts' key codes, as `theme-trace-inputs` and
+  `snygg-corpus-inputs` record theirs. A new element there fails the golden; it is written again
+  from the Rust after review, as nlp's were, since no reference is left to write it from.
+
+### The fifth branch's verdicts
+
+Each reference held for the render path, and Snygg's five, against the three cases the lead set:
+**1**, its answers are goldens; **2**, a comparison with the real library supersedes it; **3**, it
+guards Compose code that still ships, and stays. None is case 3: the Compose keyboard and settings
+screens these copied are gone from main or are Rust's.
+
+| Reference | Case | Now held by |
+|---|---|---|
+| `ReferenceThemeManager`, `ReferenceFlorisImeThemeBaseStyle` | 1 | `ThemeMatchTest`'s 5 (`theme-trace-*`, `theme-base`) |
+| Snygg's grammar: `ReferenceSnyggRule`, `ReferenceSnyggAttributes`, `ReferenceSnyggStylesheet` | 1 | `snygg-grammar-*`, `snygg-sheet-*`, `snygg-corpus-inputs` |
+| Snygg's values: the 12 under `reference/` (`ReferenceSnyggAppearanceValue` among them), `ReferenceSnyggPropertyCodec`, `ReferenceSnyggValueBridge` | 1 | `snygg-value-*`, `snygg-property-codec` |
+| Snygg's editor: `ReferenceSnyggStylesheetEditor`, `ReferenceSnyggPropertySetEditor`, `ReferenceSnyggSpec` | 1 | `snygg-editor` |
+| `ReferenceSnyggTheme` | 1 | `snygg-compile-*`, `snygg-render-*`, `snygg-inline-chip-*`; the chip test still builds its palettes with materialkolor |
+| `ReferenceSettingsScreens` | 1 | `settings-ui-*` (not `settings-ui-stored-files`, the app family's) |
+| `ReferenceGroupOneScreens` | 1 | `settings-group-one-*`, `settings-plurals`, `settings-routes` |
+| `ReferenceGroupTwoScreens` | 1 | `settings-group-two-*` |
+| `ReferenceOtherThemeScreens` | 1, and 2 for `PickerState` | `settings-other-theme-*`; `SettingsThemeEditorColourMatchTest` against Jetpref |
+| `ReferenceExtensionScreens` | 1 | `settings-extensions-*` |
+| `ReferenceExtensionEditor` | 1 | `settings-extension-editor-*` |
+| `ReferenceThemeEditor` | 1, and production's comparator | `settings-theme-property-names`; `compareRules` itself |
+| `ReferenceColorSerializer` | 1 | `settings-colour-serializer` |
+
+The palette maths these never held is case 2 already: `PaletteMatchTest` and `PaletteArtDiff`
+compare Rust's palette with materialkolor itself (`PaletteArtDiff` on a device), and
+`ReferenceSnyggPalette` stays with them in the render path's tests.
+
 ### Kept, and why
 
 * **Render (8): kept, in flight, the Compose-free render path.** That branch owns
   `app/src/test/.../render`.
 * **What the render references build on (5):** `ReferenceLayoutAssembly`, `ReferencePopupSet`,
   `ReferencePopupGrid`, `ReferenceSwipeGesture` and `ReferenceGlideTypingGesture`.
-* **Snygg (5): kept, in flight, the Compose-free render path.** `ReferenceSnyggTheme` and
-  `ReferenceSnyggAppearanceValue` guard the palette; the lead kept `ReferenceSnyggPropertySetEditor`,
-  `ReferenceSnyggSpec` and `ReferenceSnyggValueBridge` with them, since the render path's branch
-  may touch `lib/snygg`'s palette and colour code.
 * **`ReferenceKeyboardSubtypes`: kept.** Its trace (`SubtypeTraceSides`' main side, which
   `SubtypeMatchTest` runs) is what drives the render reference `ReferenceSubtypeBuildRow`, kept in
   flight. Retire the two together.
@@ -868,28 +1004,5 @@ The fourth branch:
   `TextUtils.getCapsMode`, answers Rust's caps queries; the inventory counted only `.kt` files.
   They stand in for the platform rather than copying code that moved, so there are no answers of
   theirs to record.
-* **Held for the render path (26 files marked "Retire").** The render-path branch moves the palette
-  maths and touches Snygg and the theme editor; the third branch took only copies with nothing to
-  do with colour, palette, Snygg values or the theme editor, and these wait for it:
-  * **settingsui (7).** `ReferenceThemeEditor` is the theme editor's. `ReferenceOtherThemeScreens`
-    holds ThemeScreen's colour and theme-mode rows; the app family changed only where it reads its
-    defaults. `ReferenceGroupOneScreens` and `ReferenceGroupTwoScreens` share their tests with it
-    (the dial plurals and ThemeScreen's routes are asked in the same tests), so they go together.
-    `ReferenceExtensionEditor` and `ReferenceExtensionScreens` decide what the theme extension
-    editor saves and lists (`ThemeExtensionEditor`, the theme editor's model), and that branch
-    changes both screens' Rust test fixtures.
-    `ReferenceSettingsScreens` (KeyboardScreen and HomeScreen) has no colour in it, but its
-    transaction test is driven by the copy's row model (each row's kind, choices and slider
-    bounds); retiring it means a new driver that reads those from Rust's nodes, so it waits for the
-    family's turn rather than being rushed in here.
-  * **theme (2).** The render-path branch changes `ThemeManager.kt`, `ThemeMatchTest` and
-    `ThemeTrace`, which `ReferenceThemeManager` and `ReferenceFlorisImeThemeBaseStyle` are compared
-    in.
-  * **snygg (16).** Snygg's values, held by rule; the render-path branch changes `SnyggPalette`
-    and `SnyggUi`.
-  * **app's `ReferenceColorSerializer`.** Jetpref's colour serializer, read by the colour tests
-    (`SettingsDerivationMatchTest`, `SettingsOtherThemeMatchTest`).
-
-  Each takes the same steps: a generator commit, its cases, the before and after runs, then the
-  deletion commit. A settingsui or theme reference that guards the Material You palette
-  (`SettingsThemeEditorPaletteMatchTest` and its kin) stays with the render path's branch.
+* **The 26 held for the render path, and Snygg's 5,** were retired by the fifth branch once
+  that path was on main ([its verdicts](#the-fifth-branchs-verdicts)).

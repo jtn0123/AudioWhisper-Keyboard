@@ -174,7 +174,9 @@ licence text).
 
 The Snygg references main kept for this branch (`ReferenceSnyggTheme`,
 `ReferenceSnyggAppearanceValue`, `ReferenceSnyggPropertySetEditor`, `ReferenceSnyggSpec`,
-`ReferenceSnyggValueBridge`) were kept green, not replaced.
+`ReferenceSnyggValueBridge`) were kept green, not replaced. Phase 6 has since retired them for
+golden digests of their answers
+([phase6-kotlin-references](phase6-kotlin-references.md#the-fifth-branchs-verdicts)).
 
 **Proof:**
 

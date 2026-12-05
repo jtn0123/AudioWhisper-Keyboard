@@ -426,8 +426,18 @@ Stage 5 packages 1–3, one event family at a time:
   emulator into the test APK's assets, and a1's and the extension maintainer's on the host. Each
   family's device fault is caught before and after; whether a phone gives the emulator's speech
   goldens is owed ([owed-checks P37](owed-checks.md#phone-checks-the-docs-owe)).
-* **Left, the Kotlin half:** app, lib, rust boundary, settingsui, theme and snygg: 58 copies,
-  each retired the same way.
+* **The Kotlin half, the render path's (2026-12-04):** with the Compose-free render path on
+  main, the 26 copies held for it (settingsui 7, theme 2, snygg 16 and app's
+  `ReferenceColorSerializer`) and the 5 Snygg copies kept with the palette are retired: 57 more
+  golden files (27 KB), which catch every mutation the copies caught. `ReferenceOtherThemeScreens`'
+  picker state was Jetpref's own, so the colour test now compares with the real library. 150 of
+  the 166 are retired; the third branch, not listed above, took app, lib, the rust boundary and
+  three settingsui copies.
+* **Left, the Kotlin half (16):** the 8 render references and the 5 they build on, with
+  `ReferenceKeyboardSubtypes`, whose trace drives one of them, go with the render path's tests.
+  `ReferencePlatform`, `ReferenceEditorRange` and `ReferenceCaps.java` stand in for the platform,
+  so there is nothing of theirs to record
+  ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
 
 ## Risks
 
