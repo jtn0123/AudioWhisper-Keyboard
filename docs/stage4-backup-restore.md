@@ -214,8 +214,8 @@ text version code are bad details.
   * `SettingsFilesTest` (6): the intents, the `picked` report, and the queue (waiting reports,
     `idle`, one job at a time, a job that throws, handles taken once).
 * **Updated:** three route-list match tests now expect the two new native routes.
-  `SettingsOtherThemeDevice` now checks both rows open Rust screens. It compiles, but it did not
-  run here (see [Owed](#owed)).
+  `SettingsOtherThemeDevice` now checks both rows open Rust screens. It did not run here; it has
+  since run and passed (see [Owed](#owed)).
 
 ## Emulator check
 
@@ -277,7 +277,9 @@ loses 32. String resources gain 33 and lose 2.
   never writes such a file, but another zip tool might. (Fixed since:
   [zip-parent-dirs](zip-parent-dirs.md).)
 * **The instrumented check did not run.** `SettingsOtherThemeDevice` is updated and compiles.
-  Running it needs the connected test tasks, which this step did not use.
+  Running it needs the connected test tasks, which this step did not use. (Run since, E20: it
+  passed on emulator-5556 on both clocks, through `scripts/settings-device-tests.py`;
+  [settings-device-runs](settings-device-runs.md#e20-and-e23).)
 * **No mutations for these screens.** The existing `backup-opens-restore` mutation still
   applies, and a Rust test also catches it.
 * **Restoring on the main thread**, as Compose did. A large clipboard could make the screen

@@ -137,8 +137,9 @@ Each one is deliberate.
   `SettingsUiMatchTest` include the two routes.
 * **Device** (`SettingsOtherThemeDevice.manager()`, run by `scripts/settings-device-tests.py`):
   picks a theme on the Rust manager, waits for the preference and for the keyboard's preview to
-  start, goes back, and checks the Theme row's TalkBack state and that the preview ended. It
-  compiles; running it is owed (E23).
+  start, goes back, and checks the Theme row's TalkBack state and that the preview ended. It has
+  since run on emulator-5556 and passed on both clocks
+  ([settings-device-runs](settings-device-runs.md#e20-and-e23)), E23.
 * **The gate**, on the code of 709b3ebab: `test`, `lintDebug`, `:lib:rust:check`,
   `oracleCheck`, `checkNativeDeclarations`, `checkJvmLedger`, `assembleDebug` and the
   instrumented tests' compile all pass. 950 JVM tests in 232 files (947 in 231 before), 0
@@ -1169,8 +1170,10 @@ code: `ExtensionEditScreen`, `AppPrefs` and `EnumDisplayEntries` changed only th
 
 ## Owed
 
-* **E23:** run `scripts/settings-device-tests.py ... other-theme` again: `SettingsOtherThemeDevice`
-  now picks the theme on the Rust manager. It compiles but has not run.
+* **E23** (closed): run `scripts/settings-device-tests.py ... other-theme` again:
+  `SettingsOtherThemeDevice` now picks the theme on the Rust manager. It ran on emulator-5556 and
+  passed on both clocks, once ThemeInfo's name getter was kept in the fixture build and the step
+  scrolled to a theme below the fold ([settings-device-runs](settings-device-runs.md#e20-and-e23)).
 * **P15:** the theme manager on the phone: every step above ran on the emulator only. Choose a
   day and a night theme, check that the keyboard previews each and goes back to its own theme on
   leaving, and that TalkBack reads each theme as a day or night theme and says which is chosen.
@@ -1179,9 +1182,12 @@ code: `ExtensionEditScreen`, `AppPrefs` and `EnumDisplayEntries` changed only th
   rule; delete a property and undo it; change the meta; check the keyboard shows the draft; rotate
   with a draft and with the rule editor open; *Save*, then save the extension and choose its theme
   in the manager.
-* **E25:** no instrumented test drives the Rust theme editor, part 3's editors included. The
-  device checks were by hand through agent-device. A `SettingsOtherThemeDevice` step that opens *Manage component*, deletes a
-  property, saves, and reads the workspace's stylesheet file back would hold it.
+* **E25** (closed): no instrumented test drove the Rust theme editor. `SettingsThemeEditorDevice`,
+  the last step of `SettingsOtherThemeDevice`, now opens *Manage component* on a new extension,
+  deletes a property, saves, and reads the workspace's stylesheet back: every other property as it
+  was. A Save that writes nothing and one that writes the theme as loaded each made it fail
+  ([settings-device-runs](settings-device-runs.md#e25-the-theme-editors-save)). Part 3's property
+  and code editors are still checked by hand only.
 * **P20** (closed): the theme manager's *Create* and *Edit* on the phone, after the crash fix
   above. The Compose editor it checked was deleted in compose-removal step 10, part 3; the Rust
   editor's phone check is P26.

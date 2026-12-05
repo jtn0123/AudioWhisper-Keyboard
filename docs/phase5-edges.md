@@ -581,4 +581,5 @@ In [owed checks](owed-checks.md):
   notification, and the previous keyboard became the default.
 * **E51**: `scripts/settings-device-tests.py crash`, end to end, in light and dark. Its crash mode
   was run directly with `am instrument`, in light. The runner changed only to create the failure
-  file first.
+  file first. Closed since [settings-device-runs](settings-device-runs.md#e51): the runner ran it
+  end to end on emulator-5556, and it passed in light and in dark.
