@@ -1,5 +1,5 @@
-"""The renderer, settings groups 1 and 2, Jetpref writes, the write queue, edit-node accessibility and the third-party licences: each case must fail the test its comment names."""
-from .paths import ROOT, BASE, CAT, LIC, SETTINGS, SETTINGS_UI
+"""The renderer, settings groups 1 and 2, Jetpref writes, the write queue, restoring's turn in it, edit-node accessibility and the third-party licences: each case must fail the test its comment names."""
+from .paths import ROOT, BASE, CAT, LIC, SETTINGS, SETTINGS_UI, APP
 
 SYNC_CLEAR, SYNC_SET = ('    (\n        "ONLY_{0}_EVENTS",\n        "enum__clipboard_sync_behavior__only_{1}_events",\n'
                          '        "enum__clipboard_sync_behavior__only_{1}_events__description",\n    ),\n'
@@ -99,6 +99,13 @@ CASES = [
      'queue.enqueue { kotlinx.coroutines.withContext(screen.coroutineContext) { apply(effects) } }'),
     ('gone-screen-told', SETTINGS_UI / 'SettingsWrites.kt',
      '        screen.coroutineContext.job.invokeOnCompletion { screens -= drained }\n', ''),
+    # Restoring runs off the main thread, in its turn among the writes: each must fail BackupRestoreTurnTest.
+    ('restore-skips-the-queue', APP / 'settings/advanced/BackupWork.kt',
+     'queue.exclusive { withContext(io) { restore { steps++ } } }', 'queue.run { withContext(io) { restore { steps++ } } }'),
+    ('restore-on-main', APP / 'settings/advanced/BackupWork.kt',
+     'queue.exclusive { withContext(io) { restore { steps++ } } }', 'queue.exclusive { restore { steps++ } }'),
+    ('restore-failure-stops-the-queue', SETTINGS_UI / 'SettingsWrites.kt',
+     'enqueue { result.completeWith(runCatching { block() }) }', 'enqueue { result.complete(block()) }'),
     # Third-party licences: each must fail SettingsLicencesMatchTest, or a Rust test where named.
     ('licence-set-file-order', LIC / 'data.rs', '    order.sort();\n', '    order.sort_by_key(|o| o.1);\n'),
     ('library-order-code-points', LIC / 'data.rs', 'a.encode_utf16().cmp(b.encode_utf16())', 'a.cmp(b)'),

@@ -8,6 +8,8 @@ import android.provider.DocumentsContract
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
 import com.jtn0123.audiowhisper.rust.*
+import com.jtn0123.audiowhisper.settingsui.SettingsWriteQueue
+import com.jtn0123.audiowhisper.settingsui.settingsWrites
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.cacheManager
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardItem
@@ -18,6 +20,7 @@ import dev.patrickgold.jetpref.datastore.runtime.ImportStrategy
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -39,7 +42,8 @@ object Backup {
     )
 }
 
-/** The archive steps, with no Android in them, done as Compose's Back up and Restore did them. */
+/** The archive steps, done as Compose's Back up and Restore did them, and the turn a restore runs in: no Android
+ * in them. */
 internal object BackupFiles {
     /** Writes [metadata] beside the files in [input] and zips them into [output]: the archive. */
     fun pack(input: File, output: File, metadata: Backup.Metadata): File {
@@ -74,6 +78,20 @@ internal object BackupFiles {
             SettingsUiDone.DATE to date(metadata.timestamp), SettingsUiDone.PRESENT to "$present", SettingsUiDone.DAMAGED to "$damaged")
     }
 
+    /** Restores by [restore] as one plan on [queue], so the writes queued before it land first and those queued after
+     * wait for it, with its file work on [io]: a `RESTORE_APPLY` report. One that stops part-way says how many of its
+     * plan's steps ran; [restore] calls the step it is given after each. */
+    suspend fun restore(queue: SettingsWriteQueue, io: CoroutineContext, restore: suspend (step: () -> Unit) -> Unit): Array<String> {
+        val job = SettingsUiJob.RESTORE_APPLY
+        var steps = 0
+        return try {
+            queue.exclusive { withContext(io) { restore { steps++ } } }
+            done(job, SettingsUiJobResult.OK)
+        } catch (e: Exception) {
+            done(job, SettingsUiJobResult.FAILED, SettingsUiDone.STEPS to "$steps")
+        }
+    }
+
     /** A `DONE` report: [job] ended with [result]; fields not given are empty. */
     fun done(job: String, result: String, vararg fields: Pair<Int, String>): Array<String> {
         val given = fields.toMap()
@@ -85,8 +103,9 @@ internal object BackupFiles {
     }
 }
 
-/** Back up's and Restore's file work, as Rust asks for it. Backing up and restoring run on the main
- * thread as Compose ran them; copying, zipping and unzipping run on the IO dispatcher. */
+/** Back up's and Restore's file work, as Rust asks for it. Backing up runs on the main thread as Compose ran it;
+ * restoring runs in its turn among the settings writes, off the main thread. Copying, zipping and unzipping run on the
+ * IO dispatcher. */
 internal object BackupWork {
     private const val AUTHORITY = "${BuildConfig.APPLICATION_ID}.provider.file"
     /** A backup made and waiting for a place, one a share target may still be reading, one read. */
@@ -179,20 +198,19 @@ internal object BackupWork {
         return report
     }
 
-    /** Restores the read backup; one that stops part-way says how many of its plan's steps ran,
-     * and stays read so it can be tried again. */
+    /** Restores the read backup off the main thread, in its turn among the settings writes; one that stops part-way
+     * stays read so it can be tried again. */
     private suspend fun apply(context: Context, mask: Int, erase: Boolean): Array<String> {
-        val job = SettingsUiJob.RESTORE_APPLY
-        val workspace = read ?: return BackupFiles.done(job, SettingsUiJobResult.GONE)
-        var steps = 0
-        return try {
-            BackupIO.restore(context, workspace, mask, if (erase) ImportStrategy.Erase else ImportStrategy.Merge) { steps++ }
+        val workspace = read ?: return BackupFiles.done(SettingsUiJob.RESTORE_APPLY, SettingsUiJobResult.GONE)
+        val strategy = if (erase) ImportStrategy.Erase else ImportStrategy.Merge
+        val report = BackupFiles.restore(settingsWrites, Dispatchers.IO) { step ->
+            BackupIO.restore(context, workspace, mask, strategy, step)
+        }
+        if (report[SettingsUiDone.RESULT] == SettingsUiJobResult.OK) {
             workspace.close()
             read = null
-            BackupFiles.done(job, SettingsUiJobResult.OK)
-        } catch (e: Exception) {
-            BackupFiles.done(job, SettingsUiJobResult.FAILED, SettingsUiDone.STEPS to "$steps")
         }
+        return report
     }
 
     /** Deletes the archives no screen needs, except one [running] work uses or a share target reads. */

@@ -136,7 +136,7 @@ These need no device. They are listed so they are not lost.
 * A disabled row's node is clickable on Compose and not on Rust. Neither offers the click action. ([stage4-followup4, still owed](stage4-followup4.md#still-owed))
 * Jetpref's store defect is upstream. `SettingsPreference` works around it. ([stage4-followup4, still owed](stage4-followup4.md#still-owed))
 * A Merge restore cannot bring back a setting left at its default, because the backup does not hold it. ([stage4-backup-restore, owed](stage4-backup-restore.md#owed))
-* Restore runs on the main thread, as Compose's did. ([stage4-backup-restore, owed](stage4-backup-restore.md#owed))
+* Back up runs on the main thread, as Compose's did: the preference export and the keyboard, theme and clipboard copies. Restoring moved off it; backing up can take the same turn. ([settings-owed](settings-owed.md#restoring-runs-off-the-main-thread-in-its-turn-among-the-writes))
 * The project licence's horizontal scroll clamps at its ends, where Compose's `horizontalScroll` stretches. ([stage4-licences, where it differs from Compose](stage4-licences.md#where-it-differs-from-compose))
 * A project licence recreated twice before its text has been read saves the held horizontal scroll as zero, so the text reopens at its left edge. The wait is a few milliseconds. ([stage4-licences, the project licence screen](stage4-licences.md#the-project-licence-screen))
 * A hardware keyboard's Ctrl+C and Ctrl+A do nothing on the project licence's selection. ([stage4-licences, where it differs from Compose](stage4-licences.md#where-it-differs-from-compose))

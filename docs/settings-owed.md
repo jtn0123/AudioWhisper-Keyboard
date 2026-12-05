@@ -6,6 +6,7 @@ Four owed items, one commit each, each with a test that failed before its fix:
 
 1. [Writes outlive their screen](#writes-outlive-their-screen)
 2. [Edit nodes take accessibility actions as an EditText does (E33)](#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)
+3. [Restoring runs off the main thread, in its turn among the writes](#restoring-runs-off-the-main-thread-in-its-turn-among-the-writes)
 
 ## Writes outlive their screen
 
@@ -85,3 +86,44 @@ All three failed before the fix.
 | `owner-reports-focus-unfocused` | an edit node never reports focus, as before |
 | `unknown-field-focuses` | `FOCUS` on a field not shown still focuses the editor, as before |
 | `set-text-names-no-field` | Kotlin's `ACTION_SET_TEXT` names no field |
+
+## Restoring runs off the main thread, in its turn among the writes
+
+**Before.** `BackupWork.apply` ran `BackupIO.restore` on the main thread, as Compose did:
+importing the preferences file, clearing and copying the keyboard and theme folders, reading the
+clipboard files and copying their media. A large clipboard could stall the screen. The restore
+also ran beside the settings write queue: a write queued before it could land after the import,
+and the screen could reload from a half-restored store.
+
+**Now.** `BackupFiles.restore` runs the restore as one plan on the process's write queue
+(`SettingsWriteQueue.exclusive`), with its work on the IO dispatcher:
+
+* writes queued before the restore land first, and writes queued after wait for it;
+* while it runs, `pending` counts it, so no screen reloads from a half-restored store; when it
+  lands, each screen reloads once;
+* the report still goes to the screen on the main thread, through the file work queue;
+* a restore that throws reports how many steps ran, as before, and the queue runs on.
+
+Nothing in the restore needs the main thread. The preference store is loaded at start-up on
+`Dispatchers.Default`, and the import goes through the same store; the clipboard's changes are
+queued to its own IO scope.
+
+Backing up still runs on the main thread, as Compose's did. It was not part of this item and is
+listed in [owed-checks](owed-checks.md#not-device-checks-but-still-owed).
+
+**Test.** `BackupRestoreTurnTest` uses the production model with a writer that holds the first
+write, a thread named `main` and one named `io`:
+
+* it queues a write, starts a restore that writes a preference itself (as an import does), then
+  queues a second write. The restore waits for the first, runs on `io`, and the second write
+  lands after it;
+* a restore that throws after two steps reports `FAILED` with two steps, and a write queued
+  after it still lands.
+
+**Mutations** (`settings-ui-mutations.py`, which now counts this suite; all caught):
+
+| Case | Fault |
+|---|---|
+| `restore-skips-the-queue` | the restore runs beside the queue, as before |
+| `restore-on-main` | the restore runs on the main thread, as before |
+| `restore-failure-stops-the-queue` | a restore that throws ends the queue and never reports |

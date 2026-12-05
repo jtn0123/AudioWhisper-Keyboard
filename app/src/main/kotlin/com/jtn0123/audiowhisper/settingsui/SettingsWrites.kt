@@ -3,10 +3,12 @@ package com.jtn0123.audiowhisper.settingsui
 import dev.patrickgold.florisboard.app.FlorisPreferenceModel
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiHistoryHelper
 import dev.patrickgold.jetpref.datastore.model.PreferenceData
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArrayList
@@ -36,6 +38,13 @@ internal class SettingsWriteQueue(scope: CoroutineScope) {
     fun enqueue(plan: suspend () -> Unit) {
         pending++
         plans.trySend(plan).getOrThrow()
+    }
+    /** Runs [block] as one plan: after every plan queued before it, and before every plan queued after. Returns what
+     * it returned, or throws what it threw, and the queue runs on either way. */
+    suspend fun <T> exclusive(block: suspend () -> T): T {
+        val result = CompletableDeferred<T>()
+        enqueue { result.completeWith(runCatching { block() }) }
+        return result.await()
     }
 }
 
