@@ -11,14 +11,13 @@ import dev.patrickgold.florisboard.spellingSubtype
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * Rust's locale decisions (lib/rust/crates/utilities/src/locale.rs and the reader crate's voice language) answer as
- * main's Kotlin did ([ReferenceLocaleDecisions]), on seeded questions: the picker's locales, the preset order, the
- * language key's two names as the system language changes, spelling's subtype and the voice's language.
+ * main's Kotlin did, on seeded questions: the picker's locales, the preset order, the language key's two names as the
+ * system language changes, spelling's subtype and the voice's language. The golden tapes hold the answers of main's
+ * Kotlin, frozen at 96363df27 (docs/phase5-locale.md).
  *
  * The golden files hold no locale name the JDK gives a real locale, which a JDK update may change: presets are named
  * in American English only, among made-up codes and English, and a language key's name is recorded by where it was
@@ -28,13 +27,11 @@ class LocaleDecisionsMatchTest {
     @Test
     fun pickerLocales() {
         val random = Random(SEED)
-        val tape = GoldenTape.ofReference("locale-available")
+        val tape = GoldenTape("locale-available")
         repeat(3_000) {
             val system = List(random.nextInt(0, 24)) { FlorisLocale.fromTag(SYSTEM_TAGS.random(random)) }
             val packs = List(random.nextInt(0, 8)) { FlorisLocale.fromTag(PACK_TAGS.random(random)) }
-            val expected = ReferenceLocaleDecisions.extendedAvailableLocales(system, packs)
-            assertEquals(expected, FlorisLocale.extendedAvailableLocales(system, packs))
-            tape.answer("available", expected.map { it.localeTag() })
+            tape.answer("available", FlorisLocale.extendedAvailableLocales(system, packs).map { it.localeTag() })
         }
         tape.finish()
     }
@@ -42,13 +39,10 @@ class LocaleDecisionsMatchTest {
     @Test
     fun presetOrder() = withDefault(Locale.US) {
         val random = Random(SEED)
-        val tape = GoldenTape.ofReference("locale-presets")
+        val tape = GoldenTape("locale-presets")
         repeat(3_000) {
             val presets = List(random.nextInt(0, 40)) { FlorisLocale.fromTag(PRESET_TAGS.random(random)) }
-            val expected = presets.indices.toMutableList()
-            ReferenceLocaleDecisions.sortPresets(expected) { presets[it] }
-            assertEquals(expected, FlorisLocale.presetOrder(presets))
-            tape.answer("order", expected)
+            tape.answer("order", FlorisLocale.presetOrder(presets))
         }
         tape.finish()
     }
@@ -56,28 +50,23 @@ class LocaleDecisionsMatchTest {
     @Test
     fun languageKeyNames() = withDefault(Locale.US) {
         val random = Random(SEED)
-        val tape = GoldenTape.ofReference("locale-names")
+        val tape = GoldenTape("locale-names")
         val seen = mutableMapOf<String, Int>()
         repeat(2_000) {
             Locale.setDefault(SYSTEMS.first())
-            val subtype = ReferenceLocaleDecisions.SubtypeLanguageName()
-            val default = ReferenceLocaleDecisions.DefaultLanguageName()
-            val rustSubtype = LanguageName()
-            val rustDefault = LanguageName()
+            val subtype = LanguageName()
+            val default = LanguageName()
             repeat(random.nextInt(1, 30)) {
                 val names = DisplayLanguageNamesIn.entries.random(random)
                 when (random.nextInt(6)) {
                     0 -> Locale.setDefault(SYSTEMS.random(random))
                     1 -> {
-                        val expected = default.defaultLanguage(names)
-                        assertEquals(expected, rustDefault.of(Subtype.DEFAULT.primaryLocale, names))
-                        tape.answer("default $names", made(expected, Subtype.DEFAULT.primaryLocale).also { seen.count(it) })
+                        val name = default.of(Subtype.DEFAULT.primaryLocale, names)
+                        tape.answer("default $names", made(name, Subtype.DEFAULT.primaryLocale).also { seen.count(it) })
                     }
                     else -> {
                         val locale = FlorisLocale.fromTag(NAMED_TAGS.random(random))
-                        val expected = subtype.computeLanguageDisplayName(locale, names)
-                        assertEquals(expected, rustSubtype.of(locale, names))
-                        tape.answer("subtype $names", made(expected, locale).also { seen.count(it) })
+                        tape.answer("subtype $names", made(subtype.of(locale, names), locale).also { seen.count(it) })
                     }
                 }
             }
@@ -88,14 +77,13 @@ class LocaleDecisionsMatchTest {
 
     @Test
     fun spellingSubtypes() = withDefault(Locale.US) {
-        val tape = GoldenTape.ofReference("locale-spelling")
+        val tape = GoldenTape("locale-spelling")
         val active = Subtype.DEFAULT.copy(id = 7, primaryLocale = FlorisLocale.fromTag("qaa-QM"))
         for (system in SYSTEMS) {
             Locale.setDefault(system)
             for (mode in SpellingLanguageMode.entries) {
-                val expected = ReferenceLocaleDecisions.spellingSubtype(mode) { active }
-                assertEquals(expected, spellingSubtype(mode) { active })
-                tape.answer(mode.name, listOf(expected === active, expected.id, expected.primaryLocale.languageTag()))
+                val subtype = spellingSubtype(mode) { active }
+                tape.answer(mode.name, listOf(subtype === active, subtype.id, subtype.primaryLocale.languageTag()))
             }
         }
         tape.finish()
@@ -104,7 +92,7 @@ class LocaleDecisionsMatchTest {
     @Test
     fun voiceLanguages() {
         val random = Random(SEED)
-        val tape = GoldenTape.ofReference("locale-voices")
+        val tape = GoldenTape("locale-voices")
         repeat(20_000) {
             val voices = List(random.nextInt(0, 7)) { voice(random) }
             val default = when (random.nextInt(4)) {
@@ -113,9 +101,7 @@ class LocaleDecisionsMatchTest {
                 else -> voices.randomOrNull(random)
             }
             val fallback = Locale.of(VOICE_LANGUAGES.random(random), VOICE_COUNTRIES.random(random))
-            val expected = ReferenceLocaleDecisions.chooseVoice(voices, default, fallback) { it }
-            assertSame(expected, OfflineVoice.choose(voices, default, fallback) { it })
-            tape.answer("voice", voices.indexOf(expected))
+            tape.answer("voice", voices.indexOf(OfflineVoice.choose(voices, default, fallback) { it }))
         }
         tape.finish()
     }
