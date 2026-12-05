@@ -1,6 +1,7 @@
 //! E46: where the base faces lack a glyph, the Rust renderer draws what Compose draws. A subtype's
 //! native name in Arabic or Hebrew comes from the faces Android falls back to for its script, which
-//! the app's `RendererFonts` asks the platform for.
+//! the app's `RendererFonts` asks the platform for. An IPA hint like `◌̃` comes from two faces, as
+//! Minikin splits it, because no one face has both its dotted circle and its mark.
 //!
 //! The faces are the device's: the repository's Roboto Light as the sans-serif face, and Noto
 //! subsets cut from the emulator's system fonts (`fixtures/NOTO-TEXT-SUBSETS.md`). Both paths text
@@ -15,6 +16,8 @@ const HEBREW: &[u8] = include_bytes!("fixtures/noto-sans-hebrew-subset.ttf");
 
 /// The native names of an Arabic and a Hebrew subtype.
 const NAMES: [&str; 2] = ["العربية", "עברית (ישראל)"];
+/// An IPA hint: Roboto has the tilde and not the dotted circle; Noto Sans Symbols the reverse.
+const HINT: &str = "\u{25CC}\u{0303}";
 const SIZE: f32 = 40.0;
 
 fn base() -> Vec<FontBlob> {
@@ -50,6 +53,25 @@ fn missing(text: &mut Text, label: &str) -> [usize; 2] {
         label_missing.filter(|g| g.id == 0).count(),
         settings.filter(|g| g.0 == 0).count(),
     ]
+}
+
+#[test]
+fn an_ipa_hint_draws_its_dotted_circle_and_its_mark() {
+    // Base faces alone, as main has always passed them.
+    let mut text = Text::shared(base());
+    assert_eq!(missing(&mut text, HINT), [0, 0]);
+    assert_eq!(missing(&mut device(), HINT), [0, 0]);
+    // The mark's face is the sans-serif one, so it sits where Roboto puts it over the circle.
+    let layout = text.layout(HINT, SIZE);
+    let runs: Vec<_> = layout
+        .lines()
+        .flat_map(|l| l.runs().collect::<Vec<_>>())
+        .collect();
+    assert_eq!(
+        runs.len(),
+        2,
+        "the circle and the mark are drawn from two faces"
+    );
 }
 
 #[test]

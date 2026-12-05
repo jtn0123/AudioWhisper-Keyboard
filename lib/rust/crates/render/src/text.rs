@@ -248,13 +248,35 @@ impl Text {
         layout
     }
 
+    /// `text` shaped; a cluster that drew the missing glyph is split where Minikin would start a
+    /// new font ([`crate::font_fallback`]) and shaped again.
     fn shape(
+        &mut self,
+        text: &str,
+        size: f32,
+        font: (Font, bool),
+        weight: i32,
+        metrics: [f32; 2],
+    ) -> Layout<()> {
+        let mut layout = self.build(text, size, font, weight, metrics, &[]);
+        if !crate::font_fallback::has_joined(text) {
+            return layout;
+        }
+        let splits = crate::font_fallback::splits(&mut layout, text);
+        if splits.is_empty() {
+            return layout;
+        }
+        self.build(text, size, font, weight, metrics, &splits)
+    }
+
+    fn build(
         &mut self,
         text: &str,
         size: f32,
         (font, italic): (Font, bool),
         weight: i32,
         [line_height, letter_spacing]: [f32; 2],
+        splits: &[usize],
     ) -> Layout<()> {
         let family = self.family(font);
         let mut builder = self
@@ -277,6 +299,11 @@ impl Text {
             weight as f32,
         )));
         builder.push_default(StyleProperty::FontFamily(family));
+        for &at in splits {
+            let end = text[at..].chars().next().map_or(at, |c| at + c.len_utf8());
+            let split = StyleProperty::WordSpacing(crate::font_fallback::SPLIT);
+            builder.push(split, at..end);
+        }
         builder.build(text)
     }
 

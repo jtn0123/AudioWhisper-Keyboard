@@ -1,9 +1,16 @@
 //! The platform's font fallback, for the characters the base fonts do not draw: each script's faces
-//! as Android's own fallback picks them (the app's `RendererFonts` asks the platform).
+//! as Android's own fallback picks them (the app's `RendererFonts` asks the platform), and,
+//! for a cluster no single face covers, the split Minikin makes there.
+//!
+//! Minikin picks a font for each character, so a combining mark that the base's font lacks comes
+//! from another font. Parley picks one font for a whole cluster: where none covers every character
+//! of it, one character draws as the missing-glyph box. IPA's `◌̈` is one: Roboto has the mark and
+//! not the dotted circle, and Noto Sans Symbols the reverse.
 use crate::text::FontBlob;
-use parley::FontContext;
 use parley::fontique::{FamilyId, Script};
+use parley::{FontContext, Layout};
 use std::collections::HashMap;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// A face Android falls back to for one script's characters.
 #[derive(Clone, Debug)]
@@ -66,4 +73,33 @@ pub(crate) fn register(
         }
     }
     scripts
+}
+
+/// The word spacing that splits a cluster: the smallest change Parley counts as a new style, which
+/// ends its shaping item there. It goes only on characters that continue a cluster, and a word
+/// separator, the only character word spacing widens, never continues one, so nothing moves.
+pub(crate) const SPLIT: f32 = f32::EPSILON;
+
+/// Whether `text` has a cluster of more than one character, the only kind [`splits`] can find.
+pub(crate) fn has_joined(text: &str) -> bool {
+    !text.is_ascii() && text.graphemes(true).any(|g| g.chars().nth(1).is_some())
+}
+
+/// Where Minikin would start a new font in `layout`: before each character after the first of a
+/// cluster that drew the missing glyph, as byte offsets in `text`. Breaks `layout`'s lines.
+pub(crate) fn splits(layout: &mut Layout<()>, text: &str) -> Vec<usize> {
+    layout.break_all_lines(None);
+    let mut at = Vec::new();
+    for line in layout.lines() {
+        for run in line.runs() {
+            for cluster in run.clusters().filter(|c| c.glyphs().any(|g| g.id == 0)) {
+                let range = cluster.text_range();
+                let chars = text.get(range.clone()).unwrap_or("").char_indices().skip(1);
+                at.extend(chars.map(|(i, _)| range.start + i));
+            }
+        }
+    }
+    at.sort_unstable();
+    at.dedup();
+    at
 }
