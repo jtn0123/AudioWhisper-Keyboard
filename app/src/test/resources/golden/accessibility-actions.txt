@@ -1,0 +1,11 @@
+# accessibility-actions: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 84
+digest 68b4e412a6679229
+at 1 6aa98ca9d1f8f205
+at 2 1c3a02df637876fe
+at 4 e870ecb94a5d8647
+at 8 8433e9e5424c3d68
+at 16 8d4b0743000f55a9
+at 32 231890d012d6661d
+at 64 510e21424815fb61

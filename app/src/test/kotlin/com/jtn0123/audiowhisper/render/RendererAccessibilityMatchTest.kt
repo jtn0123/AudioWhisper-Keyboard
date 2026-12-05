@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.render
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import com.jtn0123.audiowhisper.rust.SemanticRules
 import com.jtn0123.audiowhisper.rust.RenderProtocol.*
@@ -8,6 +9,11 @@ import java.io.File
 import java.util.Locale
 import kotlin.test.*
 
+/**
+ * Rust's spoken labels for every bundled layout key and quick action against the frozen Compose and
+ * LatinIME rules ([ReferenceAccessibilityLabels]), whose labels are also recorded on golden tapes
+ * (docs/phase6-kotlin-references.md); and the renderer's semantics crossing JNI.
+ */
 class RendererAccessibilityMatchTest {
     @Test fun everyRetainedLayoutAndPopupLabelMatchesComposeAndLatinImeFallback() {
         val files = File("src/main/assets/ime/keyboard").walkTopDown()
@@ -16,6 +22,7 @@ class RendererAccessibilityMatchTest {
         val fixtures = files.flatMap { file -> leaves(Json.parseToJsonElement(file.readText())).toList() }
         assertTrue(fixtures.size > 1000)
         var checks = 0
+        val tape = GoldenTape.ofReference("accessibility-keys")
         for (shift in listOf("unshifted", "shifted_manual", "shifted_automatic", "caps_lock")) {
             val data = fixtures.map { n ->
                 val code = n["code"]?.jsonPrimitive?.intOrNull ?: -902
@@ -27,19 +34,28 @@ class RendererAccessibilityMatchTest {
             }
             val actual = SemanticRules.labels(data.map { it.first }.toIntArray(), data.map { it.second }.toTypedArray(), shift)
             data.forEachIndexed { i, (code, label) ->
-                assertEquals(ReferenceAccessibilityLabels.key(code, label, shift), actual[i], "fixture $i state $shift")
+                val expected = ReferenceAccessibilityLabels.key(code, label, shift)
+                assertEquals(expected, actual[i], "fixture $i state $shift")
+                tape.record(listOf("$code $shift", expected))
                 checks++
             }
         }
+        tape.finish()
         println("Accessibility labels: ${files.size} retained JSON files, ${fixtures.size} key/popup leaves, $checks shift cases")
     }
     @Test fun everyComposeQuickActionAndLitStateAndInsertTextMatches() {
         val data = ReferenceAccessibilityLabels.allActions().keys.map { it to "" } +
             listOf(0 to "whole text, not its first glyph", 0 to "", -902 to "é🙂")
+        val tape = GoldenTape.ofReference("accessibility-actions")
         for (lit in 0..2) {
             val actual = SemanticRules.labels(data.map { it.first }.toIntArray(), data.map { it.second }.toTypedArray(), "unshifted", lit)
-            data.forEachIndexed { i, (code, text) -> assertEquals(ReferenceAccessibilityLabels.action(code,text,lit),actual[i]) }
+            data.forEachIndexed { i, (code, text) ->
+                val expected = ReferenceAccessibilityLabels.action(code, text, lit)
+                assertEquals(expected, actual[i])
+                tape.record(listOf("$code $lit", expected))
+            }
         }
+        tape.finish()
     }
     @Test fun actualSceneSnapshotAndActionPacketsCrossJniWithoutAndroid() {
         KeyboardRenderer(emptyArray()).use { r ->

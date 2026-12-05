@@ -1,0 +1,19 @@
+# accessibility-keys: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 22636
+digest 4bdca9bf803c7a26
+at 1 a2a909cef1920baf
+at 2 6ea44d73605ab62b
+at 4 5fcda7fd7b4db92f
+at 8 e1c1a84dca5d5ea5
+at 16 1b145c08ff4fd996
+at 32 183aaa5cdff048f2
+at 64 07f89958ac1d4159
+at 128 960756979a8d06a4
+at 256 7dacc8ec00f91d82
+at 512 b172f67b2401be35
+at 1024 faa8f81fe1509c77
+at 2048 888b55a25c4b7f3f
+at 4096 77e8e823cc124445
+at 8192 059cae68633e6972
+at 16384 d9c846c9fdfb7331
