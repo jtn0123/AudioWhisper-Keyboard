@@ -3,6 +3,7 @@ package com.jtn0123.audiowhisper.reader
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * Actual frame-head histories plus seeded out-of-order generation, stop, and late callbacks, each
@@ -34,5 +35,21 @@ class PlaybackQueueMatchTest {
                 told = starts.size
             }
         }
+    }
+
+    @Test fun aBlockIsStartedOnceTheHeadPassesItsBeginning() {
+        // Begins and ends mark where a block's audio sits in what has been written, ahead of the
+        // head: a head at 200 is inside a block written from 100 to 500, so it has started and
+        // not finished.
+        val queue = PlayQueue()
+        val started = mutableListOf<Int>()
+        queue.add(0) { started += 0 }
+        queue.begins(0, 100)
+        queue.ends(0, 500)
+        val heard = queue.heard(200)
+        heard.started.forEach { it() }
+        assertEquals(listOf(0), started)
+        assertEquals(0, heard.finished)
+        assertEquals(1, queue.size)
     }
 }

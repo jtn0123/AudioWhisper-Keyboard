@@ -3,6 +3,7 @@ package com.jtn0123.audiowhisper.reader
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -45,6 +46,16 @@ class ReaderRulesMatchTest {
         // The Kotlin cut text forever for 0, and threw StringIndexOutOfBounds for less.
         for (max in listOf(0, -1, Int.MIN_VALUE)) {
             assertFailsWith<IllegalArgumentException> { PageText.utterances("Hi.", max) }
+        }
+    }
+
+    @Test
+    fun everyListBulletIsDroppedFromABlocksStart() {
+        // PageText.blocks drops list bullets, which are • ◦ ▪ ▫ ‣ ⁃ · with the spaces after them,
+        // so a bullet of any of those kinds leaves only the words it marks.
+        for (bullet in "\u2022\u25E6\u25AA\u25AB\u2023\u2043\u00B7") {
+            val blocks = PageText.blocks(listOf(TextBlock("$bullet\u00A0two words", 0, 10)))
+            assertEquals(listOf("two words"), blocks.map { it.text }, "U+%04X".format(bullet.code))
         }
     }
 

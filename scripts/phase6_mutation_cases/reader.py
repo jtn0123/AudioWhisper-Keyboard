@@ -20,7 +20,10 @@ CASES = [
      '        if space && last_space && unit == SPACE {\n', 'rules'),
     # Pieces joined into blocks: what joins them, the bullets dropped, the edges kept.
     ('brace-joins-nothing', READER + 'page_text.rs', "    b'}' as u16,\n", "    b'{' as u16,\n", 'rules'),
-    ('middle-dot-kept', READER + 'page_text.rs', '0x2023, 0x2043, 0x00B7, SPACE', '0x2023, 0x2043, SPACE', 'rules'),
+    # A second no-break space where the middle dot was: BULLETS is a [u16; 9], so dropping the dot
+    # outright would not compile, and a compilation failure never counts.
+    ('middle-dot-kept', READER + 'page_text.rs', '0x2023, 0x2043, 0x00B7, SPACE', '0x2023, 0x2043, 0x00A0, SPACE',
+     'rules'),
     ('flat-pieces-count', READER + 'page_text.rs', '.filter(|it| it.bottom > it.top)', '.filter(|it| it.bottom >= it.top)',
      'rules'),
     # After a scroll: the anchor, and the recent blocks skipped.
