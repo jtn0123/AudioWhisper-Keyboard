@@ -174,7 +174,8 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         stage("theme:manager:$row")
         h.click(row)
         h.settle()
-        onRust(label)
+        // The manager's own first row: the theme picked can be below the fold, as the Material You night theme is.
+        onRust("Create theme extension")
         h.reveal(label)
         h.click(label)
         h.waitFor("$row choice not stored", condition = stored)
