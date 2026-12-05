@@ -213,7 +213,8 @@ Parts of four more serve only the fallback, noted in their ledger rows:
 frozen, test-only, in `ReferenceKeyGraph.kt`: b10bee9b1's `TextKeyboard`, `TextKey.compute`,
 `LayoutManager.mergeLayouts`, the popup merging and the evaluator's choices, with ICU4J standing
 in for Android's ICU. The same synthetic platform answers both sides' casing and mark questions,
-so a difference is the graph's, never the platform's.
+so a difference is the graph's, never the platform's. Phase 6 has since swapped the frozen graph
+for golden digests of its answers ([phase6-kotlin-references](phase6-kotlin-references.md#the-sixth-branchs-verdicts)).
 
 **What a state is.** Each of 50,000 states per seed picks a build (four times in five one
 already built, as the keyboard cache reuses them; otherwise a new one) and facts for it, computes
@@ -285,7 +286,8 @@ loaded host.
 **The smartbar** (`SmartbarActionsMatchTest`): 20,000 seeded smartbars, each with 5–11 random
 actions (none, insert-text with awkward texts, insert-key with random types, codes and labels),
 random settings, dictation, read-aloud and level states, and a key graph computed for random
-facts. Main's choices (`ReferenceSmartbarActions.kt` driving the frozen evaluator) and the Rust
+facts. Main's choices (`ReferenceSmartbarActions.kt` driving the frozen evaluator, golden digests since
+phase 6) and the Rust
 plan answered from the graph match on whether the bar is expanded, what the toggle targets, every
 code and flag, every icon and every label, **except two intended label fixes, both counted**:
 
@@ -570,8 +572,8 @@ Not device checks, still owed:
 
 * **The Kotlin graph, at step K.** `LayoutManager`, `TextKeyboardCache`, `TextKey` and
   `TextKeyboard`, and the Compose-only parts of `KeyData`, `TextKeyData`, `PopupSet` and
-  `LayoutAssembly` (above), are deleted with the Compose keyboard, and the trace's frozen
-  `ReferenceKeyGraph.kt` with them once it has served its purpose.
+  `LayoutAssembly` (above), are deleted with the Compose keyboard. Phase 6 has
+  already retired the trace's frozen `ReferenceKeyGraph.kt` onto golden digests of its answers.
 * From item 1: retiring the per-step NLP operations once the frozen reference no longer needs
   them.
 

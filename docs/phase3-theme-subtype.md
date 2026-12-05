@@ -682,7 +682,9 @@ its subtype.
 `SubtypeMatchTest` runs three seeds (20261122, 11, 31337) of 50,000 states each against frozen
 test-only copies of main's code: `ReferenceKeyboardSubtypes.kt` (main's `SubtypeManager`, with its
 plans) and `ReferenceSubtypeBuildRow.kt` (main's key graph build row and cache key). Main's side
-and the branch's each run over their own settings, coroutine scope and queued dispatcher.
+and the branch's each ran over their own settings, coroutine scope and queued dispatcher. Phase 6
+has since swapped both copies for golden digests of main's answers, so only the branch's side
+runs ([phase6-kotlin-references](phase6-kotlin-references.md#the-sixth-branchs-verdicts)).
 
 Each state is one event, fed to both:
 
@@ -1092,9 +1094,10 @@ The subtype side is ready for the plain-View root. Nothing it needs is Compose's
   classes: the readers take them, and the presets are parsed from `extension.json` in Kotlin.
 * **The references.** `ReferenceThemeManager` and `ReferenceFlorisImeThemeBaseStyle` stay in
   the test sources while the theme traces run against main, and `ReferenceKeyboardSubtypes` and
-  `ReferenceSubtypeBuildRow` while the subtype traces do. Phase 6 has since retired the theme
-  pair: the theme traces check golden digests of their answers
-  ([phase6-kotlin-references](phase6-kotlin-references.md#the-fifth-branchs-verdicts)).
+  `ReferenceSubtypeBuildRow` while the subtype traces do. Phase 6 has since retired both
+  pairs: the traces check golden digests of their answers
+  ([the fifth branch](phase6-kotlin-references.md#the-fifth-branchs-verdicts),
+  [the sixth](phase6-kotlin-references.md#the-sixth-branchs-verdicts)).
 
 **For item 4, the plain-View root.** The subtype's side is in [what item 4 needs from the
 subtype side](#what-item-4-needs-from-the-subtype-side); the theme's:

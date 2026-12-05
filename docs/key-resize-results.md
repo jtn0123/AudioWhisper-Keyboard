@@ -197,5 +197,6 @@ was typed before it ("thec " for "the c") and one tapped over a held delete was 
 Both now go up, typed, when another finger lands (`input::pointer::rolls`), unless their finger
 has swiped (a cursor swipe goes on under the letter) or been held long. Shift and the other keys
 a second finger plays chords with stay down. The test transcription of the Compose controller
-(`ReferenceRendererTouch`) states the rule on its own, so `RendererTouchMatchTest`'s 1,800 seeded
-multi-pointer runs still hold the two renderers to the same actions.
+(`ReferenceRendererTouch`) stated the rule on its own, and phase 6 recorded its answers as the
+`renderer-touch-seeded` golden, so `RendererTouchMatchTest`'s 1,800 seeded multi-pointer runs still
+hold the Rust renderer to the Compose controller's actions.

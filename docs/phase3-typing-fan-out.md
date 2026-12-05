@@ -225,7 +225,7 @@ see the difference; the save delays are equal.
 `SmartbarActionsMatchTest` runs 20,000 seeded smartbars through two sides:
 
 * a frozen copy of main's choices (`ReferenceSmartbarActions.kt`, `RendererSmartbar.kt` lines
-  98 and 102–126 at f1fdf3f34);
+  98 and 102–126 at f1fdf3f34), which phase 6 swapped for golden digests of its answers;
 * the Rust plan through `SmartbarShown`.
 
 The smartbars vary every layout, flip, setting, incognito mode, dictation state, reading state
