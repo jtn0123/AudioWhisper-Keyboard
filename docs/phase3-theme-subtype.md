@@ -1051,7 +1051,9 @@ Added to [owed-checks](owed-checks.md):
   right-to-left layout, and the mode and language keys timed with a finger on main's build and
   this one.
 * **E46**: the Rust renderer draws an Arabic subtype name, and some IPA hint glyphs, as boxes.
-  Check the name on main and find the renderer's font fallback.
+  Check the name on main and find the renderer's font fallback. Closed 2026-12-04: Rust now
+  falls back to the face Android picks for each script, and splits a cluster no one face
+  covers ([script-fallback](script-fallback.md)).
 * **E47**: no bundled layout is non-Latin or right-to-left. Install one of each and add, draw,
   switch to and type on it, on both renderers.
 * **E48**: `RendererAccessibility.refresh` parses the whole semantic snapshot on the main thread
