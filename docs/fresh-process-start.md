@@ -6,7 +6,8 @@ first frame posted has no keys, and the window shows the smartbar over a plain k
 they come. This page gives the cause, written before any fix, and what a fix needs (see
 [what a fix needs](#what-a-fix-needs)). The window is to show nothing until the layouts come,
 bounded. The fix is committed a part at a time, the fonts first
-([part 3, the fonts kept](#part-3-the-fonts-kept)).
+([part 3, the fonts kept](#part-3-the-fonts-kept)), then the layouts
+([part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)).
 
 1. [Method](#method)
 2. [Where the time goes](#where-the-time-goes)
@@ -14,6 +15,7 @@ bounded. The fix is committed a part at a time, the fonts first
 4. [The cause](#the-cause)
 5. [What a fix needs](#what-a-fix-needs)
 6. [Part 3, the fonts kept](#part-3-the-fonts-kept)
+7. [Part 1, the layouts off the main thread](#part-1-the-layouts-off-the-main-thread)
 
 ## Method
 
@@ -231,3 +233,55 @@ a plain key area for longer: 184 to 366 ms, against 0 to 114. On four of the ten
 showed black for 34 to 126 ms. By the timing, that is the surface's area before the render
 thread's first frame. The window's own frame now comes up to about 110 ms before that frame,
 where A's wait for the fonts had held it back. Parts 1 and 2 come next.
+
+## Part 1, the layouts off the main thread
+
+**What changed.** Each extension index now also publishes its list to a `StateFlow`, set before
+the `LiveData` posts it. `KeyboardManagerResources` parses the keyboard extensions from that flow
+on the keyboard manager's own threads, into one `StateFlow` of everything they give the keyboard
+(`KeyboardResources`). The keyboard manager computes the keyboard again from it, and
+`RustKeyGraphs`, `LayoutManager`, the subtype manager's currency sets, the editor's composers and
+the punctuation rules read it. The `LiveData` stay, posted from the same parse, for the settings
+screen. Nothing on the way from the assets to the keyboard waits for the main thread now.
+
+`KeyboardResourcesTest` parses the bundled extensions on a thread standing in for the keyboard
+manager's. The host has no main thread to post to, so the old path could not deliver them there
+at all.
+
+**Measured.** As for part 3, with two temporary builds alternated on emulator-5558:
+
+- **A** is part 3.
+- **B** is part 3 and this change.
+
+Both had the fonts' answer kept. The host was loaded by other work, at load averages of 6 to 9.
+
+**Fresh starts.** There were five of each. Times are from the process's start, in ms:
+
+| | A | B |
+|---|---|---|
+| Keys visible | 1,154–1,394 (mean 1,229) | 1,021–1,218 (mean 1,102) |
+| Layouts reach the keyboard (its first snapshot with keys) | 804–1,267 (mean 1,068) | 649–1,013 (mean 860) |
+| Window shown without keys | 114–442 (mean 256) | 55–257 (mean 153) |
+| of which black | 152 (1 of 5) | 68 (1 of 5) |
+| Main thread's wait for the fonts | 0–82 | 0–85 |
+
+The layouts reach the keyboard about 0.2 s sooner, no longer waiting for the window's first
+traversal to end. They came 186 to 583 ms after the system's show request.
+
+**Cold and warm starts.** There were 14 cold and 8 warm pairs. Times are from the show request,
+in ms:
+
+| | A | B |
+|---|---|---|
+| Cold, keys visible | 241–329 (median 250) | 242–345 (median 256) |
+| Cold, window shown without keys | 45 (1 of 14) | 17 and 22 (2 of 14) |
+| Warm, keys visible | 123–168 (median 144) | 134–198 (median 158) |
+| Black | 0 | 0 |
+
+On these paths the layouts were in long before the show, and this change does nothing there. The
+first two warm pairs were 19 and 71 ms slower in B. The six recorded after them to check were 150
+against 153 ms on average, three of them faster in B, so this is taken to be noise.
+
+**What it leaves.** The keys come about 0.13 s sooner on this path, and the window shows without
+them for about 0.1 s less. But the root view is still attached before the extensions are read, so
+the first frame still has no keys. Part 2 holds the window back until they come.

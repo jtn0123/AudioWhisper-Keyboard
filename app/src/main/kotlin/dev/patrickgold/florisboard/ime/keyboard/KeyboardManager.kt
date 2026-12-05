@@ -102,13 +102,14 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     ).also { it.keyEventReceiver = this }
 
     init {
-        scope.launch(Dispatchers.Main.immediate) {
-            resources.anyChanged.observeForever {
-                updateActiveEvaluators {
-                    keyboardCache.clear()
-                    rustKeyGraphs.clear()
-                }
+        // Off the main thread, which may be busy showing the keyboard that waits for them.
+        resources.current.collectLatestIn(scope) {
+            if (it != null) updateActiveEvaluators {
+                keyboardCache.clear()
+                rustKeyGraphs.clear()
             }
+        }
+        scope.launch(Dispatchers.Main.immediate) {
             prefs.keyboard.numberRow.asFlow().collectLatestIn(scope) {
                 updateActiveEvaluators {
                     keyboardCache.clear(KeyboardMode.CHARACTERS)

@@ -50,7 +50,7 @@ class SubtypeManager internal constructor(
     private val session: SubtypeSession = SubtypeSession(),
 ) {
     constructor(context: Context) : this(PreferenceSubtypeStore(), context.keyboardManager().let { manager ->
-        { manager.value.resources.currencySets.value }
+        { manager.value.resources.current.value?.currencySets }
     }, CoroutineScope(Dispatchers.Default))
 
     private val _subtypesFlow = MutableStateFlow(listOf<Subtype>())

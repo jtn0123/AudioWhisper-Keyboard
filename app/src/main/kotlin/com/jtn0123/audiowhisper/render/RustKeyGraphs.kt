@@ -76,8 +76,8 @@ internal class RustKeyGraphs(private val context: Context, private val manager: 
     }
 
     private fun build(mode: KeyboardMode, facts: SubtypeFacts): Array<String> {
-        val layouts = manager.resources.layouts.value
-        val mappings = manager.resources.popupMappings.value
+        val layouts = manager.resources.current.value?.layouts
+        val mappings = manager.resources.current.value?.popupMappings
         val files = subtypeFiles(
             facts,
             { (type, name) -> layouts?.get(type)?.get(name)?.modifier },

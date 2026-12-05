@@ -138,7 +138,7 @@ class NlpManager(context: Context) {
      * @return The punctuation rule or a fallback.
      */
     fun getPunctuationRule(subtype: Subtype): PunctuationRule {
-        return keyboardManager.resources.punctuationRules.value
+        return keyboardManager.resources.current.value?.punctuationRules
             ?.get(subtype.punctuationRule) ?: PunctuationRule.Fallback
     }
 

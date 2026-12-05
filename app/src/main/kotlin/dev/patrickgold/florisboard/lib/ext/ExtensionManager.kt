@@ -41,6 +41,8 @@ import dev.patrickgold.florisboard.lib.io.loadJsonAsset
 import dev.patrickgold.florisboard.lib.observeAsNonNullState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -134,9 +136,9 @@ class ExtensionManager(context: Context) {
     }
 
     fun getExtensionById(id: String): Extension? {
-        keyboardExtensions.value?.find { it.meta.id == id }?.let { return it }
-        themes.value?.find { it.meta.id == id }?.let { return it }
-        languagePacks.value?.find { it.meta.id == id }?.let { return it }
+        keyboardExtensions.indexed.value?.find { it.meta.id == id }?.let { return it }
+        themes.indexed.value?.find { it.meta.id == id }?.let { return it }
+        languagePacks.indexed.value?.find { it.meta.id == id }?.let { return it }
         return null
     }
 
@@ -163,6 +165,13 @@ class ExtensionManager(context: Context) {
         private var fileObserver: FileObserver? = null
         private val initGuard = Mutex()
         private val refreshGuard = Mutex()
+        private val _indexed = MutableStateFlow<List<T>?>(null)
+
+        /**
+         * The index as last read, from any thread; null until it is first read. It is set before
+         * the LiveData's value, which reaches the main thread only once that thread is free.
+         */
+        val indexed = _indexed.asStateFlow()
 
         init {
             value = emptyList()
@@ -198,6 +207,7 @@ class ExtensionManager(context: Context) {
 
         private fun refresh() {
             val dynamicExtensions = staticExtensions + indexInternalModule()
+            _indexed.value = dynamicExtensions
             postValue(dynamicExtensions)
         }
 
