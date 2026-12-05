@@ -4,6 +4,7 @@ import com.jtn0123.audiowhisper.golden.GoldenTape
 import java.io.File
 import java.util.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class BoundaryGlideMatchTest {
@@ -31,6 +32,27 @@ class BoundaryGlideMatchTest {
         }
     }
 
+    @Test fun anNgramTakesAQuarterAndAHundredthPerStepOffItsGuess() {
+        // glide_ranker.rs: an n-gram takes 0.25 off its guess's cost, plus 0.01 for each step it
+        // rises above the word alone, up to 0.6. A guess costing 1 with a rise of r lands at
+        // 0.75 - 0.01r, so a rival with no context at 0.75 - 0.0105r comes ahead of it.
+        val file = TestDictionaries.shipped
+        checkNotNull(LatinDictionaryEngine.open(file.path, 0, file.length(), LOCALE)).use { engine ->
+            val pairs = CANDIDATES.flatMap { before -> CANDIDATES.map { PreviousWords(listOf(before), false) to it } }
+            val (previous, word) = pairs.first { (previous, word) -> rise(engine, previous, word) in 1..34 }
+            val rival = CANDIDATES.first { engine.ngramProbability(previous, it) == NOT_A_PROBABILITY }
+            val rise = rise(engine, previous, word)
+            val guesses = listOf(GlideGuess(word, 1f), GlideGuess(rival, 0.75f - 0.0105f * rise))
+            assertEquals(listOf(rival, word), GlideRanker(LearnedWords(null), engine).rank(guesses, previous))
+        }
+    }
+
+    /** How far [word]'s n-gram after [previous] rises above its probability alone, or -1 for none. */
+    private fun rise(engine: LatinDictionaryEngine, previous: PreviousWords, word: String): Int {
+        val ngram = engine.ngramProbability(previous, word)
+        return if (ngram == NOT_A_PROBABILITY) -1 else ngram - engine.probability(word).coerceAtLeast(0)
+    }
+
     private fun nativeContextAndRankMatch(file: File, tape: GoldenTape) {
         checkNotNull(LatinDictionaryEngine.open(file.path, 0, file.length(), "en_US")).use { engine ->
             val random = Random(20261114L)
@@ -51,5 +73,12 @@ class BoundaryGlideMatchTest {
                 tape.answer("rank", GlideRanker(history, lookup).rank(guesses, previous))
             }
         }
+    }
+
+    private companion object {
+        const val LOCALE = "en_US"
+        val CANDIDATES = listOf("the", "of", "to", "and", "in", "is", "it", "you", "that", "was", "for", "on",
+            "are", "with", "as", "he", "be", "at", "this", "have", "from", "or", "one", "had", "by", "not", "but",
+            "what", "all", "were", "we", "when", "your", "can", "said", "there", "use", "an", "each", "which")
     }
 }

@@ -1,8 +1,15 @@
 """Typing suggestions' rules, suggester, learner, word stores and swipe ranking (SuggestRulesMatchTest,
 LatinRulesMatchTest, WordStoresMatchTest, SwipeRulesMatchTest), the learner and glide ranker at the
 JNI boundary (BoundaryLearnerMatchTest, BoundaryGlideMatchTest) and the learner behind the NLP
-manager (NlpLearningMatchTest). consolidation-mutations.py's `learner` and `glide` items break the
-boundary too. The LatinIME port itself is latin-mutations.py's."""
+manager (NlpLearningMatchTest, and WordLearnerTest for a word finished or undone where the last one
+began, which the seeded session almost never reaches). consolidation-mutations.py's `learner` and `glide` items break the
+boundary too. The LatinIME port itself is latin-mutations.py's.
+
+Left out as equivalent: scoring a correction whose decoder score is 0 (the formula gives 0 too: 0
+times a weight in (0, 1]); letting the acronym's own index count as one ahead of it (the search for
+one ahead skips that index, so `>=` and `>` agree); and taking a CR followed by a CR, not by an LF, as
+one line break (that changes only how many empty lines a file has, and both stores that read lines
+drop empty ones; suggest's cargo test splits_as_read_lines_does catches it in `lines` itself)."""
 SUGGEST = 'lib/rust/crates/suggest/src/'
 MODULE = ':app'
 TARGETS = {
@@ -13,6 +20,7 @@ TARGETS = {
     'boundary-learner': ['*BoundaryLearnerMatchTest'],
     'boundary-glide': ['*BoundaryGlideMatchTest'],
     'nlp-learning': ['*NlpLearningMatchTest'],
+    'learner': ['*WordLearnerTest'],
 }
 CASES = [
     # Characters, case and the words before: what a word is, and what it was typed after.
@@ -25,8 +33,6 @@ CASES = [
     ('two-words-before', SUGGEST + 'previous_words.rs', 'pub const MAX_COUNT: usize = 3;',
      'pub const MAX_COUNT: usize = 2;', 'rules'),
     # Auto-correction's score, edit distance and base letters, and undoing one.
-    ('zero-score-scored', SUGGEST + 'auto_correction.rs', 'if score <= 0 || distance >= length {',
-     'if score < 0 || distance >= length {', 'rules'),
     ('transposition-misread', SUGGEST + 'auto_correction.rs', '&& b[j] == a[i - 1] {', '&& b[j] == a[i] {', 'rules'),
     ('base-letters-latin-1-only', SUGGEST + 'auto_correction.rs', 'Ok(unit) if code_point < BASE_CHARS_SIZE =>',
      'Ok(unit) if code_point < 0x100 =>', 'rules'),
@@ -52,8 +58,6 @@ CASES = [
      'if code_point_count(typed) < 1 {', 'latin'),
     ('prediction-auto-corrects', SUGGEST + 'suggester.rs', 'if top.raw.is_prediction() || top.raw.is_shortcut() {',
      'if top.raw.is_shortcut() {', 'latin'),
-    ('acronym-ahead-of-itself', SUGGEST + 'suggester.rs', '.filter(|&index| index > acronym)',
-     '.filter(|&index| index >= acronym)', 'latin'),
     ('caps-typed-corrected', SUGGEST + 'suggester/strip.rs', '&& !is_mostly_caps(&state.typed)',
      '&& !is_mostly_caps(&state.typed[..0])', 'latin'),
     # The learner: addresses, sentence capitals and which word a finished word replaces.
@@ -75,10 +79,10 @@ CASES = [
      'if lower == word || lookup.probability(word)? != NOT_A_PROBABILITY {', 'if lower == word {', 'boundary-learner'),
     ('replaced-at-another-start-in-nlp', SUGGEST + 'word_learner.rs',
      'let replaces = |last: &Learned| start >= 0 && last.start == start;',
-     'let replaces = |last: &Learned| start >= 0 && last.start != start;', 'nlp-learning'),
+     'let replaces = |last: &Learned| start >= 0 && last.start != start;', 'learner'),
     ('undone-at-another-start-in-nlp', SUGGEST + 'word_learner.rs',
      '.is_some_and(|last| start >= 0 && last.start == start);',
-     '.is_some_and(|last| start >= 0 && last.start != start);', 'nlp-learning'),
+     '.is_some_and(|last| start >= 0 && last.start != start);', 'learner'),
     # The word stores: learned words and pairs, kept words, personal words and their files.
     ('known-after-three', SUGGEST + 'learned_words.rs', 'pub const KNOWN_AFTER: i32 = 2;',
      'pub const KNOWN_AFTER: i32 = 3;', 'stores'),
@@ -95,8 +99,6 @@ CASES = [
     ('personal-completes-itself', SUGGEST + 'personal_words.rs',
      'entry.word.len() > typed.len() && starts_with_ignore_case(&entry.word, typed)',
      'entry.word.len() >= typed.len() && starts_with_ignore_case(&entry.word, typed)', 'stores'),
-    ('crlf-read-as-two-lines', SUGGEST + 'lines.rs', 'text.get(i + 1) == Some(&LINE_FEED)',
-     'text.get(i + 1) == Some(&CARRIAGE_RETURN)', 'stores'),
     ('region-after-a-hyphen-kept', SUGGEST + 'personal_words.rs',
      "Some(tag) => equals_ignore_case(before(before(tag, b'_'), b'-'), language),",
      "Some(tag) => equals_ignore_case(before(tag, b'_'), language),", 'stores'),
