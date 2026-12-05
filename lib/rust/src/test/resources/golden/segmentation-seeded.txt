@@ -1,0 +1,21 @@
+# segmentation-seeded: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 103000
+digest 78184e38fe9094c3
+at 1 383c045a54a28ef8
+at 2 b1affd6b61c90f04
+at 4 b4f6ce3c9c172cd9
+at 8 f23ea12573ebb41e
+at 16 ed71c417d7a5016c
+at 32 48c5b848a37a877a
+at 64 012e717003e7a056
+at 128 a07e5a640ca44776
+at 256 302ea023964e320e
+at 512 4da2650634ca05e1
+at 1024 82124072f3c710f0
+at 2048 aba9de8c6e2c2122
+at 4096 5bb986be9ef9478d
+at 8192 0b087f2bfd422658
+at 16384 242794079e1600e1
+at 32768 e26f48f74c70a20d
+at 65536 23204f0e0a90b37c

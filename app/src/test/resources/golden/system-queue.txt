@@ -1,0 +1,20 @@
+# system-queue: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 50000
+digest e14e8870697b6a6a
+at 1 d72f71672d15f203
+at 2 a98d27c0fb9c2789
+at 4 a6d768f66773693d
+at 8 535813c2e4b24ad5
+at 16 80c9a56447b1b305
+at 32 952aad44e5b30b73
+at 64 2038d9801cc1e84d
+at 128 bfc1b3bb44dee7a6
+at 256 b0d4ba3e08c33260
+at 512 283c91692cdbdcd1
+at 1024 eff3b71897299033
+at 2048 3cb477782642ff21
+at 4096 8322800c37091ae1
+at 8192 d54ec6505e6dfb3a
+at 16384 3c77d3cd0e05799d
+at 32768 dd01730403bd7a8f

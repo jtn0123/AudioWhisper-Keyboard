@@ -1,0 +1,13 @@
+# segmentation-recorded: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 320
+digest 8504a434757f65aa
+at 1 f95d7abeac91590d
+at 2 9dbbe607d4fe8925
+at 4 d426753a64846f25
+at 8 38080b26110cbb25
+at 16 d3ebaa169a8f5325
+at 32 59cefc65b3bfb0f2
+at 64 5b7cccc836dbc845
+at 128 9b987aa150c44845
+at 256 67c525b029302193

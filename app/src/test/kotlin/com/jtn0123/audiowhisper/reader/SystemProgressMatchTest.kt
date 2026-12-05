@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.reader
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.PlaybackQueue
 import com.jtn0123.audiowhisper.rust.PlaybackSpeechOp
 import kotlin.random.Random
@@ -26,6 +27,7 @@ class SystemProgressMatchTest {
         }
     }
     @Test fun progressLateCallbacksAndStopMatch() {
+        val tape = GoldenTape.ofReference("system-queue")
         repeat(200) { seed ->
             val rng = Random(seed)
             val reference = ReferenceSystemQueue()
@@ -40,9 +42,12 @@ class SystemProgressMatchTest {
                         3 -> "bad:last"
                         else -> "$id:2:last"
                     }
-                    assertContentEquals(reference.call(op, id, text), native.system(PlaybackSpeechOp.entries.single { it.code == op }, id, text))
+                    val expected = reference.call(op, id, text)
+                    assertContentEquals(expected, native.system(PlaybackSpeechOp.entries.single { it.code == op }, id, text))
+                    tape.record(expected.contentToString())
                 }
             }
         }
+        tape.finish()
     }
 }

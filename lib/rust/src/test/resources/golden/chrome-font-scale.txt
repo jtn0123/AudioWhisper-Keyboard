@@ -1,0 +1,19 @@
+# chrome-font-scale: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 24684
+digest b7e6bb82d3fdf034
+at 1 35c04dc60b6c1ee7
+at 2 bebf36518aa7a829
+at 4 0865aedbd31452c7
+at 8 60d7abfe856c1b92
+at 16 153a1292b0758370
+at 32 da3fbb8c6cb6be35
+at 64 cb47237f27577332
+at 128 337919cb3f66f22e
+at 256 c01b543903e83488
+at 512 b5c8c84291cc0e70
+at 1024 e83560846f8431e0
+at 2048 5ccf205a3f3c6939
+at 4096 428cee5ed74fdeec
+at 8192 2d5fbc7c65164168
+at 16384 de930511b2e6210d

@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -22,14 +23,19 @@ class SubtypeMatchTest {
             }
     }
     @Test fun configuredOrderLocalizedNamesAndSelectedIdentity() {
+        val tape = GoldenTape.ofReference("subtype-panel-rows")
         val random = Random(80)
         val names = listOf("English (United States)", "English (United Kingdom)", "español", "Tiếng Việt", "français", "😀", "")
         repeat(2000) {
             val ids = LongArray(random.nextInt(0, 50)) { random.nextLong() }
             val labels = Array(ids.size) { names.random(random) }
             val selected = ids.randomOrNull(random) ?: Long.MIN_VALUE
-            assertContentEquals(ReferenceSubtypePanel.rows(selected, ids, labels), SubtypeRules.rows(selected, ids, labels))
-            assertContentEquals(ReferenceSubtypePanel.rows(Long.MAX_VALUE, ids, labels), SubtypeRules.rows(Long.MAX_VALUE, ids, labels))
+            for (chosen in listOf(selected, Long.MAX_VALUE)) {
+                val expected = ReferenceSubtypePanel.rows(chosen, ids, labels)
+                assertContentEquals(expected, SubtypeRules.rows(chosen, ids, labels))
+                tape.record(expected.asList())
+            }
         }
+        tape.finish()
     }
 }

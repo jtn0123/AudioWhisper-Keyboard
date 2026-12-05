@@ -1,0 +1,10 @@
+# one-handed-buttons: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 60
+digest d0bf03b280a0cae5
+at 1 3d37e80b6f1b2784
+at 2 05e089dd3e046d71
+at 4 5a905021f13afbbe
+at 8 f377e02de45eff37
+at 16 58748c495f8b94be
+at 32 3bdd86709422889b

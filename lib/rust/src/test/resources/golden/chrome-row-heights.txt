@@ -1,0 +1,13 @@
+# chrome-row-heights: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 324
+digest 31fd17881e8b502a
+at 1 2b8f7a2a2f0ad8d2
+at 2 a8bd4924ed4cb4dd
+at 4 410ab48603a40c6a
+at 8 dec5b1210f29cb50
+at 16 bed0ec5f5b3df3e7
+at 32 65f61078f6581630
+at 64 13dc441e7b5201ea
+at 128 b6d56027037324e4
+at 256 af1eff601ac35921

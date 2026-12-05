@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -47,6 +48,7 @@ private object ReferencePanelScroll {
 
 class PanelScrollMatchTest {
     @Test fun splineDecayMatchesComposeReferenceAcrossDensitiesVelocitiesAndTimes() {
+        val tape = GoldenTape.ofReference("panel-scroll-spline")
         for (density in listOf(.75f, 1f, 1.5f, 2.625f, 3f, 4f)) {
             for (velocity in listOf(-12000f, -4000f, -760f, -50f, 0f, 50f, 760f, 4000f, 12000f)) {
                 for (step in -1..101) {
@@ -55,8 +57,10 @@ class PanelScrollMatchTest {
                     val actual = PanelRules.scroll(floatArrayOf(density, velocity, time))
                     assertEquals(expected[0], actual[0])
                     for (i in 1..2) assertTrue(abs(expected[i] - actual[i]) <= .003f, "spline component $i")
+                    tape.record(expected.contentToString())
                 }
             }
         }
+        tape.finish()
     }
 }

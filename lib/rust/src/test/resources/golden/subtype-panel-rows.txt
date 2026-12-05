@@ -1,0 +1,16 @@
+# subtype-panel-rows: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 4000
+digest 414fe4dd96d2ca35
+at 1 d7090848e2b33cb2
+at 2 927e499d9c309314
+at 4 8c7a940b672ce37e
+at 8 61b89df5a25e8f2a
+at 16 250836ceb0d0a96b
+at 32 24ee415deedca930
+at 64 41598ebff974d179
+at 128 c3b04405f33e94a4
+at 256 674d56364c10ffb7
+at 512 f21696a38d738e49
+at 1024 90518689f5e8e037
+at 2048 8483109c67b31389

@@ -1,0 +1,13 @@
+# one-handed-weights: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 408
+digest 742571aa1aea0bc2
+at 1 febcc3f86384a776
+at 2 fb49e13dfca63f61
+at 4 0a21304b4ca9d68d
+at 8 b5f5e6cca1be5fd5
+at 16 c180808375bdafc5
+at 32 9aa49c9d36a81fe5
+at 64 0b94cd6cbd5262a5
+at 128 123d4e4341a91e25
+at 256 47eed83309a4047f

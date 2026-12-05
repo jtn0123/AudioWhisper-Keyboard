@@ -1,0 +1,17 @@
+# panel-scroll-spline: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 5562
+digest 0d5d48cb8eb5e24f
+at 1 9401d71e3fbe3096
+at 2 ae41d47e5baff47d
+at 4 a017b2df2e8a11a3
+at 8 9abde88c3ffb6c71
+at 16 955a90b4185cd3e3
+at 32 19cce1e179be68d7
+at 64 89344c8d885297cf
+at 128 bc24e4c2a07a3a8d
+at 256 3a2878d97d9df402
+at 512 4abeb1371b3f2650
+at 1024 b6bdd27062bf2804
+at 2048 13c15d03bea9727d
+at 4096 ab067b1726b45520

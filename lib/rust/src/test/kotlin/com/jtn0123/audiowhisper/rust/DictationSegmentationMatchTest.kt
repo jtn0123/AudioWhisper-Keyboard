@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -31,6 +32,8 @@ private class ReferenceSegmentation {
         return slice(maxOf(from,now-160000),now)
     }
 }
+/** An answer as its size and content hash: a history slice runs to 400,000 samples. */
+private fun FloatArray.answer() = "$size ${contentHashCode()}"
 internal object SegmentationNative {
     init { RustLibrary.load() }
     @JvmStatic external fun create(): Long
@@ -40,6 +43,7 @@ internal object SegmentationNative {
 class DictationSegmentationMatchTest {
     @Test fun recordedModelVadTraces() {
         val lines=checkNotNull(javaClass.getResourceAsStream("/dictation-vad-traces.tsv")).bufferedReader().use { it.readLines() }.drop(1)
+        val tape=GoldenTape.ofReference("segmentation-recorded")
         var fixtures=0;var chunks=0;var previews=0;var phrases=0
         for ((fixture, rows) in lines.groupBy { it.substringBefore('\t').toInt() }) {
             val rng=Random(7000+fixture);val reference=ReferenceSegmentation();val handle=SegmentationNative.create()
@@ -49,7 +53,9 @@ class DictationSegmentationMatchTest {
                     val (start,length)=segment.split(':').map { it.toLong() }
                     val samples=reference.slice(start,start+length)
                     assertEquals(length.toInt(),samples.size)
-                    assertContentEquals(reference.phrase(start,samples),SegmentationNative.call(handle,1,samples,start,0,false),"recorded segment $fixture")
+                    val phrase=reference.phrase(start,samples)
+                    assertContentEquals(phrase,SegmentationNative.call(handle,1,samples,start,0,false),"recorded segment $fixture")
+                    tape.record(phrase.answer())
                     phrases++
                 }
             }
@@ -61,6 +67,7 @@ class DictationSegmentationMatchTest {
                     segments(fields[4])
                     val preview=reference.preview(detected)
                     assertContentEquals(preview,SegmentationNative.call(handle,2,FloatArray(0),0,0,detected),"recorded preview $fixture")
+                    tape.record(preview.answer())
                     assertEquals(fields[3].toInt(),preview.size)
                     if (preview.isNotEmpty()) previews++
                     segments(fields[5]);chunks++
@@ -68,9 +75,11 @@ class DictationSegmentationMatchTest {
             } finally { SegmentationNative.free(handle) }
             fixtures++
         }
+        tape.finish()
         assertEquals(7,fixtures);assertEquals(315,chunks);assertEquals(14,previews);assertEquals(5,phrases)
     }
     @Test fun seededAudioVadSegmentsAndPreviewTimeouts() {
+        val tape=GoldenTape.ofReference("segmentation-seeded")
         repeat(200) { seed ->
             val rng=Random(seed);val reference=ReferenceSegmentation();val handle=SegmentationNative.create()
             try {
@@ -79,14 +88,21 @@ class DictationSegmentationMatchTest {
                     reference.add(audio);SegmentationNative.call(handle,0,audio,0,0,false)
                     if (step%17==0) {
                         val start=maxOf(0,reference.end-rng.nextInt(1,12000));val samples=reference.slice(start,reference.end)
-                        assertContentEquals(reference.phrase(start,samples),SegmentationNative.call(handle,1,samples,start,0,false),"segment $seed/$step")
+                        val phrase=reference.phrase(start,samples)
+                        assertContentEquals(phrase,SegmentationNative.call(handle,1,samples,start,0,false),"segment $seed/$step")
+                        tape.record(phrase.answer())
                     }
                     val detected=step%29!=0
-                    assertContentEquals(reference.preview(detected),SegmentationNative.call(handle,2,FloatArray(0),0,0,detected),"preview $seed/$step")
+                    val preview=reference.preview(detected)
+                    assertContentEquals(preview,SegmentationNative.call(handle,2,FloatArray(0),0,0,detected),"preview $seed/$step")
+                    tape.record(preview.answer())
                     val from=reference.end-rng.nextInt(0,500000);val until=reference.end+rng.nextInt(-100,100)
-                    assertContentEquals(reference.slice(from,until),SegmentationNative.call(handle,3,FloatArray(0),from,until,false),"history $seed/$step")
+                    val history=reference.slice(from,until)
+                    assertContentEquals(history,SegmentationNative.call(handle,3,FloatArray(0),from,until,false),"history $seed/$step")
+                    tape.record(history.answer())
                 }
             } finally { SegmentationNative.free(handle) }
         }
+        tape.finish()
     }
 }

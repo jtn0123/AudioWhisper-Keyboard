@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -17,15 +18,21 @@ private object ReferenceOneHanded {
 }
 class OneHandedMatchTest {
     @Test fun portraitLandscapePhysicalSidesAndScale() {
+        val tape = GoldenTape.ofReference("one-handed-weights")
         for (enabled in 0..1) for (landscape in 0..1) for (scale in 50..100) for (end in 0..1) {
-            assertContentEquals(ReferenceOneHanded.weights(enabled != 0, landscape != 0, scale, end != 0),
-                ImeChromeRules.oneHanded(intArrayOf(enabled, landscape, scale, end)))
+            val expected = ReferenceOneHanded.weights(enabled != 0, landscape != 0, scale, end != 0)
+            assertContentEquals(expected, ImeChromeRules.oneHanded(intArrayOf(enabled, landscape, scale, end)))
+            tape.record(expected.contentToString())
         }
+        tape.finish()
     }
     @Test fun squareCloseAndWeightedMoveTargets() {
+        val tape = GoldenTape.ofReference("one-handed-buttons")
         for (density in listOf(.75f,1f,2f,2.625f,3f)) for (width in listOf(0f,24f,72f,120f)) for (height in listOf(20f,100f,280f)) {
-            assertContentEquals(ReferenceOneHanded.buttons(width*density,height*density),
-                ImeChromeRules.sideButtons(floatArrayOf(width*density,height*density)))
+            val expected = ReferenceOneHanded.buttons(width*density,height*density)
+            assertContentEquals(expected, ImeChromeRules.sideButtons(floatArrayOf(width*density,height*density)))
+            tape.record(expected.contentToString())
         }
+        tape.finish()
     }
 }
