@@ -31,6 +31,7 @@ import kotlin.math.roundToInt
  * dragged, a value typed) and Default, the time dialog on the dial (tapped and dragged) and typed,
  * the theme manager, Back from every dialog and from the Compose screens the rows open, rotation with a dialog open,
  * and that the keyboard follows: its theme by the mode and times, its colours by the accent.
+ * Then the theme editor's Save, read back from the workspace (SettingsThemeEditorDevice).
  *
  * Receipts hold booleans, counts and pixel fractions only, never typed text or a colour value.
  * The preferences it changes are put back at the end; the host restores the files as well.
@@ -50,6 +51,7 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         try {
             other()
             theme()
+            SettingsThemeEditorDevice(h, stage).run(result)
         } finally {
             h.automation.setRotation(UiAutomation.ROTATION_FREEZE_0)
             restore()
