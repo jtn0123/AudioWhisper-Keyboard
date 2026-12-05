@@ -24,8 +24,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Data class which represents an user-specified set of language and layout. String representations
- * of this object are stored as an Json array in the preference datastore.
+ * Data class which represents an user-specified set of language and layout. The stored list is a
+ * JSON array in the preference datastore, which Rust's settings codec reads and writes
+ * (`SettingsCodecs.subtypes`); nothing serializes this class itself.
  *
  * @property id The ID of this subtype.
  * @property primaryLocale The primary locale of this subtype.
@@ -37,7 +38,6 @@ import kotlinx.serialization.Serializable
  * @property popupMapping The popup mapping name to correctly show popups for this subtype.
  * @property layoutMap The layout map to properly display the correct layout for each layout type.
  */
-@Serializable
 data class Subtype(
     val id: Long,
     val primaryLocale: FlorisLocale,
