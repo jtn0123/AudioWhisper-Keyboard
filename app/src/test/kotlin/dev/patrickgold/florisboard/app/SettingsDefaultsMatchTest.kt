@@ -2,7 +2,9 @@ package dev.patrickgold.florisboard.app
 
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.SettingsRules
+import com.jtn0123.audiowhisper.settings.SettingsTimeSerializer
 import dev.patrickgold.jetpref.datastore.model.PreferenceData
+import dev.patrickgold.jetpref.datastore.model.PreferenceSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.random.Random
@@ -20,11 +22,12 @@ internal val sliderKeys = listOf("glide__trail_fade_duration", "glide__preview_r
     "clipboard__history_auto_clean_sensitive_after", "clipboard__history_size_limit")
 
 class SettingsDefaultsMatchTest {
-    private val native = FlorisPreferenceModelImpl().declaredPreferenceEntries.values.associateBy { it.key }
+    private val native by lazy { FlorisPreferenceModelImpl().declaredPreferenceEntries.values.associateBy { it.key } }
     private fun <T : Any> defaultRaw(p: PreferenceData<T>) = checkNotNull(p.serializer.serialize(p.default))
-    private fun <T : Any> parsed(p: PreferenceData<T>, raw: String): Pair<Boolean,String?> = try {
-        val value=p.serializer.deserialize(raw)
-        true to value?.let { p.serializer.serialize(it) }
+    private fun <T : Any> parsed(p: PreferenceData<T>, raw: String) = parsed(p.serializer, raw)
+    private fun <T : Any> parsed(serializer: PreferenceSerializer<T>, raw: String): Pair<Boolean,String?> = try {
+        val value=serializer.deserialize(raw)
+        true to value?.let { serializer.serialize(it) }
     } catch (_: Exception) { false to null }
     /** A slider's minimum, maximum and step, as the catalogue states them. */
     private fun bounds(key: String) = listOf(SettingsRules.minimum(key),SettingsRules.maximum(key),SettingsRules.step(key))
@@ -63,6 +66,21 @@ class SettingsDefaultsMatchTest {
             val cases=listOf(lo-1,lo,lo+step,hi-step,hi,hi+1,Float.NEGATIVE_INFINITY,Float.POSITIVE_INFINITY,Float.NaN,-0f)+List(200) { random.nextFloat()*10000-5000 }
             for(value in cases) tape.answer("$key $value",SettingsRules.clamp(key,value.toString()).toFloat().toRawBits())
         }
+        tape.finish()
+    }
+
+    /**
+     * Jetpref's stored time, HH:mm:ss.SSS, as the time preferences read it and write it back, checked against the
+     * reference's answers. It is checked here by itself, through [SettingsTimeSerializer] and not the model: the
+     * model's own defaults are read through this rule, so a rule that refused them would stop the model from being
+     * built, and the other tests here would fail in its constructor rather than at an assertion.
+     */
+    @Test fun storedTimesKeepJetprefsForm() {
+        val tape = GoldenTape("settings-defaults-seed-gaps")
+        for (raw in listOf("06:00:00.000", "18:00:00.000", "00:00:00.000", "23:59:59.999", "12:30:59.999", "24:00:00.000",
+            "12:60:00.000", "12:00:60.000", "12:30:59:999", "12.30.59.999", "12:30.59.999", "12-30-59.999", "12:30:59,999",
+            "7:00", "07:00", "07:00:00", "07:00:00.0", "07:00:00.0000", "", " 07:00:00.000", "07:00:00.000 ", "+7:00:00.000",
+            "٠٧:٠٠:٠٠.٠٠٠", "\ud800")) tape.answer(raw, parsed(SettingsTimeSerializer, raw))
         tape.finish()
     }
 }
