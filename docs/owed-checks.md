@@ -141,7 +141,7 @@ These need no device. They are listed so they are not lost.
 * The LatinIME port's golden files have only been written and checked on macOS arm64, as CI runs. No `libm` function is reachable and `mul_add` rounds the same everywhere, so an x86-64 or Linux host should give the same bits, but none has run them. ([phase6-oracle-goldens, owed](phase6-oracle-goldens.md#owed))
 * The per-step NLP operations the typing plan replaced (`PICK`, `LEARN`, `KEEP`, the `FIELD` op), the learner's and tap trail's per-step natives, and `WordLearner` and `AutoCorrectionUndo` in the test sources stayed because the frozen fan-out in `TypingTraceMatchTest` called them. Phase 6 retired that fan-out (`7a92198bf`), and `14cc68f54` retired `AIM`, `TALLY` and `TALLY_CHANGED`, which then had no caller. `PICK`, `LEARN`, `KEEP` and `FIELD` are still called by `NlpMatchTest`, `NlpLearningMatchTest` and the NLP binding and harness tests. Retire each op and native once nothing calls it. ([phase3-typing-fan-out, what is owed](phase3-typing-fan-out.md#what-is-owed))
 * A clipboard history database at version 1, a schema main never exported and Room would have reset, is kept and logged at every start ("lacks a column: kept"), never imported or deleted. No fixture exists for it. Decide whether to delete it once logged. ([phase5-stores, owed](phase5-stores.md#owed))
-* `phase6-mutations.py`'s touch case `letter-swipe-after-a-move`, which the sixth branch called an equivalent mutant, can be told apart. The scene update replaces the keys without cancelling a pointer that is down, and the swipe handler reads the pointer's first key by its index (`keyboard_swipe.rs:17`). So a space or delete swipe that has moved the cursor, followed by a layout whose key at that index is a letter, reaches the letter's arm with `moved` set: the original refuses the letter swipe and the mutant fires it. Upstream keeps the pressed key itself and would go on with the space or delete swipe, which neither does. Owed: a decision. Either a pointer keeps its first key's code across an update, a production change a test would then pin, or the case is equivalent in practice and leaves the family with that reason. ([phase6-kotlin-references, proof](phase6-kotlin-references.md#proof))
+* A swipe on the Rust renderer is cancelled when the keyboard object is replaced under it, where upstream's goes on. `RustKeyboardView.update` cancels every pointer on a replacement, which keeps each index naming the key pressed; upstream's `TextKeyboardLayoutController` keeps the pressed `TextKey` itself and cancels nothing. Rust's touch layer now keeps each pointer's key across an update, so going on would need Kotlin to stop cancelling and keep each pointer's pressed `TextKey` for its `KEY_UP`. Owed: a decision, and if yes, that Kotlin change. ([phase6-kotlin-references, a pointer keeps its key](phase6-kotlin-references.md#a-pointer-keeps-its-key))
 
 ## Notes
 
@@ -230,18 +230,23 @@ These need no device. They are listed so they are not lost.
   zipped without directory entries loads. Rust's archive plan names the directory each entry
   needs; `ZipUtils.unzip` makes it and writes to the canonical path Rust checked. A theme zip
   without directory entries, imported on emulator-5558, took effect.
-* Phase 6's other uncounted `phase6-mutations.py` cases are closed, but for
-  `letter-swipe-after-a-move` (above): the first branch's two reader cases, the second branch's 21,
-  the sixth branch's 14 and the eighth branch's one. 22 now fail at an assertion in a new test, or
-  in an existing one a family now names. Two of those had been caught only by a crash, popups'
-  `grid-initial-index-right` and assembly's `merge-an-empty-layout-missing`, and two had been taken
-  for equivalent mutants, accessibility's `top-level-domain-read-as-an-action` and the preview's
-  `newest-character-dropped`. Nine are caught by a crate's own cargo tests, which no JVM trace
-  reaches, and stay in the cargo scripts that run them, and six equivalent mutants left their
-  families with the reason. The runs also found nlp's `candidate-id-lost` not compiling since
-  `fe49b7f86`; it compiles and is caught again. No production bug was found, and no golden changed
-  ([phase6-kotlin-references, the mutation gaps
-  settled](phase6-kotlin-references.md#the-mutation-gaps-settled)).
+* Phase 6's other uncounted `phase6-mutations.py` cases are closed: the first branch's two
+  reader cases, the second branch's 21, the sixth branch's 14 and the eighth branch's one. 22 now
+  fail at an assertion in a new test, or in an existing one a family now names. Two of those had
+  been caught only by a crash, popups' `grid-initial-index-right` and assembly's
+  `merge-an-empty-layout-missing`, and two had been taken for equivalent mutants, accessibility's
+  `top-level-domain-read-as-an-action` and the preview's `newest-character-dropped`. Nine are
+  caught by a crate's own cargo tests, which no JVM trace reaches, and stay in the cargo scripts
+  that run them, and six equivalent mutants left their families with the reason; one of them, the
+  key graph's `key-icon-on-every-action`, has since lost the redundant branch it mutated. The
+  last, touch's `letter-swipe-after-a-move`, is settled by a production decision: a pointer keeps
+  the key it went down on, which leaves the case an equivalent mutant, and eight new touch cases
+  ask that rule of each reader that took a key by its index. The runs also found nlp's
+  `candidate-id-lost` not compiling since `fe49b7f86`; it compiles and is caught again. No
+  production bug was found: Kotlin cancels every pointer when the keyboard is replaced, so no
+  reader acted on another key in production. No golden changed ([phase6-kotlin-references, the
+  mutation gaps settled](phase6-kotlin-references.md#the-mutation-gaps-settled); [a pointer keeps
+  its key](phase6-kotlin-references.md#a-pointer-keeps-its-key)).
 * Phase 6's third branch's 14 uncounted `phase6-mutations.py` cases are closed. Each of the 13
   seed gaps has made-up inputs that reach it, with answers recorded from the references at the
   family's generator commit into new goldens, and `time-dot-refused` is caught by an assertion on

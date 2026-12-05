@@ -938,8 +938,9 @@ No case the references caught got past the goldens. 14 cases are not counted at 
   * touch's `letter-swipe-after-a-move`. A pointer's `moved` is set only when a move's swipe is
     handled (`keyboard_touch.rs:186`), and a letter's arm (`keyboard_swipe.rs:34`) takes only an
     up, so a pointer that starts on a letter never has `moved` set. **Not strictly:** a layout
-    update between press and lift can put a letter at the pointer's first key's index (still
-    owed, [below](#the-mutation-gaps-settled)).
+    update between press and lift could put a letter at the pointer's first key's index. A
+    pointer now keeps its key's code, which makes the case equivalent again
+    ([below](#a-pointer-keeps-its-key)).
   * key graph's `mapping-parsed-twice`. The cache only saves the second parse, which gives the
     same mapping.
   * key graph's `empty-slot-asked`. For an empty slot the flags set `BAR_ENABLED` either way, the
@@ -960,7 +961,8 @@ No case the references caught got past the goldens. 14 cases are not counted at 
     `smartbar_token` (`icons/src/sites.rs:63`) uses the key icon only for `icon::KEY`, and the test
     records what is drawn and the label. Cargo's render tests read it (`smartbar_actions.rs`).
     The seventh branch dropped the column (`63712f371`), and the case with it from
-    `key-graph-mutations.py`; this family's copy of the case stays uncounted.
+    `key-graph-mutations.py`; this family's copy of the case stays uncounted. `0b3b50def` then
+    dropped the encoder's branch it mutated ([below](#a-pointer-keeps-its-key)).
 * **Gaps in the seeded inputs (5):**
   * touch's `glide-cancels-outside-on-pointer-up-only`. Seeded positions stay inside the keyboard
     (x 1–899, y 25–115), and the one scripted batch that leaves it, the overshoot, keeps its
@@ -976,8 +978,8 @@ No case the references caught got past the goldens. 14 cases are not counted at 
   * accessibility's `escape-shortened`. No layout has an escape key (27).
 
 Inputs that reach a seed gap change the seeded answers, so those goldens would then be written
-from the Rust after review. All 14 but `letter-swipe-after-a-move` are settled since, without a
-golden ([the mutation gaps, settled](#the-mutation-gaps-settled)).
+from the Rust after review. All 14 are settled since, without a golden ([the mutation gaps,
+settled](#the-mutation-gaps-settled); [a pointer keeps its key](#a-pointer-keeps-its-key)).
 
 The seventh branch ran its two families at `0ae293355`, its cases commit, where the six copies
 still are, and at `7ca96162e`, its last deletion, where none is. The two commits after those
@@ -1048,9 +1050,10 @@ No case the copies caught got past the goldens. One was not caught at either end
 `test/mutation-gaps` (2026-12-05, host only) settled the 38 cases the branches above left
 uncounted: the first branch's two reader cases, the second branch's 21, the sixth branch's 14 and
 the eighth branch's one. Each is now caught at an assertion, left to the cargo script whose crate
-tests catch it, or left out as an equivalent mutant, but for one still owed. Every expected value
-is reasoned from the rule: a frozen reference's code in git history, upstream FlorisBoard or
-AOSP, or the rule's own documentation, and each new test says which in a comment. None was
+tests catch it, or left out as an equivalent mutant, but for one still owed, settled since
+([a pointer keeps its key](#a-pointer-keeps-its-key)). Every expected value is reasoned from the
+rule: a frozen reference's code in git history, upstream FlorisBoard or AOSP, or the rule's own
+documentation, and each new test says which in a comment. None was
 recorded from the Rust, and no golden is new or changed. No production code changed.
 
 | Family | Case | Verdict | Caught now by |
@@ -1093,7 +1096,9 @@ Six equivalent mutants leave their families, each under a "Left out as equivalen
 * the editor pair's `unchanged-refresh-refused`. Only `REFRESH` reaches that branch, it edits and
   queues nothing either way, and its one caller, `refreshComposing`, drops the flag.
 * the key graph's `key-icon-on-every-action`. `smartbar_token` reads its key argument only for
-  `icon::KEY`, the one icon the rule already passes the answered icon for.
+  `icon::KEY`, the one icon the rule already passes the answered icon for. `0b3b50def` removed
+  the encoder's branch that chose the argument, so the case has nothing left to mutate, and its
+  note went with it.
 
 The two crashes are not production bugs. With prioritized keys, a wrong initial place indexes
 past the popup grid (`grid.rs:154`), and the release profile aborts on a panic by design; the
@@ -1102,14 +1107,13 @@ only at powers of two, and before then the hint alignment refuses the empty merg
 throws; the original never refuses an empty layout. Each case now runs against its new test
 alone, so the seeded test's crash cannot take the report with it.
 
-One stays owed: touch's `letter-swipe-after-a-move`. The scene update replaces the keys without
-cancelling a pointer that is down, and the swipe handler reads the pointer's first key by its
-index (`keyboard_swipe.rs:17`). A space or delete swipe that has moved the cursor, followed by a
-layout whose key at that index is a letter, reaches the letter's arm with `moved` set, where the
-original refuses the letter swipe and the mutant fires it. Upstream keeps the pressed key itself
-and would go on with the space or delete swipe, which neither does. Whether a pointer should keep
-its first key's code across an update is a production decision
-([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+One was left owed: touch's `letter-swipe-after-a-move`. The scene update replaced the keys
+without cancelling a pointer that was down, and the swipe handler read the pointer's first key by
+its index. A space or delete swipe that had moved the cursor, followed by a layout whose key at
+that index was a letter, reached the letter's arm with `moved` set, where the original refused the
+letter swipe and the mutant fired it. Upstream keeps the pressed key itself and goes on with the
+space or delete swipe. A production decision settles it, as upstream does: a pointer keeps
+the key it went down on ([a pointer keeps its key](#a-pointer-keeps-its-key)).
 
 The whole runs also found a broken case outside the 38: nlp's `candidate-id-lost` has not
 compiled since `fe49b7f86`, whose `idOf` takes a candidate that is not null, so its `if (false)`
@@ -1140,14 +1144,139 @@ changes a file a case edits, and the full gate at the head runs every test these
 | subtypes | by name, 0 of 1 | 33 of 33 |
 
 The reader's two survivors after are the first branch's equivalent mutants, `cut-at-a-leading-space`
-and `area-saturates` (above), and touch's is `letter-swipe-after-a-move`. Every case newly caught
-fails at an assertion: in the new test the table above names, in the existing test a family now
-names, or in a golden, for the two cases made to compile. Every restored source passed.
+and `area-saturates` (above), and touch's is `letter-swipe-after-a-move`, settled since
+([a pointer keeps its key](#a-pointer-keeps-its-key)). Every case newly caught fails at an
+assertion: in the new test the table above names, in the existing test a family now names, or
+in a golden, for the two cases made to compile. Every restored source passed.
 Two runs took a second pass. At the base, keyboard's `cr-not-a-line-end` met a Gradle daemon
 that disappeared, which the runner counts as a survivor; run again by name at the same commit, it
 was caught, so the base counts 89 of 91, not 88. After, the editor family's run reached its
 two-hour limit with 39 of 40 caught and none missed; the last case, `previous-subtype-is-next`, ran
 by name at the same commit, was caught, and that run's restored source passed.
+
+#### A pointer keeps its key
+
+`fix/pointer-keeps-its-key` (2026-12-05) settles the case left owed above, touch's
+`letter-swipe-after-a-move`, by a production decision: a pointer keeps the key it went down on,
+as upstream's pointer does and as Gboard does. A space or delete swipe goes on after a layout
+update.
+
+**Who read a key by its index.** A scene update (`awnative/src/render.rs:157`) replaces
+`scene.keys` and leaves the pointers, the popup, the pressed set and the press bubble as they
+were. A pointer stored its keys as indexes, its first (`initial`) and its current (`active`), so
+each of these readers took whatever key the update had put at that index:
+
+| Reader | What it read | Acting on another key, it would |
+|---|---|---|
+| the swipe arms (`keyboard_swipe.rs:18`, `:21`) | the first key's code, and the current key's for a shift | turn a space or delete swipe into a letter's, or a shift slid onto space into nothing |
+| a move's precise swipe (`keyboard_touch.rs:177`) | the first key's code, for `always` | judge a step past the last point by another key's rule |
+| the lift's selection delete (`keyboard_touch.rs:240`) | whether the first key is delete | leave a delete swipe's selection undeleted |
+| glide's swipe-key exemption (`glide_touch.rs:80`) | the first key's code | end a space swipe that leaves the keyboard as a glide |
+| a second finger's roll (`keyboard_touch.rs:138`) | the held key's code | let go of a held shift as a letter is let go |
+| a hold's plan and its feedback (`keyboard_touch.rs:84`, `:110`) | the held key's code | open a letter's popup on a held space |
+| the pressed codes (`record`, `keyboard_touch.rs:292`) | the code now at the released index | keep shift pressed after its release, so a delete swipe goes on selecting with shift |
+
+These stay by index, by design. `KEY_DOWN`, `KEY_UP`, `KEY_CANCEL`, `OPEN_POPUP` and
+`POPUP_SELECT` carry an index that Kotlin resolves on its own snapshot, with the key's
+`computedDataOnDown` (`RustKeyboardView.kt:319`–`359`). A move tests the current key's bounds to
+see a finger slide off. `scene.pressed`, the press bubble and the popup's anchor draw at an index,
+and each looks it up with `.get`, so a shorter list of keys cannot crash them.
+
+**The fix** (`18468b7bb`). A pointer takes its key's code as the finger comes onto it: `initial`
+is the first key's code, and `active_code` the current key's beside its index. The touch layer
+keeps the code each held key went down with, by index, and a release lets go of that code. Every
+reader above reads those. A hold still needs its index to name a key, since the popup opens by
+index. A code that changes in place, as a letter's does with shift, keeps its kind (space,
+delete, shift, or above space), and every reader decides by kind, so taking the code at the down
+changes nothing a reader decides.
+
+**What production does.** None of these readers could act on another key in production.
+`RustKeyboardView.update` cancels every pointer, in Kotlin and natively, whenever the keyboard
+object changes (`RustKeyboardView.kt:106`–`109`), before the new keys reach Rust; while it stays
+the same object, each index names the same `TextKey`. So nothing Kotlin is sent changes, and the
+touch layer now holds the rule by itself, for any update that replaces the keys without a cancel.
+Upstream goes further: `TextKeyboardLayoutController` keeps the `TextKey` objects themselves
+(`initialKey`, `activeKey`, lines 249–252), and setting its `keyboard` cancels nothing, so a swipe
+goes on across a keyboard replacement. On the Rust renderer that swipe is cancelled. Matching it
+would need Kotlin to stop cancelling and to keep each pointer's pressed `TextKey`, so its
+`KEY_UP` names the key pressed rather than the new keyboard's key at that index. That is beyond
+the touch code and was not built ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+
+**Tests**, in `RendererTouchMatchTest`, each reasoned from the rule. Each runs a gesture, then an
+update that puts a letter (code 99) at the pressed key's index, and asserts the gesture goes on
+as its own key's:
+
+| Test | Asserts |
+|---|---|
+| `aSpaceSwipeGoesOnMovingTheCursorAfterAnUpdate` | each of two 10 dp steps right after the update still moves the cursor right, and the lift fires no swipe action |
+| `aDeleteSwipeGoesOnSelectingAndDeletesAfterAnUpdate` | each of two 10 dp steps left still selects, and the lift deletes the selection and fires no swipe action |
+| `aHeldSpaceIsHeldAsSpaceAfterAnUpdate` | the hold fires the space's hold action and opens no popup |
+| `aHeldShiftStaysDownForAnotherFingerAfterAnUpdate` | a second finger's down does not let go of the held shift |
+| `aShiftLetGoOfNoLongerShiftsADeleteSwipeAfterAnUpdate` | after shift is let go, a delete swipe's selection is unshifted |
+| `aShiftSlidOntoSpaceGoesOnAsASpaceSwipeAfterAnUpdate` | a shift slid onto space, then updated, still moves the cursor |
+| `aSpaceSwipeLeavingTheKeyboardIsNoGlideExitAfterAnUpdate` | with glide on, a space swipe that leaves the keyboard still moves the cursor |
+
+A 10 dp step is under half the swipe distance, so only a precise swipe under way, which takes
+every move, turns it into a step of the cursor or the selection. Run against the base's touch
+Rust (`bf754375b`'s `keyboard_touch.rs`, `keyboard_swipe.rs` and `glide_touch.rs`) with the tests
+at `3a1c3e53d`, all seven fail, each at an assertion; with the fix all 14 of the class pass, and
+every golden is unchanged.
+
+**Proof.** The touch family whole at both ends, then the eight new cases by name at the head:
+
+| Run | Cases | Caught |
+|---|---:|---|
+| before, at `bf754375b` | 17 | 16; `letter-swipe-after-a-move` is not |
+| after, at `18468b7bb` | 24 | 23; `precise-swipe-reads-the-key-now-at-its-index` is not |
+| the eight new cases, at `3a1c3e53d` | 8 | 8 |
+
+The after family is the 17 less `letter-swipe-after-a-move`, plus eight cases that each put back
+one reader's look-up by index. They cannot be put at the base, whose code already reads that way;
+the seven tests failing against the base's Rust are their before. The one miss at `18468b7bb` was
+the tests': the space and delete tests asserted their two 10 dp steps together, which together
+pass half the swipe distance, so without a precise swipe's `always` the second step still moved
+the cursor. `3a1c3e53d` asserts each step on its own. Every case caught at the head fails at an
+assertion in an `AfterAnUpdate` test, run alone as the family's `update` target, and every
+restored source passed:
+
+| Case | Puts back by index | Caught at `3a1c3e53d` by |
+|---|---|---|
+| `swipe-reads-the-key-now-at-its-index` | the swipe arms' first key | the space (`:176`), delete (`:188`), shift-slid (`:230`) and glide (`:239`) tests |
+| `shift-swipe-reads-the-key-now-at-its-index` | the shift arm's current key | the shift-slid test (`:230`) |
+| `precise-swipe-reads-the-key-now-at-its-index` | a move's precise swipe | the space (`:176`) and delete (`:188`) tests |
+| `deletes-by-the-key-now-at-its-index` | the lift's selection delete | the delete test (`:192`) |
+| `holds-the-key-now-at-its-index` | a hold's plan | the held-space test (`:201`) |
+| `rolls-the-key-now-at-its-index` | a second finger's roll | the held-shift test (`:209`) |
+| `lets-go-of-the-key-now-at-its-index` | the pressed codes' release | the shift-let-go test (`:220`) |
+| `glide-reads-the-key-now-at-its-index` | glide's swipe-key exemption | the glide test (`:239`) |
+
+`letter-swipe-after-a-move` leaves the family under a "Left out as equivalent" note. Only a
+pointer that went down on a letter reaches the letter's arm, and `moved` is set only when a move
+is handled (`keyboard_touch.rs:199`), which no move of such a pointer is: every other arm needs
+another key's code, and the letter's needs the lift. A scene update can no longer change the code
+a pointer went down with.
+
+**On a device.** emulator-5556 (`aw_keyboard_ssd`), muted, with the build of `0b3b50def`
+installed by `scripts/install-dev.sh` (`3a1c3e53d` changes tests only), typing into the render
+probe's field in each renderer: a space swipe left then right moved the cursor, read from where a
+typed letter landed, and a delete swipe selected and deleted, each read from the field's length
+and hash. The renderers behaved alike. The switch was checked by the keyboard window's layers
+changing, and the setting was put back as it was. The app logged no crash, `FATAL` or ANR; the
+one fatal signal in the log was the system's Bluetooth stack. A device cannot replace the keys
+under a finger, since Kotlin cancels first, so this checks that the swipes still work, not the
+rule itself, which the tests above hold.
+
+**The smartbar encoder** (`0b3b50def`). `icons::smartbar_token` reads its key argument only for
+`icon::KEY`, so the encoder's branch that passed 0 for every other icon chose nothing; it now
+passes the key's answered icon always. That left the key graph family's
+`key-icon-on-every-action` note with nothing to mutate, so it went too, and
+`key-icon-token-lost`, in both scripts, follows the new text.
+
+`key-icon-token-lost` is caught on both sides of `0b3b50def`, by name: at `18468b7bb` and at
+`0b3b50def`, `phase6-mutations.py`'s key graph family catches it at its `smartbar` target, and
+`key-graph-mutations.py` at `cargo:smartbar_actions` and `jvm:smartbar`, each with its restored
+source passing. `SmartbarActionsMatchTest`, `KeyGraphMatchTest` and the render crate's 699 cargo
+tests pass after it.
 
 ### Lines deleted
 
