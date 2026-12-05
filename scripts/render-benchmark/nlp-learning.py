@@ -1,5 +1,10 @@
 """Fixed synthetic learning/unlearning through the live manager's test-APK transport.
 
+A typed word is learned, then an auto-correction ('teh' then a space). Unlearning is the NLP
+session's own undo: a backspace straight after the correction, which the `nlp-unlearn` fixture op
+sends through the keyboard. It takes back the correction and leaves the typed word learned; it also
+keeps 'teh' as typed, so each renderer starts from the canonical stores.
+
 Run python3 -I with rendererFixture instrumentation active; only digests/counts are retained.
 """
 import hashlib
@@ -13,6 +18,7 @@ import time
 nlp = runpy.run_path(str(Path(__file__).with_name('nlp.py')))
 api, chrome, panels = (nlp[k] for k in ('api', 'chrome', 'panels'))
 chrome['KEYS']['suggestion__learn_from_typing'] = 'b'
+chrome['KEYS']['correction__auto_correct'] = 's'
 
 
 def stored(d):
@@ -34,18 +40,22 @@ def state(d):
     return d.wait(response, 'Test APK did not return NLP counts', timeout=25)
 
 
-def main():
+def main(stores):
     d = api['Device'](sys.argv[1]); root = d.output
     original = d.original_accessibility(); d.save('original-preferences.json', d.prefs())
     results = {}
     try:
         d.mute()
         for renderer in ('compose', 'rust'):
+            # Each renderer starts from the canonical stores: the undo keeps 'teh' as typed, so a second
+            # renderer would otherwise learn it as typed rather than correct it, and start from other digests.
+            stores.install(renderer)
             # Restarting private preference writes also stops instrumentation, so configure once
             # before starting the test controller for this renderer.
             chrome['set_preferences'](d, {'keyboard__rust_renderer_prototype': renderer == 'rust',
                 'suggestion__enabled': True, 'emoji__suggestion_enabled': True,
-                'suggestion__learn_from_typing': True, 'suggestion__incognito_mode': 'FORCE_OFF'})
+                'suggestion__learn_from_typing': True, 'suggestion__incognito_mode': 'FORCE_OFF',
+                'correction__auto_correct': 'NORMAL'})
             log = (root / (renderer + '-controller.log')).open('wb')
             controller = subprocess.Popen(['adb', '-s', d.serial, 'shell', 'am', 'instrument', '-w',
                 api['PKG'] + '.test/com.jtn0123.audiowhisper.render.FixtureInstrumentation'], stdout=log, stderr=subprocess.STDOUT)
@@ -62,16 +72,22 @@ def main():
                 time.sleep(6)
                 learned = stored(d)
                 assert learned != before, 'Synthetic word was not learned'
+                for c in 'teh': d.hold(*nlp['POINTS'][c], 35)
+                d.tap(540, 2200)
+                time.sleep(6)
+                corrected = stored(d)
+                assert corrected != learned, 'The auto-correction was not learned'
                 d.shell('am', 'broadcast', '-a', 'com.jtn0123.audiowhisper.RENDER_FIXTURE', '-p', api['PKG'], '--es', 'op', 'nlp-unlearn')
                 time.sleep(6)
                 unlearned = stored(d)
-                assert unlearned == before, 'Unlearning did not restore the prior store'
+                assert unlearned == learned, 'Undoing the auto-correction did not restore the store before it'
                 d.probe(field='password')
                 for c in 'helo': d.hold(*nlp['POINTS'][c], 35)
                 time.sleep(.8)
                 counts = state(d)
                 assert counts['candidates'] == 0, 'Password candidates exposed'
-                results[renderer] = {'before': before, 'learned': learned, 'unlearned': unlearned, 'password': counts}
+                results[renderer] = {'before': before, 'learned': learned, 'corrected': corrected, 'unlearned': unlearned,
+                                     'password': counts}
             finally:
                 d.shell('am', 'broadcast', '-a', 'com.jtn0123.audiowhisper.RENDER_FIXTURE', '-p', api['PKG'], '--es', 'op', 'finish')
                 controller.wait(timeout=45); log.close()
@@ -89,7 +105,8 @@ def main():
             results[renderer]['incognito_unchanged'] = True
         d.save('learning.json', results)
         assert results['compose'] == results['rust'], 'Learning renderer effects differ'
-        print('Both renderers: learned/unlearned stores restored, incognito unchanged, password candidates=0')
+        print('Both renderers: typed word learned, auto-correction learned and undone, incognito unchanged, '
+              'password candidates=0')
     finally:
         panels['restore_preferences'](d, root / 'original-preferences.json', list(chrome['KEYS']))
         d.restore_accessibility(original)
@@ -97,5 +114,5 @@ def main():
 
 if __name__ == '__main__':
     stores = runpy.run_path(str(Path(__file__).with_name('store-session.py')))
-    with stores['fixture_session'](Path(sys.argv[1]) / 'stores'):
-        main()
+    with stores['fixture_session'](Path(sys.argv[1]) / 'stores') as session:
+        main(session)

@@ -336,7 +336,8 @@ In [owed checks](owed-checks.md):
   keyboard's cold start there.
 * **E45**, Android's Auto Backup with the stores, both ways (`bmgr`). The in-app backup was run
   both ways; Auto Backup was not.
-* The `nlp-unlearn` fixture op, which throws since ae452c49b removed the call it made. This branch
+* The `nlp-unlearn` fixture op, which threw since ae452c49b removed the call it made. This branch
   found it because main's androidTest Java no longer compiled (fixed here: e4c699fec), not because
-  of the stores.
+  of the stores. (Fixed since: it sends a backspace straight after an auto-correction, the NLP
+  session's own undo, [settings-owed](settings-owed.md#the-nlp-unlearn-fixture-op-uses-the-sessions-own-undo).)
 * A clipboard history database at version 1 is kept and logged, never imported or deleted.

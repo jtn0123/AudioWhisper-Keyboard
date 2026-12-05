@@ -7,6 +7,7 @@ Four owed items, one commit each, each with a test that failed before its fix:
 1. [Writes outlive their screen](#writes-outlive-their-screen)
 2. [Edit nodes take accessibility actions as an EditText does (E33)](#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)
 3. [Restoring runs off the main thread, in its turn among the writes](#restoring-runs-off-the-main-thread-in-its-turn-among-the-writes)
+4. [The `nlp-unlearn` fixture op uses the session's own undo](#the-nlp-unlearn-fixture-op-uses-the-sessions-own-undo)
 
 ## Writes outlive their screen
 
@@ -127,3 +128,31 @@ write, a thread named `main` and one named `io`:
 | `restore-skips-the-queue` | the restore runs beside the queue, as before |
 | `restore-on-main` | the restore runs on the main thread, as before |
 | `restore-failure-stops-the-queue` | a restore that throws ends the queue and never reports |
+
+## The `nlp-unlearn` fixture op uses the session's own undo
+
+**Before.** `FixtureInstrumentation`'s `nlp-unlearn` called `NlpManager.unlearnAutoCorrection(0)`,
+which ae452c49b removed, so the op threw and `scripts/render-benchmark/nlp-learning.py` failed at
+that step. The step unlearned the typed word it had just learned.
+
+**The equivalent.** Since ae452c49b the NLP session has one way to take a learning back: a
+backspace straight after an auto-correction. The delete plan's `DELETE_UNDO_AUTO` calls
+`KeyboardManager.undoAutoCorrection`, and the session puts back what was typed, keeps it from being
+corrected again, and unlearns the correction (`WordLearner::undo`). A plain typed word has no undo
+any more, so the step now undoes an auto-correction instead:
+
+* the typed word is still learned and checked (`zorblaxq` and a space);
+* then `teh` and a space, with auto-correct pinned to `NORMAL`, and the store must change;
+* `nlp-unlearn` sends a backspace through the keyboard's own `InputEventDispatcher`, as a key
+  press does, and the store's digest must return exactly to its value before the correction.
+
+The undo also keeps `teh` as typed, so a second pass would learn it as typed rather than correct
+it (E39's trap). The script now installs the canonical stores (`store-session.py`) before each
+renderer, which also makes both renderers start from the same digests, as the final comparison
+needs. The first run on `emulator-5558` failed on the Rust pass for exactly that reason; the
+Compose pass had passed.
+
+**Run.** On `emulator-5558`, with this branch's debug build and its `-PrendererFixture=true` test
+APK: "Both renderers: typed word learned, auto-correction learned and undone, incognito unchanged,
+password candidates=0". The script injects its own `adb` input, as it always has. The device's own
+learned and kept-as-typed files were saved before and put back afterwards, checked by hash.

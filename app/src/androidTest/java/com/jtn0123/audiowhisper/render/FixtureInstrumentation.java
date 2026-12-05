@@ -166,9 +166,10 @@ public final class FixtureInstrumentation extends Instrumentation {
                         if (!pending.renameTo(new File(context.getFilesDir(), "editor-state-fixture.json"))) throw new IllegalStateException("Editor fixture publish failed");
                     } catch (Exception failure) { throw new IllegalStateException("Editor state fixture failed", failure); }
                 } else if ("nlp-unlearn".equals(op)) {
-                    // NlpManager.unlearnAutoCorrection left in ae452c49b (the NLP session undoes a correction
-                    // itself now), so this op has nothing to call: fail loudly rather than pass unlearned.
-                    throw new UnsupportedOperationException("nlp-unlearn: no NlpManager call since ae452c49b");
+                    // A backspace through the keyboard's own dispatcher, as a key press sends it: straight after
+                    // an auto-correction, the NLP session undoes it and unlearns the correction.
+                    app.getKeyboardManager().getValue().getInputEventDispatcher()
+                        .sendDownUp(dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData.Companion.getDELETE());
                 } else if ("nlp-state".equals(op)) {
                     try {
                         dev.patrickgold.florisboard.ime.nlp.NlpManager manager = app.getNlpManager().getValue();

@@ -371,8 +371,12 @@ python3 -I scripts/render-benchmark/test_nlp_harness.py
 
 For learning, build `:app:assembleDebugAndroidTest -PrendererFixture=true` and install its test APK
 through `scripts/install-dev.sh --probe`. `nlp-learning.py OUTPUT` starts/stops the test controller
-for each renderer, learns a fixed synthetic word, takes it back through the existing manager
-operation, checks the saved store digest returns exactly, then checks password counts and incognito.
+for each renderer, learns a fixed synthetic word, then an auto-correction (`teh` and a space, with
+auto-correct pinned to `NORMAL`). The test APK's `nlp-unlearn` sends a backspace through the
+keyboard's dispatcher, so the NLP session undoes the correction itself. The script checks that the
+saved store digest returns exactly to its value before the correction, then checks password counts
+and incognito. The undo also keeps `teh` as typed, so each renderer starts from the canonical stores
+(`store-session.py`), and both renderers' digests must match.
 It waits for an atomic receiver response and verifies instrumentation completion. Preserve and
 restore the session's original learned/kept files separately; none of these scripts may erase them.
 
