@@ -277,7 +277,8 @@ cut, as before. Fixing that changes the Compose root's layout, which is frozen. 
 root (all-rust phase 3 item 4) should not clip the surface there: no clipping on the root or on
 `inputArea`, so the popup draws over the extract view, with the insets and touchable region
 still starting at the keyboard. Landscape without full-screen mode, and one-handed mode, are
-covered by the cargo tests but were not tried on a device.
+covered by the cargo tests; since [settings-owed-2](settings-owed-2.md#emulator-checks) emulator-5558 has shown a
+top-row popup whole in both, on both one-handed sides (E22, closed).
 
 #### The key-press preview bubble (added 2026-11-22)
 
@@ -500,8 +501,9 @@ What remains:
   the keyboard's top, as it clips the long-press popup. The cause is the same frozen Compose
   root, and so is the fix: the plain-View root
   ([all-rust phase 3](all-rust.md#3-rust-owns-the-keyboard-l), item 4).
-* Landscape without full-screen mode and one-handed mode are covered by the cargo tests only
-  (E26). TalkBack touch exploration was not run on a device (E27). The phone has not shown the
+* Landscape without full-screen mode and one-handed mode are covered by the cargo tests, and
+  since [settings-owed-2](settings-owed-2.md#emulator-checks) emulator-5558 has shown the bubble whole in both, on
+  both one-handed sides, at the left and right edges (E26, closed). TalkBack touch exploration was not run on a device (E27). The phone has not shown the
   bubble, nor timed it (P18).
 * The CPU gate with the bubble on, on a quiet host (E28).
 

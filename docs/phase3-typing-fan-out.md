@@ -422,7 +422,8 @@ Device checks are numbered after those on main (P21 and E33):
     toggle;
   * a text action's label.
 
-  Each needs a setting changed and then put back.
+  Each needs a setting changed and then put back. Closed since [settings-owed-2](settings-owed-2.md#emulator-checks):
+  emulator-5558 drew all three with the Rust renderer, and every setting was put back.
 * **P22.** On the phone: the microphone action's flags while dictating (warming, finishing and
   the level), and the stop icon while reading aloud. The emulator stays muted and has no
   microphone.

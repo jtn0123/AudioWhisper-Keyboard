@@ -354,7 +354,9 @@ SettingsSelection (6), and Routes and the string ids (21).
 * **No phone check.** Everything above ran on the emulator only.
 * **Our keyboard typing into the search field.** The field takes text from another keyboard
   (see the emulator check), but agent-device cannot type into our own app while our keyboard is
-  selected. A person typing with our keyboard is owed (E21).
+  selected. A person typing with our keyboard is owed (E21). Closed since
+  [settings-owed-2](settings-owed-2.md#emulator-checks): presses on our keys typed a made-up query into it on
+  emulator-5558, and the list narrowed.
 * **Done 2026-11-21: `SettingsRules.editorValid` and the choice index operation are gone.**
   Neither had a production caller after this step. `EDITOR_VALID` and `CHOICE_INDEX` left
   `SettingsOp` (`crates/wire`), `settings::call` and `SettingsRules`. The Rust editor's

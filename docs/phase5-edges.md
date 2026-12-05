@@ -576,7 +576,9 @@ In [owed checks](owed-checks.md):
   keyboard aside.
 * **E49**: follow-along while a list scrolls on the emulator. The probe has no long list, and
   other apps' screen text can't be inspected.
-* **E50**: the crash loop on the emulator, with two crashes inside 5 seconds.
+* **E50**: the crash loop on the emulator, with two crashes inside 5 seconds. Closed since
+  [settings-owed-2](settings-owed-2.md#emulator-checks): two `am crash` 1.7 s apart posted the loop's
+  notification, and the previous keyboard became the default.
 * **E51**: `scripts/settings-device-tests.py crash`, end to end, in light and dark. Its crash mode
   was run directly with `am instrument`, in light. The runner changed only to create the failure
   file first.

@@ -5,6 +5,7 @@
 
 1. [Backing up runs off the main thread, in its turn among the writes](#backing-up-runs-off-the-main-thread-in-its-turn-among-the-writes)
 2. [Wrapped right-to-left paragraphs end at the right edge](#wrapped-right-to-left-paragraphs-end-at-the-right-edge)
+3. [Emulator checks](#emulator-checks): E21, E22, E26, E34, E38 and E50 closed; E72 owed
 
 ## Backing up runs off the main thread, in its turn among the writes
 
@@ -103,3 +104,92 @@ the same glyphs at the same places either way. The bracketed paragraphs now catc
 field's left edge. A full-width Compose `TextField` lays its text out at the field's width, so it
 may right-align that line; not checked. Nothing types right-to-left text into a settings field
 today, because no bundled layout is right-to-left (E47).
+
+## Emulator checks
+
+On emulator-5558 (Android 16, muted), with this branch's debug build and the Rust renderer,
+driven with agent-device. adb was used only for what agent-device cannot do: `ime set`,
+`am force-stop`, `am crash`, `wm user-rotation`, `settings put` to restore the rotation, `run-as`
+reads and writes of the app's files, and `logcat`. No adb input. Every typed string was made up,
+and fields were compared by value, never printed.
+
+**This branch's two items.**
+
+* **Backing up.** Other → Back up data → Back up, saved through the document picker: a
+  1,501-byte archive holding the preferences (871 bytes), the keyboard and theme folders and
+  `backup_metadata.json`. Its preferences match the device's by hash. No crash, FATAL or ANR. The
+  archive was deleted from the emulator and from the host.
+* **A wrapped right-to-left paragraph.** With agent-device's own keyboard, a made-up Hebrew
+  paragraph filled into Dictation → Custom vocabulary, a multi-line field, wrapped onto two
+  lines, both ending at the field's right edge, with the caret at the left end of the last line.
+  The field was cleared after.
+
+**E21, closed.** Our keyboard types into the Rust settings fields. agent-device refuses its
+element taps inside the keyboard, so its coordinate presses hit the centre of each key the
+snapshot reports: real touches, through our keys.
+
+* Languages & Layouts → Add subtype → Primary language → the search field: our keys typed a
+  made-up four-letter query. The field held it, and the list narrowed to the 9 matching rows.
+  Four presses of Delete emptied the field.
+* User dictionaries → the internal dictionary → Add word: our keys typed a made-up four-letter
+  word into Word. The dialog was cancelled, and the dictionary file is unchanged by hash.
+
+**E34, closed.** The smartbar's three Rust-drawn states the match test alone had shown:
+
+* the extended layout: the unfold-more icon on the toggle while collapsed, unfold-less while
+  expanded, with the extended action row above;
+* the incognito indicator set to replace the shared-actions toggle, with incognito forced on:
+  the incognito icon in the toggle's place;
+* a text action first among the shared actions, written into the actions' arrangement in the
+  preferences file, as `render-benchmark/chrome.py` writes preferences: its label drawn in the
+  expanded row, and its accessibility node named by its whole text.
+
+The layout, the expanded state, the indicator and incognito were put back through the screens
+and checked against the stored values; the arrangement went back with the whole preferences file.
+
+**E22 and E26, closed.** A top-row key's popup and the press bubble. e, q and p were each held
+for 1.5 s while the screen was recorded:
+
+* **Landscape without full-screen mode** (*landscape input* set to never show the extract view,
+  rotation locked to landscape). Each key showed its bubble first: e's whole above its key; q's
+  kept inside the screen at the left edge; p's at the right edge. Then each popup showed whole:
+  e's two rows over the app's field; q's and p's single choice at the edges.
+* **One-handed mode, on each side.** The same, whole each time: on either side, the edge key
+  beside the side panel and the one at the screen's edge kept their bubbles and popups over
+  themselves, inside the keyboard.
+
+The releases typed six characters into the home screen's try-out field; they were deleted, and
+the field was checked empty.
+
+**E38, answered: the renderer draws no frame without the keys; the empty window is E72.** Five
+cold starts and one warm show. A cold start force-stops the keyboard, selects it again with
+`ime set` (a force-stop makes Android pick another keyboard), then focuses the probe app's
+field. The screen was recorded at about 55 frames a second, beside the renderer's log.
+
+* In all six, the first frame the renderer posts holds the keys.
+* Cold, the keyboard window slides in with no keys for 116 to 254 ms, before that first frame.
+  In four starts the key area is the backdrop's grey. In one, it is black for about 100 ms and
+  then grey for about 100 ms more. Warm, the keys are in the first frame the window shows.
+* Every cold start acquires a first surface whose first frame fails to post (`post_error`), 166
+  to 297 ms after it was acquired. The view then attaches a second surface, and its first frame
+  posts 56 to 98 ms later. The warm show used one surface, and its first frame posted 47 ms
+  after it was acquired.
+
+So the blank seen before was the window, shown before any frame of ours. The Compose keyboard
+is gone, so main has nothing to compare against. Why the first surface's frame fails is not
+established. One candidate, unconfirmed: the view resizes after the first attach, and
+`Window::post` refuses a buffer whose size is not the scene's. E72 owes the cause and a fix.
+
+**E50, closed.** With the keyboard bound, `am crash` ran twice, 1.7 s apart: the second time
+in the process Android restarted 1.2 s after the first crash. The "seems to stop working
+repeatedly" notification was posted, saying it falls back to the previous keyboard, and the
+previous keyboard became the default (`e50-1-loop-notification.png`, not committed). Only one
+new report was kept, as the rules drop the last one when the next is the same crash.
+Notifications were already allowed when the check started, and were left that way.
+
+**Put back.** The preferences file was restored byte for byte: before the next start it equals
+the saved copy, and after the start its 21 rows match. The crash report was deleted and the
+last-crash time file restored. The notification was swiped away. Our keyboard is the default
+again. The default and enabled keyboards, rotation, accessibility services and stay-awake
+setting match the saved values. The learned, kept-as-typed, tap-aim, typing-counter and user
+dictionary files match by hash. The volume is 0.
