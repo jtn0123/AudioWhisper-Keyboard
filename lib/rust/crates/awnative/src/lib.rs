@@ -41,6 +41,8 @@ mod render_content;
 mod render_font_cache;
 mod render_fonts;
 mod render_input;
+#[cfg(target_os = "android")]
+mod render_native_window;
 mod render_profile;
 #[cfg(any(target_os = "android", test))]
 mod render_sizing;
