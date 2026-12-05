@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.popup
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.PopupGrid
 import dev.patrickgold.florisboard.ime.keyboard.AbstractKeyData
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
@@ -9,6 +10,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyHintMode
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.lib.FlorisRect
 import java.lang.reflect.Proxy
+import java.util.IdentityHashMap
 import kotlin.math.nextDown
 import kotlin.math.nextUp
 import kotlin.random.Random
@@ -19,7 +21,8 @@ import kotlin.random.Random
  * [extendedPopupElementOrNull] and [MutablePopupSet]) up against the Kotlin they replaced,
  * [ReferencePopupGrid] and [ReferenceMutablePopupSet], wherever this runs: the JVM's tests and,
  * copied in for a check, the phone. It records each difference and how often each outcome was
- * seen, so a caller can tell the runs reached them all.
+ * seen, so a caller can tell the runs reached them all, and the Kotlin's answers on a [GoldenTape]
+ * with the questions that drew them.
  */
 class PopupComparison {
     val differences = mutableListOf<String>()
@@ -86,7 +89,7 @@ class PopupComparison {
     }
 
     /** Random extended popups, laid out by both. */
-    fun layouts(random: Random, count: Int) = repeat(count) {
+    fun layouts(random: Random, count: Int, tape: GoldenTape) = repeat(count) {
         val (key, base) = bounds(random)
         val width = keyboardWidth(random, key)
         val keys = popupKeys(random)
@@ -94,10 +97,13 @@ class PopupComparison {
         val rust = extendedPopupLayout(key, base, width, keys)
         val input = { "key ${key.text()} base ${base.text()} width $width keys ${keys?.prioritized?.size}+${keys?.other?.size}" }
         check("extend", input, kotlin == null, rust == null)
+        if (kotlin == null) tape.record(listOf("extend", input(), "none"))
         if (kotlin == null || rust == null) {
             see("extend: none")
             return@repeat
         }
+        tape.record(listOf("extend", input(), "${listOf(kotlin.anchorLeft, kotlin.anchorRight, kotlin.anchorOffset, kotlin.row0count, kotlin.row1count, kotlin.initUiIndex)}",
+            "${kotlin.popupIndices.toList()}", "${kotlin.rows.toList()}", "${rect(kotlin.bounds)}"))
         check("extend", input, listOf(kotlin.anchorLeft, kotlin.anchorRight, kotlin.anchorOffset, kotlin.row0count, kotlin.row1count, kotlin.initUiIndex),
             listOf(rust.anchorLeft, !rust.anchorLeft, rust.anchorOffset, rust.row0Count, rust.row1Count, rust.initialIndex))
         check("extend indices", input, kotlin.popupIndices.toList(), List(rust.count) { rust.popupIndex(it) })
@@ -109,7 +115,7 @@ class PopupComparison {
     }
 
     /** Fingers moving over random extended popups, often just either side of an edge. */
-    fun pointers(random: Random, count: Int) = repeat(count) {
+    fun pointers(random: Random, count: Int, tape: GoldenTape) = repeat(count) {
         val (key, base) = bounds(random)
         val ext = ext(random, key, base)
         val bw = base.width
@@ -139,6 +145,7 @@ class PopupComparison {
         val kotlin = ReferencePopupGrid.propagateMotionEvent(key, ext, x, y)
         val rust = extendedPopupIndex(key, ext, x, y).let { if (it == PopupGrid.OFF_THE_POPUP) null else it.toInt() }
         check("pointer", { "key ${key.text()} base ${base.text()} $ext at $x, $y" }, kotlin, rust)
+        tape.record(listOf("pointer", "key ${key.text()} base ${base.text()} $ext at $x, $y", "$kotlin"))
         ReferencePopupGrid.branches.forEach { see("pointer: $it") }
     }
 
@@ -160,12 +167,13 @@ class PopupComparison {
     }
 
     /** Finding an extended popup's element by its index, in one or two rows. */
-    fun elements(random: Random, count: Int) = repeat(count) {
+    fun elements(random: Random, count: Int, tape: GoldenTape) = repeat(count) {
         val rows = List(random.nextInt(0, 3)) { List(random.nextInt(0, 25)) { Any() } }
         val index = random.nextInt(-3, 60)
         val kotlin = ReferencePopupGrid.getElementOrNull(rows, index)
         val rust = extendedPopupElementOrNull(rows, index)
         check("element", { "rows ${rows.map { it.size }} index $index" }, true, kotlin === rust)
+        tape.record(listOf("element", "rows ${rows.map { it.size }} index $index", where(rows, kotlin)))
         see(
             when {
                 kotlin == null -> "element: none"
@@ -182,7 +190,14 @@ class PopupComparison {
 
     private var key = 0
 
-    private fun keyData(): KeyData = TextKeyData(code = ++key, label = "k$key")
+    /** Every key [keyData] made, by when: a key is recorded on a tape as the one it is, not one like it. */
+    private val made = IdentityHashMap<Any, Int>()
+
+    private fun keyData(): KeyData = TextKeyData(code = ++key, label = "k$key").also { made[it] = made.size }
+
+    private fun id(key: Any?) = if (key == null) "null" else made[key]?.toString() ?: "unknown"
+
+    private fun ids(keys: List<Any?>) = keys.joinToString(" ") { id(it) }
 
     private fun item(random: Random) = Item(if (random.nextInt(5) == 0) null else keyData())
 
@@ -192,7 +207,7 @@ class PopupComparison {
     )
 
     /** Random runs of filling, merging into and asking two popup sets, one of each. */
-    fun popupSets(random: Random, runs: Int, steps: Int) = repeat(runs) { run ->
+    fun popupSets(random: Random, runs: Int, steps: Int, tape: GoldenTape) = repeat(runs) { run ->
         val kotlin = ReferenceMutablePopupSet()
         val rust = MutablePopupSet<KeyData>()
         val asked = mutableSetOf<KeyHintConfiguration>()
@@ -221,14 +236,22 @@ class PopupComparison {
                     check("order other", input, k.other.map { it.label }, r.other.map { it.label })
                     check("order other same", input, true, same(k.other, r.other))
                     check("order other is relevant", input, k.other === kotlin.relevant, r.other === rust.relevant)
+                    tape.record(listOf("order", "$config", id(k.hint), ids(k.prioritized), ids(k.other), "${k.other === kotlin.relevant}"))
                 }
             }
             check("main", input, true, kotlin.main === rust.main)
             check("relevant", input, true, same(kotlin.relevant, rust.relevant))
+            tape.record(listOf("set", id(kotlin.main), ids(kotlin.relevant)))
         }
     }
 
     private fun same(a: List<Any?>, b: List<Any?>) = a.size == b.size && a.indices.all { a[it] === b[it] }
+
+    /** Where [element] is in [rows]: its row and place, or none. */
+    private fun where(rows: List<List<Any>>, element: Any?): String {
+        for ((r, row) in rows.withIndex()) for ((k, item) in row.withIndex()) if (item === element) return "$r $k"
+        return if (element == null) "none" else "elsewhere"
+    }
 
     private fun seeMerge(set: PopupSet<AbstractKeyData>, hadMain: Boolean) {
         if (set.relevant.any { it.compute(EVALUATOR) == null }) see("merge: skips a key")

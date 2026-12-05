@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.popup
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,21 +9,28 @@ import kotlin.test.assertEquals
  * The long-press popup's rules in Rust (lib/rust/crates/popup) do exactly what the Kotlin they
  * replaced did ([ReferencePopupGrid], [ReferenceMutablePopupSet]): random extended popups over
  * odd bounds and keyboards narrower than them, fingers either side of each edge, and random runs
- * of filling, merging and ordering popup sets in every hint mode.
+ * of filling, merging and ordering popup sets in every hint mode. The Kotlin's answers are recorded
+ * on golden tapes too (docs/phase6-kotlin-references.md).
  */
 class PopupMatchTest {
     @Test
     fun popupsMatch() {
         val comparison = PopupComparison()
         val random = Random(SEED)
-        comparison.layouts(random, count = 100_000)
-        comparison.pointers(random, count = 200_000)
-        comparison.elements(random, count = 20_000)
-        comparison.popupSets(random, runs = 6_000, steps = 40)
+        taped("popup-layouts") { comparison.layouts(random, count = 100_000, it) }
+        taped("popup-pointers") { comparison.pointers(random, count = 200_000, it) }
+        taped("popup-elements") { comparison.elements(random, count = 20_000, it) }
+        taped("popup-sets") { comparison.popupSets(random, runs = 6_000, steps = 40, it) }
         assertEquals(emptyList<String>(), comparison.differences)
         val rare = OUTCOMES.filter { (comparison.seen[it] ?: 0) < MIN_SEEN }.map { "$it: ${comparison.seen[it]}" }
         assertEquals(emptyList<String>(), rare, "seen ${comparison.seen}")
         assertEquals(emptySet(), comparison.seen.keys - OUTCOMES.toSet(), "outcomes not listed")
+    }
+
+    private fun taped(name: String, block: (GoldenTape) -> Unit) {
+        val tape = GoldenTape.ofReference(name)
+        block(tape)
+        tape.finish()
     }
 
     private companion object {

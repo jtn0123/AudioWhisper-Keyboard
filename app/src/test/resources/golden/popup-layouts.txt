@@ -1,0 +1,21 @@
+# popup-layouts: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 100000
+digest 0b8a68473319f95f
+at 1 4523c78c7ac96096
+at 2 7bf02b90025ba923
+at 4 552236dc7eca2f2f
+at 8 b8021618553edb4f
+at 16 5c01970ba32746f9
+at 32 80ed74bca25e50c3
+at 64 af1b5e30ee28c173
+at 128 8a508193bb90b7a0
+at 256 0ca2b091d11f146f
+at 512 bcbfe3f0630252cd
+at 1024 fd74397f94379121
+at 2048 baa51b98df0ad341
+at 4096 bc597a42f76679ef
+at 8192 7adf824b0c969440
+at 16384 40550ee8d5beb060
+at 32768 6b8e2d07b4c1eef9
+at 65536 4d2b16135dcef32f

@@ -1,0 +1,17 @@
+# renderer-popups: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 5406
+digest 258dc0ea7fac25be
+at 1 5c3b90c1b00a98a8
+at 2 c8d9c58b745c6e68
+at 4 4772f179e586f423
+at 8 5a198c29a23bbfdb
+at 16 bf52e97a29d84312
+at 32 429f109a3f150114
+at 64 7390d79f04ad1571
+at 128 fd302e4b7c876c66
+at 256 f7f510031ee5833c
+at 512 e8d454a34a4827c0
+at 1024 b270372572782881
+at 2048 16ebc68ddc3da57d
+at 4096 ad3544589500105e

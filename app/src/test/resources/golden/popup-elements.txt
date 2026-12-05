@@ -1,0 +1,19 @@
+# popup-elements: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 20000
+digest f6fe97ea6824a717
+at 1 83eb22db2c60333f
+at 2 56dea7f1e25ee8b8
+at 4 08d91d56f271ef00
+at 8 e3ba554e645b7a01
+at 16 6cc5dc90c1668423
+at 32 16397583be34f5c8
+at 64 aefbd1f4c59a67f5
+at 128 0f64b400b444ccbb
+at 256 d1c8df4740394806
+at 512 778cdbb3448b0841
+at 1024 dfc786351f4452b0
+at 2048 f2a72fadc275d413
+at 4096 e7c4226c9b5bd180
+at 8192 c5fdff3998baf5b9
+at 16384 fa2c4c78fb67533b
