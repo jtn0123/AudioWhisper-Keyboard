@@ -28,7 +28,8 @@ kotlin {
 
 android {
     namespace = "com.jtn0123.audiowhisper.rust"
-    compileSdk = projectCompileSdk.toInt()
+    compileSdk = projectCompileSdk.substringBefore(".").toInt()
+    compileSdkMinor = projectCompileSdk.substringAfter(".", "0").toInt()
     // The NDK's clang links the library for Android (see cargoBuildAndroid).
     ndkVersion = tools.versions.ndk.get()
 

@@ -69,7 +69,8 @@ kotlin {
 
 android {
     namespace = "dev.patrickgold.florisboard"
-    compileSdk = projectCompileSdk.toInt()
+    compileSdk = projectCompileSdk.substringBefore(".").toInt()
+    compileSdkMinor = projectCompileSdk.substringAfter(".", "0").toInt()
     buildToolsVersion = tools.versions.buildTools.get()
     ndkVersion = tools.versions.ndk.get()
 

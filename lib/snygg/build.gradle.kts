@@ -39,7 +39,8 @@ kotlin {
 
 android {
     namespace = "org.florisboard.lib.snygg"
-    compileSdk = projectCompileSdk.toInt()
+    compileSdk = projectCompileSdk.substringBefore(".").toInt()
+    compileSdkMinor = projectCompileSdk.substringAfter(".", "0").toInt()
 
     defaultConfig {
         minSdk = projectMinSdk.toInt()
