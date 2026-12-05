@@ -1,7 +1,11 @@
 """The keyboard's subtypes (SubtypeMatchTest): the cases the frozen main subtypes,
 ReferenceKeyboardSubtypes with ReferenceSubtypeBuildRow, caught. They are
 scripts/subtype-mutations.py's cases that reach the JVM trace, each run here against
-SubtypeMatchTest alone; that script still runs them with SubtypeSessionTest and the crates' tests."""
+SubtypeMatchTest alone; that script still runs them with SubtypeSessionTest and the crates' tests.
+
+Left out: the active subtype's switch asking for a write. SubtypeSession.active() keeps only the
+subtype and drops the flag, so no JVM trace sees it; the imesubtype crate's own test asserts the
+flag, and subtype-mutations.py catches it there. This runner counts JVM tests only."""
 SESSION = 'lib/rust/crates/imesubtype/src/session.rs'
 CALLS = 'lib/rust/crates/imesubtype/src/calls.rs'
 DECODE = 'lib/rust/crates/settings/src/subtype.rs'
@@ -39,8 +43,6 @@ CASES = [
      'let list = Value::List(vec![]);', 'subtypes'),
     ('next-is-previous', CALLS, 'let switch = session.cycle(false)?;',
      'let switch = session.cycle(true)?;', 'subtypes'),
-    ('active-asks-a-write', CALLS, 'Some(Switch { write: false, id })',
-     'Some(Switch { write: true, id })', 'subtypes'),
     ('characters-and-symbols-swapped', CALLS, '("characters", subtype::CHARACTERS),\n    ("symbols", subtype::SYMBOLS),',
      '("characters", subtype::SYMBOLS),\n    ("symbols", subtype::CHARACTERS),', 'subtypes'),
     ('suggestion-from-spelling', CALLS, 'providers.get("suggestion")?',
