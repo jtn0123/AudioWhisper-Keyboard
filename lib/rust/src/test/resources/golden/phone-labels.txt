@@ -1,0 +1,17 @@
+# phone-labels: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 4200
+digest 46aef5c42f821feb
+at 1 ca088e443fb821f6
+at 2 199ad46421cae93f
+at 4 f9e80f5a5f9ed900
+at 8 b83023d81ce62790
+at 16 81aa0a8cbc9ffb9e
+at 32 1e0b4ccc70a9b5a9
+at 64 9b302da661597b98
+at 128 56472607283c5b87
+at 256 0bb9a9b1f27cddcd
+at 512 2a067bb633f80ce4
+at 1024 f8db033ada595599
+at 2048 7c3d1c9d6a8783a3
+at 4096 20039b549b1f89d9

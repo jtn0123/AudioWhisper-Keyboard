@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.render
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlinx.serialization.json.*
@@ -21,6 +22,7 @@ class RendererHoldDelayMatchTest {
     @Test fun semanticHoldClocksMatchComposeIncluding400msShiftRegression() {
         val codes = listOf(KeyCode.SHIFT, KeyCode.SPACE, KeyCode.CJK_SPACE, KeyCode.LANGUAGE_SWITCH,
             KeyCode.DELETE, KeyCode.ENTER, 101)
+        val tape = GoldenTape.ofReference("renderer-hold-delays")
         KeyboardRenderer(emptyArray()).use { r ->
             r.theme("""{"${'$'}schema":"https://schemas.florisboard.org/snygg/v2/stylesheet"}""",
                 emptyArray(), intArrayOf(), floatArrayOf(1f, 1f, 1f))
@@ -32,10 +34,13 @@ class RendererHoldDelayMatchTest {
                         arrayOf("", "", ""), emptyArray())
                     val node = Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("nodes").jsonArray[0].jsonObject
                     val actual = node.getValue("holdDelayMillis").jsonPrimitive.long
-                    assertEquals(referenceHoldDelay(code, base), actual, "code=$code base=$base")
+                    val expected = referenceHoldDelay(code, base)
+                    assertEquals(expected, actual, "code=$code base=$base")
+                    tape.record("$expected")
                     if (code == KeyCode.SHIFT && base == 300L) assertTrue(400 < actual)
                 }
             }
         }
+        tape.finish()
     }
 }

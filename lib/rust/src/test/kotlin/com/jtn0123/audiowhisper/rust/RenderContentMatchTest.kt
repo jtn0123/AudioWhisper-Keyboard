@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.test.Test
@@ -16,16 +17,20 @@ private fun referencePhoneLabel(mode: String, kind: String, v: FloatArray, hint:
 
 class RenderContentMatchTest {
     @Test fun phoneDigitsAndLetterHintsMatchComposeBiasAlignment() {
+        val tape = GoldenTape.ofReference("phone-labels")
         val random = Random(0x3b05)
         for (mode in listOf("characters", "symbols", "symbols2", "numeric", "numeric_advanced", "phone", "phone2")) {
             for (kind in listOf("numeric", "character", "system_gui")) for (hint in listOf(false, true)) {
                 repeat(100) {
                     val v = floatArrayOf(12f, 30f, random.nextInt(200, 900).toFloat(), 180f,
                         random.nextInt(10, 120).toFloat(), random.nextInt(20, 80).toFloat())
-                    assertContentEquals(referencePhoneLabel(mode, kind, v, hint),
+                    val expected = referencePhoneLabel(mode, kind, v, hint)
+                    assertContentEquals(expected,
                         RenderContentRules.phoneLabel(mode, kind, v, hint), "$mode/$kind/$hint")
+                    tape.record(expected.contentToString())
                 }
             }
         }
+        tape.finish()
     }
 }

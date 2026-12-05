@@ -1,0 +1,10 @@
+# renderer-hold-delays: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 49
+digest ffcb3ca94591a873
+at 1 70f439e6b2b79791
+at 2 21cf6fe03119548d
+at 4 dabef0fb573e2935
+at 8 df9820881c252364
+at 16 5e01ebf754261212
+at 32 b930c54c7b52e5fe

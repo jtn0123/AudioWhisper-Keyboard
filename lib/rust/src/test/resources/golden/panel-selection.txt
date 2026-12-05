@@ -1,0 +1,21 @@
+# panel-selection: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 78408
+digest 21a288a2d8230c92
+at 1 c3ede02cd1679978
+at 2 bdf45283313e2f6a
+at 4 f38c440ca752ee5a
+at 8 1e52158bc10257ba
+at 16 e50be51259bf4249
+at 32 6e5e725bd4f06a2d
+at 64 fe50a818ec9f38d5
+at 128 8b6e635cc8ccf1c6
+at 256 1c0dbf480726a932
+at 512 835c2fd8c9071f8a
+at 1024 01f1046c252cac2f
+at 2048 cfc0c3c321f6ab17
+at 4096 ffeb04c7711ddbe5
+at 8192 3d6449bf7de8c1cf
+at 16384 077051636dee4927
+at 32768 c637fa667e4c3188
+at 65536 01a7ccc4c82ffab8

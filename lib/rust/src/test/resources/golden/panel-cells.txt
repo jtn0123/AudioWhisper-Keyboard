@@ -1,0 +1,11 @@
+# panel-cells: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 108
+digest 7a1e1c9f45d5e713
+at 1 b1e1228179875bae
+at 2 e4b57ca3926e26fd
+at 4 c840b70f351cfed2
+at 8 e34e539d50e753c4
+at 16 23a317eaa0b44ec7
+at 32 a90965912c99fd0e
+at 64 e68f8c7cc12c47bc

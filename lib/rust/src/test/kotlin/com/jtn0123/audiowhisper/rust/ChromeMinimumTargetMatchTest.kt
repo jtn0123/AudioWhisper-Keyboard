@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -11,10 +12,14 @@ private fun referenceTarget(density: Float, width: Float, top: Float, height: Fl
 }
 class ChromeMinimumTargetMatchTest {
     @Test fun disabledHeaderAndExtractActionMatchComposeMinimumTargets() {
+        val tape = GoldenTape.ofReference("chrome-minimum-targets")
         for (density in listOf(1f,2f,2.625f,3f)) for (height in listOf(16f,36f,48f,80f)) for (header in listOf(true,false)) {
             val width=400f*density;val top=100f*density;val h=height*density;val next=top+h
-            assertContentEquals(referenceTarget(density,width,top,h,next,header),
+            val expected = referenceTarget(density,width,top,h,next,header)
+            assertContentEquals(expected,
                 ImeChromeRules.minimumTarget(floatArrayOf(density,width,top,h,next,if(header) 0f else 1f)))
+            tape.record(expected.contentToString())
         }
+        tape.finish()
     }
 }

@@ -1,0 +1,18 @@
+# panel-emoji-choices: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 12000
+digest 39ab35187e6a777b
+at 1 974fbdf64abb37bf
+at 2 9fab76d4ec7692ad
+at 4 14fea385ae657abe
+at 8 b09cc6d7e2ec62b4
+at 16 d254d89c95c4ddee
+at 32 1757e9cf73586194
+at 64 63da2d52ffe2c6c6
+at 128 af49d4e69fdecb33
+at 256 5c4cdcb935728030
+at 512 5e5d889a2256c3e2
+at 1024 2bfbabec5c07c27a
+at 2048 a0dfcc1e4a9c7654
+at 4096 fbe9b6d831b1b9a6
+at 8192 b12cbcf92bcffe12

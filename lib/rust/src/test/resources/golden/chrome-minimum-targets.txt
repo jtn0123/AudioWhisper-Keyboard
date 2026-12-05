@@ -1,0 +1,10 @@
+# chrome-minimum-targets: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 32
+digest 5b7a386957f5ad91
+at 1 a4c0856449b77fed
+at 2 3c9277fbd539ad49
+at 4 74540e31e6994d32
+at 8 98b278106cd825da
+at 16 a1402b474ccbaf1d
+at 32 5b7a386957f5ad91

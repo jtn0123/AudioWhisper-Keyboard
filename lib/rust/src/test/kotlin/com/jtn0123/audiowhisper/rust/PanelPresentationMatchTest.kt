@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.test.Test
@@ -46,23 +47,35 @@ class PanelPresentationMatchTest {
     }
 
     @Test fun editingHoldRepeatDeletionAndOverflowPolicy() {
+        val tape = GoldenTape.ofReference("panel-editing")
         for (delay in listOf(1L, 201L, 300L, 501L, 1000L)) for (repeat in listOf(1L, 50L, 100L)) for (words in listOf(false, true)) {
             val codes = IntArray(10001) { it - 9999 }
-            assertContentEquals(referenceEditing(codes, delay, repeat, words), PanelRules.editing(codes, delay, repeat, if (words) 1 else 0))
+            val expected = referenceEditing(codes, delay, repeat, words)
+            assertContentEquals(expected, PanelRules.editing(codes, delay, repeat, if (words) 1 else 0))
+            tape.record(expected.contentToString())
         }
+        tape.finish()
     }
     @Test fun adaptiveEmojiOverflowAndEditorCells() {
+        val tape = GoldenTape.ofReference("panel-cells")
         for (density in listOf(1f, 1.5f, 2f, 2.625f, 3f, 3.5f)) for (width in listOf(320f, 411f, 720f, 1080f, 1920f, 2400f)) {
             for (minimum in listOf(42f * density, 48f * density * 1.8f, 48f * density * 2.2f)) {
-                assertContentEquals(referenceCells(width, minimum), PanelRules.cells(floatArrayOf(width, minimum)))
+                val expected = referenceCells(width, minimum)
+                assertContentEquals(expected, PanelRules.cells(floatArrayOf(width, minimum)))
+                tape.record(expected.contentToString())
             }
         }
+        tape.finish()
     }
     @Test fun preferredToneAndVariants() {
+        val tape = GoldenTape.ofReference("panel-emoji-choices")
         val random = Random(0x3b06)
         for (tone in 0..5) repeat(2000) {
             val tones = IntArray(random.nextInt(1, 14)) { random.nextInt(6) }
-            assertContentEquals(referenceChoices(tones, tone), PanelRules.emojiChoices(tones, tone))
+            val expected = referenceChoices(tones, tone)
+            assertContentEquals(expected, PanelRules.emojiChoices(tones, tone))
+            tape.record(expected.contentToString())
         }
+        tape.finish()
     }
 }
