@@ -5,24 +5,16 @@ import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlinx.serialization.json.*
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Frozen InputEventDispatcher.determineLongPressDelay; never called by production. */
-private fun referenceHoldDelay(code: Int, delay: Long): Long {
-    val factor = when (code) {
-        KeyCode.SPACE, KeyCode.CJK_SPACE, KeyCode.SHIFT -> 2.5f
-        KeyCode.LANGUAGE_SWITCH -> 2.0f
-        else -> 1.0f
-    }
-    return (delay * factor).toLong()
-}
-
+/**
+ * The semantic snapshot's hold clock, InputEventDispatcher.determineLongPressDelay's, each delay
+ * checked against the frozen Kotlin's in golden/renderer-hold-delays.txt.
+ */
 class RendererHoldDelayMatchTest {
-    @Test fun semanticHoldClocksMatchComposeIncluding400msShiftRegression() {
+    @Test fun semanticHoldClocksMatchComposeIncluding400msShiftRegression() = GoldenTape.check("renderer-hold-delays") { tape ->
         val codes = listOf(KeyCode.SHIFT, KeyCode.SPACE, KeyCode.CJK_SPACE, KeyCode.LANGUAGE_SWITCH,
             KeyCode.DELETE, KeyCode.ENTER, 101)
-        val tape = GoldenTape.ofReference("renderer-hold-delays")
         KeyboardRenderer(emptyArray()).use { r ->
             r.theme("""{"${'$'}schema":"https://schemas.florisboard.org/snygg/v2/stylesheet"}""",
                 emptyArray(), intArrayOf(), floatArrayOf(1f, 1f, 1f))
@@ -34,13 +26,10 @@ class RendererHoldDelayMatchTest {
                         arrayOf("", "", ""), emptyArray())
                     val node = Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("nodes").jsonArray[0].jsonObject
                     val actual = node.getValue("holdDelayMillis").jsonPrimitive.long
-                    val expected = referenceHoldDelay(code, base)
-                    assertEquals(expected, actual, "code=$code base=$base")
-                    tape.record("$expected")
+                    tape.record("$actual")
                     if (code == KeyCode.SHIFT && base == 300L) assertTrue(400 < actual)
                 }
             }
         }
-        tape.finish()
     }
 }
