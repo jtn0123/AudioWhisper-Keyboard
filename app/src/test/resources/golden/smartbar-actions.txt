@@ -1,22 +1,22 @@
 # smartbar-actions: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
 # Their count, the digest after the last, and after each power of two (at N).
 count 148152
-digest 4e7e57e7eaebb129
+digest b2a5c506f4232fce
 at 1 b7cfec76bd6e1cf7
 at 2 16b4cb71461615f1
 at 4 c912c7a354b1cbfe
 at 8 ca5bb58fd7f27004
 at 16 446f487478f11d04
 at 32 1042f278a6c490a3
-at 64 30bfb97c1482b2a8
-at 128 143c9324337e4355
-at 256 36ff852029d44db1
-at 512 97c86f44753a2b37
-at 1024 0eca5b896d173735
-at 2048 9060168df921d00f
-at 4096 acc7085c34867fd4
-at 8192 a9af94c854db016b
-at 16384 b12013338996c9cb
-at 32768 16180ca2ef79b5f4
-at 65536 69263c2f4b2baf31
-at 131072 6a69eb7b47554c89
+at 64 624972a9b13ab569
+at 128 fdf81233f36d383b
+at 256 8ae82d17f7396383
+at 512 25e1e7e3bb0443d3
+at 1024 0e81d302e1a870e6
+at 2048 3c862c9a6fd57a9c
+at 4096 0321cfa1336893c8
+at 8192 c8a7e4ca86354357
+at 16384 e8dbb024c8d881af
+at 32768 5931482bd5b54eea
+at 65536 11488012f1453cf3
+at 131072 51dd3675ae75e1af

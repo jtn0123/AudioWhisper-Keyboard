@@ -7,6 +7,7 @@ import com.jtn0123.audiowhisper.rust.KeyGraph
 import com.jtn0123.audiowhisper.rust.KeyGraphLocale
 import com.jtn0123.audiowhisper.rust.KeyGraphOp
 import com.jtn0123.audiowhisper.rust.KeyGraphQuestion
+import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.keyboard.KeyData
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
@@ -24,12 +25,20 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlin.test.fail
 
-/** ICU's casing and mark predicate (icu4j standing in for Android's), and resource strings by id. */
+/**
+ * ICU's casing and mark predicate (icu4j standing in for Android's), and resource strings, each
+ * named by its resource's name: an id moves whenever a string is added, and the goldens hold these.
+ */
 internal val TRACE_PLATFORM = ReferencePlatform(
     { UCharacter.toString(it) },
     { UCharacter.getType(it).toByte() == UCharacterCategory.NON_SPACING_MARK },
-    { "string $it" },
+    { "string ${STRING_NAMES.getValue(it)}" },
 )
+
+/** Every app string resource's name, by its id. */
+private val STRING_NAMES: Map<Int, String> by lazy {
+    R.string::class.java.fields.associate { it.getInt(null) to it.name }
+}
 
 /** `Subtype.DEFAULT`'s locale, which the smartbar and the symbol hints case in. */
 internal val DEFAULT_LOCALE: Locale = Subtype.DEFAULT.primaryLocale.base
