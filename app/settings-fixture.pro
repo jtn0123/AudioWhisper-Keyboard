@@ -11,3 +11,5 @@
 -keep class kotlinx.coroutines.** { *; }
 -keep class dev.patrickgold.jetpref.datastore.** { *; }
 -keep class androidx.activity.** { *; }
+# The theme walk checks which theme the keyboard made active by its name; main R8 inlines that getter away.
+-keep class dev.patrickgold.florisboard.ime.theme.ThemeManager$ThemeInfo { *; }
