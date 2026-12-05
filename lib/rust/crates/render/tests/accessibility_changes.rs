@@ -83,19 +83,23 @@ fn sent(s: &Scene) -> (Sent, i64) {
     (sent, generation)
 }
 
+/// What a refresh from generation `held` sends: whether it replaces, and the nodes. Its own
+/// generation only has to be newer than `held`, because one count serves every session in the
+/// process and these tests run at once.
+fn after(changes: Changes, held: i64) -> (bool, Vec<String>) {
+    assert!(
+        changes.generation > held,
+        "a refresh names a newer generation"
+    );
+    (changes.replace, changes.nodes)
+}
+
 #[test]
 fn the_first_refresh_sends_the_whole_tree() {
     let all = nodes(&letters());
     let changes = Sent::default().changes(0, all.clone());
     // Android holds nothing yet, so every node is new to it.
-    assert_eq!(
-        changes,
-        Changes {
-            generation: 1,
-            replace: true,
-            nodes: wires(&all)
-        }
-    );
+    assert_eq!(after(changes, 0), (true, wires(&all)));
 }
 
 #[test]
@@ -104,12 +108,22 @@ fn an_unchanged_scene_sends_no_node() {
     let (mut sent, generation) = sent(&s);
     // Nothing changed since the tree Android holds, so nothing is sent but the next generation.
     assert_eq!(
-        sent.changes(generation, nodes(&s)),
-        Changes {
-            generation: generation + 1,
-            replace: false,
-            nodes: Vec::new()
-        }
+        after(sent.changes(generation, nodes(&s)), generation),
+        (false, Vec::new())
+    );
+}
+
+#[test]
+fn a_generation_another_session_issued_gets_the_whole_tree() {
+    let s = letters();
+    let (_, theirs) = sent(&s);
+    let (mut ours, _) = sent(&s);
+    let all = nodes(&s);
+    // A provider that outlived its session names a generation the old session issued. No other
+    // session issues it, so a diff never follows a tree Android does not hold.
+    assert_eq!(
+        after(ours.changes(theirs, all.clone()), theirs),
+        (true, wires(&all))
     );
 }
 
@@ -171,12 +185,8 @@ fn a_layout_swap_replaces_the_whole_tree() {
     ]));
     // Six keys where there were five: the ids changed, so Android drops its tree for this one.
     assert_eq!(
-        sent.changes(generation, symbols.clone()),
-        Changes {
-            generation: generation + 1,
-            replace: true,
-            nodes: wires(&symbols)
-        }
+        after(sent.changes(generation, symbols.clone()), generation),
+        (true, wires(&symbols))
     );
 }
 
@@ -189,17 +199,13 @@ fn a_repeated_id_replaces_the_whole_tree() {
     };
     let mut sent = Sent::default();
     let generation = sent.changes(0, with_twin()).generation;
-    let mut after = with_twin();
-    after[1].0.label = "Q".into();
+    let mut relabelled = with_twin();
+    relabelled[1].0.label = "Q".into();
     // Android keeps the second node of the id, so the first one's change alone would leave it
     // holding the unchanged twin: it gets the whole tree.
     assert_eq!(
-        sent.changes(generation, after.clone()),
-        Changes {
-            generation: generation + 1,
-            replace: true,
-            nodes: wires(&after)
-        }
+        after(sent.changes(generation, relabelled.clone()), generation),
+        (true, wires(&relabelled))
     );
 }
 
@@ -214,12 +220,8 @@ fn a_generation_android_does_not_hold_gets_the_whole_tree() {
     // Android never applied the second generation (it still names the first), so a diff from the
     // second would leave it wrong: it gets the whole tree.
     assert_eq!(
-        sent.changes(first, all.clone()),
-        Changes {
-            generation: second + 1,
-            replace: true,
-            nodes: wires(&all)
-        }
+        after(sent.changes(first, all.clone()), second),
+        (true, wires(&all))
     );
 }
 

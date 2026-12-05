@@ -53,7 +53,12 @@ delay and its JSON, under a generation number. `semanticChanges(since)` replaces
   repeats. Android keeps the last node of a repeated id, and a diff by place cannot follow that.
 * **`replace: false` and each node whose JSON changed.** Otherwise.
 
-Every refresh moves Rust to the next generation, and the JSON names it. A node equal to the one
+Every refresh moves Rust to a new generation, and the JSON names it. One count serves every
+session in the process (`NEXT`), so a generation names one session's tree and no other. A
+provider can outlive its session: the chrome view makes a new one each time it is attached, and
+keeps the provider. The generation it holds from the old session then names nothing the new one
+sent, so it gets the whole tree. A count per session would hand both sessions the same numbers
+and let a diff follow a tree Android does not hold. A node equal to the one
 sent keeps its old JSON, so an unchanged scene serialises nothing. Each node's JSON has the
 snapshot's own keys in the same order, so Kotlin's tree holds what it held before, node for node.
 Rust still builds the snapshot itself each time (`Semantics::snapshot`); that is the 5 to 8
@@ -131,7 +136,7 @@ switch-cost on the final build, in the same session, gave these per-switch CPU f
 
 ## Tests and mutations
 
-**cargo**, `render/tests/accessibility_changes.rs`, 9 tests:
+**cargo**, `render/tests/accessibility_changes.rs`, 10 tests:
 
 * the first refresh sends the whole tree;
 * an unchanged scene sends no node;
@@ -141,6 +146,7 @@ switch-cost on the final build, in the same session, gave these per-switch CPU f
 * a layout swap replaces the whole tree;
 * a repeated id replaces the whole tree;
 * a generation Android does not hold gets the whole tree;
+* a generation another session issued gets the whole tree;
 * the JSON carries the changes and the tree-wide facts, with a quote in the spoken mode escaped.
 
 **JVM**, `RendererSemanticTreeTest`, 4 tests:
@@ -153,17 +159,17 @@ switch-cost on the final build, in the same session, gave these per-switch CPU f
 * The native `KeyboardRenderer`, across JNI: an unchanged scene sends nothing, and a relabelled key
   sends one node. The tree that relabel makes equals the whole tree Rust sends.
 
-**Mutations**, `scripts/a11y-refresh-mutations.py`, 14 cases:
+**Mutations**, `scripts/a11y-refresh-mutations.py`, 15 cases:
 
-* Eight in Rust's diff, against the cargo tests: a stale generation diffed; ids not compared; a
+* Nine in Rust's diff, against the cargo tests: a stale generation diffed; ids not compared; a
   repeated id diffed; an unchanged node sent; a changed node not sent; a node kept by its id
-  alone; the hold delay ignored; the generation not advanced.
+  alone; the hold delay ignored; the generation not advanced; a count per session.
 * One in the JNI bridge, against the JVM tests: Android's generation ignored.
 * Five in Kotlin's tree, against the JVM tests: the tree changed in place; a replace that keeps
   the old nodes; the settings source diffed; no event for a node that went; the generation not
   kept.
 
-All 14 are caught. Each mutant compiled and failed at an assertion in a fresh test run (1 to 5
+All 15 are caught. Each mutant compiled and failed at an assertion in a fresh test run (1 to 5
 failures each). The restored source passes both targets. The bridge keeps the long-press delay's
 expression where phase 6's `hold_delay:delay-read-in-microseconds` case finds it, and that case
 is still caught.

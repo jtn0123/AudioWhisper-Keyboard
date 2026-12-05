@@ -8,6 +8,13 @@
 use crate::accessibility::Node;
 use serde_json::json;
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+/// The next generation any session issues. One count serves the whole process, so a generation
+/// names one session's tree and no other: a provider can outlive its session (the chrome view
+/// makes a new one each time it is attached), and the generation it holds from the old session
+/// must not name a tree the new one sent. Generation 0, the empty tree, is never issued.
+static NEXT: AtomicI64 = AtomicI64::new(1);
 
 /// One node as Android reads it: its JSON object, with the key-specific long-press delay `hold`.
 pub fn wire(n: &Node, hold: i64) -> String {
@@ -79,7 +86,7 @@ impl Sent {
                 wire: text,
             });
         }
-        self.generation += 1;
+        self.generation = NEXT.fetch_add(1, Ordering::Relaxed);
         Changes {
             generation: self.generation,
             replace,

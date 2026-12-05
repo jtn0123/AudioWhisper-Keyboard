@@ -42,7 +42,10 @@ CASES = [
     ('changed-node-not-sent', CHANGES, 'if was.is_none_or(|e| e.wire != text) {', 'if was.is_none() {', [DIFF]),
     ('same-id-keeps-its-json', CHANGES, REUSE, 'Some(e) if e.node.id == node.id => e.wire,', [DIFF]),
     ('hold-delay-ignored', CHANGES, REUSE, 'Some(e) if e.node == node => e.wire,', [DIFF]),
-    ('generation-not-advanced', CHANGES, '        self.generation += 1;\n', '', [DIFF]),
+    ('generation-not-advanced', CHANGES, '        self.generation = NEXT.fetch_add(1, Ordering::Relaxed);\n', '',
+     [DIFF]),
+    ('generation-per-session', CHANGES, 'self.generation = NEXT.fetch_add(1, Ordering::Relaxed);',
+     'self.generation += 1;', [DIFF]),
     ('android-generation-ignored', BRIDGE, 'let changes = s.sent.changes(since, nodes);',
      'let changes = s.sent.changes(0, nodes);', [APPLY]),
     # Kotlin: a new tree each update, what a replace keeps, and which ids get an event.
