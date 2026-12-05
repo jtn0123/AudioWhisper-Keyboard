@@ -171,9 +171,9 @@ pub fn line_metrics(ascent: f32, descent: f32, line_height: f32) -> (f32, f32) {
 }
 
 /// Convert an unwrapped Parley layout, shaped at the real size without letter spacing, into
-/// Android's wrapped layout. Runs are taken in logical order; mixed-direction lines keep
-/// logical run order (settings strings are single-direction). `line_height` is the style's
-/// explicit line height in px, or 0 for the font's own.
+/// Android's wrapped layout. Runs are taken in logical order to break lines, and each line is
+/// then drawn in visual order ([`visual`]). `line_height` is the style's explicit line height in
+/// px, or 0 for the font's own.
 pub(crate) fn build(
     shaped: &parley::Layout<()>,
     text: &str,
@@ -213,7 +213,7 @@ pub(crate) fn build(
         };
         let top = y;
         let start = line_atoms.first().map_or(text.len(), |a| a.range.start);
-        let mut line = place(line_atoms, &runs, start);
+        let mut line = place(line_atoms, &runs, start, shaped.is_rtl());
         line.top = top;
         line.baseline = top + p.baseline;
         line.height = p.height;
@@ -316,31 +316,46 @@ fn tail_kern(atom: &Atom) -> f32 {
     atom.glyphs.last().map_or(0.0, |g| g.4)
 }
 
-/// Position one line's atoms; right-to-left runs are laid out reversed. Android shapes each
-/// line on its own, so the line's last glyph keeps no kerning toward the next line, and
-/// Minikin drops the half letter spacing outside the line's first and last clusters (its
-/// LEFT_EDGE and RIGHT_EDGE run flags), in measurement and drawing alike.
-fn place(atoms: &[Atom], runs: &[Run], start: usize) -> Line {
+/// The order a line's `atoms` are drawn in, left to right, in a paragraph that runs right to left
+/// when `rtl`: rule L2 of the Unicode bidi algorithm for the two levels a line has here. Each
+/// stretch against the paragraph's direction is reversed, then the whole line when it is `rtl`,
+/// so a Hebrew name whose space and parentheses come from another face still reads right to left.
+fn visual(atoms: &[Atom], rtl: bool) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..atoms.len()).collect();
+    let mut i = 0;
+    while i < atoms.len() {
+        let against = atoms[i..].iter().take_while(|a| a.rtl != rtl).count();
+        order[i..i + against].reverse();
+        i += against.max(1);
+    }
+    if rtl {
+        order.reverse();
+    }
+    order
+}
+
+/// Position one line's atoms in [`visual`] order. Android shapes each line on its own, so the
+/// line's last glyph keeps no kerning toward the next line, and Minikin drops the half letter
+/// spacing outside the line's first and last clusters (its LEFT_EDGE and RIGHT_EDGE run flags),
+/// in measurement and drawing alike.
+fn place(atoms: &[Atom], runs: &[Run], start: usize, rtl: bool) -> Line {
     let tail = atoms.iter().rposition(|a| !a.hard);
     let mut lefts = vec![0.0f32; atoms.len()];
     let mut widths = vec![0.0f32; atoms.len()];
     let mut line_runs: Vec<Run> = Vec::new();
     let mut pen = 0.0f32;
     let mut first = true;
+    let order = visual(atoms, rtl);
     let mut i = 0;
-    while i < atoms.len() {
-        let run = atoms[i].run;
-        let end = atoms[i..]
+    while i < order.len() {
+        let run = atoms[order[i]].run;
+        let end = order[i..]
             .iter()
-            .position(|a| a.run != run)
-            .map_or(atoms.len(), |n| i + n);
-        let mut order: Vec<usize> = (i..end).collect();
-        if atoms[i].rtl {
-            order.reverse();
-        }
+            .position(|&n| atoms[n].run != run)
+            .map_or(order.len(), |n| i + n);
         let mut target = runs[run].clone();
         target.glyphs.clear();
-        for n in order {
+        for &n in &order[i..end] {
             let atom = &atoms[n];
             let lead = if first { 0.0 } else { atom.spacing / 2.0 };
             let kern = if Some(n) == tail {

@@ -90,3 +90,71 @@ fn subtype_names_draw_in_their_scripts_faces() {
         assert!(missing(&mut text, name).iter().all(|&n| n > 0));
     }
 }
+
+#[test]
+fn right_to_left_names_run_right_to_left() {
+    let mut text = device();
+    for name in NAMES {
+        // Key labels: clusters left to right go from the name's end to its start.
+        let layout = text.layout(name, SIZE);
+        assert!(layout.is_rtl());
+        let starts: Vec<usize> = layout
+            .lines()
+            .flat_map(|l| l.runs().collect::<Vec<_>>())
+            .flat_map(|r| {
+                r.visual_clusters()
+                    .map(|c| c.text_range().start)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert!(starts.windows(2).all(|w| w[0] > w[1]), "{starts:?}");
+        // Settings text: each later character's caret is further left.
+        let android = text.android(name, SIZE, 400, [0.0; 2], None);
+        let mut carets = android.lines[0].carets.clone();
+        carets.sort_by_key(|c| c.0);
+        assert!(carets.windows(2).all(|w| w[0].1 >= w[1].1), "{carets:?}");
+        assert!(carets[0].1 > carets[carets.len() - 1].1);
+    }
+}
+
+/// A Latin word beside a Hebrew one, in a paragraph that runs each way: each word reads its own
+/// way and the Latin one is on the left, on both paths.
+#[test]
+fn mixed_lines_read_each_word_its_own_way() {
+    let mut text = device();
+    for label in ["Hebrew עברית", "עברית Hebrew"] {
+        let latin = |at: &usize| label[*at..].starts_with(|c: char| c.is_ascii_alphabetic());
+        let hebrew =
+            |at: &usize| label[*at..].starts_with(|c| ('\u{5D0}'..='\u{5EA}').contains(&c));
+        // Key labels: the clusters' starts, left to right.
+        let layout = text.layout(label, SIZE);
+        let starts: Vec<usize> = layout
+            .lines()
+            .flat_map(|l| l.runs().collect::<Vec<_>>())
+            .flat_map(|r| {
+                r.visual_clusters()
+                    .map(|c| c.text_range().start)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let latin_starts: Vec<_> = starts.iter().copied().filter(latin).collect();
+        let hebrew_starts: Vec<_> = starts.iter().copied().filter(hebrew).collect();
+        assert!(latin_starts.windows(2).all(|w| w[0] < w[1]), "{starts:?}");
+        assert!(hebrew_starts.windows(2).all(|w| w[0] > w[1]), "{starts:?}");
+        let last_latin = starts.iter().rposition(&latin).unwrap();
+        let first_hebrew = starts.iter().position(&hebrew).unwrap();
+        assert!(last_latin < first_hebrew, "{starts:?}");
+        // Settings text: carets by offset; a Latin letter's is its left edge, a Hebrew one's its right.
+        let android = text.android(label, SIZE, 400, [0.0; 2], None);
+        let mut carets = android.lines[0].carets.clone();
+        carets.sort_by_key(|c| c.0);
+        let xs = |keep: &dyn Fn(&usize) -> bool| -> Vec<f32> {
+            carets.iter().filter(|c| keep(&c.0)).map(|c| c.1).collect()
+        };
+        let (latin_x, hebrew_x) = (xs(&latin), xs(&hebrew));
+        assert!(latin_x.windows(2).all(|w| w[0] < w[1]), "{carets:?}");
+        assert!(hebrew_x.windows(2).all(|w| w[0] > w[1]), "{carets:?}");
+        let right_of_latin = latin_x.iter().copied().fold(f32::MIN, f32::max);
+        assert!(hebrew_x.iter().all(|&x| x > right_of_latin), "{carets:?}");
+    }
+}
