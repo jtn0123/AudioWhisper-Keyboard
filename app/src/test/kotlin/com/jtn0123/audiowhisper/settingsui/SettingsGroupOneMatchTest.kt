@@ -4,6 +4,7 @@ import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import com.jtn0123.audiowhisper.rust.SettingsUiOp
 import dev.patrickgold.florisboard.app.FlorisPreferenceModelImpl
+import dev.patrickgold.florisboard.app.sliderKeys
 import dev.patrickgold.jetpref.datastore.model.PreferenceData
 import kotlinx.serialization.json.*
 import kotlin.random.Random
@@ -19,7 +20,10 @@ class SettingsGroupOneMatchTest {
     private fun defaults() = FlorisPreferenceModelImpl().declaredPreferenceEntries.values.associate { it.key to raw(it) }
     private fun state(n: KeyboardRenderer, op: SettingsUiOp = SettingsUiOp.SAVE, vararg input: String) = Json.parseToJsonElement(n.settings(op, arrayOf(*input))[0]).jsonObject
     private fun nodes(s: JsonObject) = s.getValue("nodes").jsonArray.map { it.jsonObject }
+    private val declared by lazy { defaults().keys }
+    /** Rust's effects; every preference it writes or resets is one the app declares, as the frozen screens' rows were. */
     private fun effects(s: JsonObject) = s.getValue("effects").jsonArray.map { a -> a.jsonArray.map { it.jsonPrimitive.content } }
+        .onEach { if (it[0] == "write" || it[0] == "reset") assertTrue(it[1] in declared, "Rust ${it[0]}s ${it[1]}, which no preference declares") }
     private fun JsonObject.int(key: String) = getValue(key).jsonPrimitive.int
     private fun JsonObject.bool(key: String) = getValue(key).jsonPrimitive.boolean
     /** RustSettingsView.configure's packet: tall enough that every row is on screen. */
@@ -117,7 +121,10 @@ class SettingsGroupOneMatchTest {
         }
         reply = state(n, SettingsUiOp.ACTIVATE, if (reset) "5" else if (cancel) "6" else "7")
         assertFalse(reply.bool("popup"))
-        tape.answer("effects", effects(reply))
+        val effects = effects(reply)
+        // A slider sets only settings whose bounds SettingsDefaultsMatchTest checks.
+        if (kind == "slider") for (e in effects) if (e[0] == "write") assertTrue(e[1] in sliderKeys, "a slider writes ${e[1]}")
+        tape.answer("effects", effects)
     }
 
     @Test fun togglesListsSlidersConfirmationsAndPreviewsMatchOriginalTransactions() {
