@@ -138,7 +138,7 @@ impl Worker {
     pub fn new(
         env: *mut JNIEnv,
         surface: jobject,
-        fonts: Vec<render::text::FontBlob>,
+        fonts: render::text::Fonts,
         width: u16,
         height: u16,
         hybrid: bool,
@@ -216,7 +216,7 @@ impl Drop for Worker {
 fn run(
     window: Window,
     shared: Arc<(Mutex<Pending>, Condvar)>,
-    fonts: Vec<render::text::FontBlob>,
+    fonts: render::text::Fonts,
     width: u16,
     height: u16,
     hybrid: bool,
@@ -225,7 +225,7 @@ fn run(
     let profiling = profile_enabled();
     crate::render_profile::heap(
         2,
-        fonts.iter().map(|f| f.len()).sum(),
+        fonts.base.iter().map(|f| f.len()).sum(),
         width as usize * height as usize * 4,
     );
     let initialization = profiling.then(Instant::now);
@@ -412,8 +412,8 @@ impl Engine {
 impl Window {
     /// The GPU renderer for this window, if the `aw-hybrid` switch asked for it and it starts.
     #[cfg(feature = "hybrid")]
-    fn gpu(&self, width: u16, height: u16, fonts: &[render::text::FontBlob]) -> Option<Engine> {
-        match self.hybrid(width, height, fonts.to_vec()) {
+    fn gpu(&self, width: u16, height: u16, fonts: &render::text::Fonts) -> Option<Engine> {
+        match self.hybrid(width, height, fonts.clone()) {
             Ok(gpu) => {
                 log(&format!("hybrid adapter={}", gpu.adapter));
                 Some(Engine::Hybrid(Box::new(gpu)))
@@ -428,7 +428,7 @@ impl Window {
     /// Without the `hybrid` feature there is no GPU renderer: the switch is ignored and the CPU
     /// one draws, so a phone with `aw-hybrid` set behaves as one without.
     #[cfg(not(feature = "hybrid"))]
-    fn gpu(&self, _: u16, _: u16, _: &[render::text::FontBlob]) -> Option<Engine> {
+    fn gpu(&self, _: u16, _: u16, _: &render::text::Fonts) -> Option<Engine> {
         log("hybrid_unavailable");
         None
     }
@@ -438,7 +438,7 @@ impl Window {
         &self,
         width: u16,
         height: u16,
-        fonts: Vec<render::text::FontBlob>,
+        fonts: render::text::Fonts,
     ) -> std::result::Result<render::hybrid::Hybrid, String> {
         use raw_window_handle::{AndroidDisplayHandle, AndroidNdkWindowHandle};
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {

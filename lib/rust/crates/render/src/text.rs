@@ -3,6 +3,8 @@ use parley::fontique::{FontInfoOverride, GenericFamily};
 use parley::{FontContext, FontFamily, FontFamilyName, Layout, LayoutContext, StyleProperty};
 use std::{collections::HashMap, sync::Arc};
 
+pub use crate::font_fallback::{Fallback, Fonts};
+
 pub type FontBlob = parley::fontique::Blob<u8>;
 
 /// The family text is drawn in: the platform's sans-serif or monospace chain, or a theme's
@@ -42,12 +44,15 @@ impl std::fmt::Debug for Text {
 
 impl Text {
     pub fn new(fonts: impl IntoIterator<Item = Vec<u8>>) -> Self {
-        Self::shared(fonts.into_iter().map(FontBlob::from))
+        Self::shared(fonts.into_iter().map(FontBlob::from).collect::<Vec<_>>())
     }
-    pub fn shared(fonts: impl IntoIterator<Item = FontBlob>) -> Self {
+    /// Text drawn with `fonts`: its base faces sorted by name into the sans-serif, monospace,
+    /// emoji and symbol families, then its fallbacks as each script's fallback families.
+    pub fn shared(fonts: impl Into<Fonts>) -> Self {
+        let fonts = fonts.into();
         let mut context = FontContext::new();
         let mut families = Vec::new();
-        for bytes in fonts {
+        for bytes in fonts.base {
             families.extend(
                 context
                     .collection
@@ -84,11 +89,19 @@ impl Text {
         context
             .collection
             .set_generic_families(GenericFamily::Monospace, mono.into_iter());
-        for script in [*b"Latn", *b"Zyyy", *b"Zinh"] {
-            context.collection.set_fallbacks(
-                parley::fontique::Script::from_bytes(script),
-                symbols.iter().copied(),
-            );
+        // Symbols first for Latin and the shared scripts, then the platform's own picks.
+        let mut scripts = crate::font_fallback::register(&mut context, &fonts.fallbacks);
+        for script in [*b"Latn", *b"Zyyy", *b"Zinh"].map(parley::fontique::Script::from_bytes) {
+            if !scripts.iter().any(|(s, _)| *s == script) {
+                scripts.push((script, Vec::new()));
+            }
+        }
+        for (script, families) in scripts {
+            let shared = matches!(&script.to_bytes(), b"Latn" | b"Zyyy" | b"Zinh");
+            let first = symbols.iter().copied().filter(|_| shared);
+            context
+                .collection
+                .set_fallbacks(script, first.chain(families));
         }
         Self {
             fonts: context,

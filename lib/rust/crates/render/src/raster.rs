@@ -42,10 +42,13 @@ impl Raster {
         Self::shared(
             width,
             height,
-            fonts.into_iter().map(crate::text::FontBlob::from).collect(),
+            fonts
+                .into_iter()
+                .map(crate::text::FontBlob::from)
+                .collect::<Vec<_>>(),
         )
     }
-    pub fn shared(width: u16, height: u16, fonts: Vec<crate::text::FontBlob>) -> Self {
+    pub fn shared(width: u16, height: u16, fonts: impl Into<crate::text::Fonts>) -> Self {
         Self {
             text: Text::shared(fonts),
             layouts: HashMap::new(),
@@ -77,7 +80,7 @@ impl Raster {
     pub(crate) fn hybrid(
         width: u16,
         height: u16,
-        fonts: Vec<parley::fontique::Blob<u8>>,
+        fonts: crate::text::Fonts,
         resources: vello_hybrid::Resources,
     ) -> Self {
         let mut raster = Self::shared(width, height, fonts);

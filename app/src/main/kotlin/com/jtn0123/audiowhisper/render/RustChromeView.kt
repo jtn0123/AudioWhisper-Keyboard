@@ -53,7 +53,7 @@ internal class RustChromeView(context: Context) : View(context) {
     private fun configure() {
         val theme = theme ?: return
         if (width <= 0 || height <= 0) return
-        val renderer = native ?: KeyboardRenderer(systemRendererFonts()).also { native = it }
+        val renderer = native ?: RendererFonts.system.renderer().also { native = it }
         renderer.theme(theme.json, theme.paletteNames.toTypedArray(), theme.paletteColors.toIntArray(),
             floatArrayOf(theme.density, theme.fontScale, theme.fontMultiplier), theme.fonts.toTypedArray())
         val data = subtypes

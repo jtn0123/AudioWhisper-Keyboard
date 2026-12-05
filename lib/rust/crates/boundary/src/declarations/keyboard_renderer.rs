@@ -29,7 +29,12 @@ pub const KEYBOARD_RENDERER: Api = Api {
     module: "keyboard_renderer",
     native: "RenderNative",
     shape: Shape::Handle(Handle {
-        params: &[arg("fontPaths", ArgKind::Same)],
+        params: &[
+            arg("fontPaths", ArgKind::Same),
+            default("fallbackPaths", "emptyArray()"),
+            default("fallbackFaces", "IntArray(0)"),
+            default("fallbackScripts", "emptyArray()"),
+        ],
         create: "create",
         free: "close",
         close: true,

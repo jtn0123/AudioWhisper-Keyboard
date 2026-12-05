@@ -19,7 +19,7 @@ fn all(texts: &[&str]) -> Vec<Vec<u16>> {
 /// A renderer with q above a, keys 50 by 60 under a strip 20 tall, the desired key 50 by 60,
 /// shifted as `shift` says, and the bubble setting on.
 fn renderer() -> i64 {
-    let native = render::create(&[]).unwrap();
+    let native = render::create(&[], &[], &[], &[]).unwrap();
     let json = r##"{"$schema":"https://schemas.florisboard.org/snygg/v2/stylesheet",
         "key-popup-box":{"background":"#ff0000","foreground":"#000000"},
         "key-popup-box[shiftstate=`caps_lock`]":{"foreground":"#00ff00"}}"##;

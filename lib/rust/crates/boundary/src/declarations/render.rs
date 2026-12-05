@@ -37,7 +37,17 @@ pub const RENDER_NATIVE: Class = Class {
           [KeyboardRenderer] wraps them.",
     module: "render",
     methods: &[
-        method("create", "", &[("fontPaths", STRINGS)], Return::Long),
+        method(
+            "create",
+            "",
+            &[
+                ("fontPaths", STRINGS),
+                ("fallbackPaths", STRINGS),
+                ("fallbackFaces", INTS),
+                ("fallbackScripts", STRINGS),
+            ],
+            Return::Long,
+        ),
         method("close", "", &[HANDLE_PARAM], Return::Unit),
         // The settings screens (render_settings.rs): each call gives back the screens' reply.
         method(

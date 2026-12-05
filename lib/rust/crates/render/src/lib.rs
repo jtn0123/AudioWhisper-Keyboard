@@ -9,6 +9,7 @@ mod bubble_cache;
 mod bubble_frame;
 mod color_glyphs;
 pub mod compose_velocity;
+pub(crate) mod font_fallback;
 pub mod gesture_config;
 mod glide_touch;
 #[cfg(feature = "hybrid")]

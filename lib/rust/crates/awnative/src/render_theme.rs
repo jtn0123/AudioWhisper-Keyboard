@@ -131,7 +131,8 @@ mod tests {
         let roboto = root.join("fastlane/staging/fonts/Roboto-Light.ttf");
         let script =
             root.join("lib/rust/crates/render/tests/fixtures/fixture-script-regular-subset.ttf");
-        let native = render::create(&[utf16(&roboto.display().to_string())]).unwrap();
+        let native =
+            render::create(&[utf16(&roboto.display().to_string())], &[], &[], &[]).unwrap();
         let json = r##"{"$schema":"https://schemas.florisboard.org/snygg/v2/stylesheet",
             "@font `F`":[{"src":"uri(`flex:/f.ttf`)"}],
             "extracted-landscape-input-action":{"background":"#ffffff","foreground":"#000000",

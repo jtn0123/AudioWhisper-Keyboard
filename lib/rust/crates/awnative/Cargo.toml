@@ -62,6 +62,9 @@ transcript = { git = "https://github.com/jtn0123/AudioWhisper-Core", rev = "eb7c
 # jni.h as Rust declarations, nothing more. 0.3.0 has no dependencies of its own.
 jni-sys = "=0.3.0"
 serde_json = "=1.0.154"
+# Maps the platform's fallback fonts (render_fonts.rs) rather than copying them to the heap: the
+# CJK collection alone is 32 MB. Fontique already builds 0.9.12 into the library.
+memmap2 = "=0.9.12"
 raw-window-handle = { version = "=0.6.2", optional = true }
 wgpu = { version = "=29.0.3", default-features = false, features = ["std", "vulkan", "wgsl"], optional = true }
 

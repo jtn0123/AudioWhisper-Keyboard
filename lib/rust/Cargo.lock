@@ -111,6 +111,7 @@ dependencies = [
  "keygraph",
  "keys",
  "latin",
+ "memmap2",
  "ngram",
  "nlp",
  "popup",

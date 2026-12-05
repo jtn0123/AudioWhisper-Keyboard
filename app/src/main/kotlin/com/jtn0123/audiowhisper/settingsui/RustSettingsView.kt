@@ -13,7 +13,7 @@ import androidx.core.view.SoftwareKeyboardControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.jtn0123.audiowhisper.render.RendererAccessibility
 import com.jtn0123.audiowhisper.render.rendererPacket
-import com.jtn0123.audiowhisper.render.systemRendererFonts
+import com.jtn0123.audiowhisper.render.RendererFonts
 import com.jtn0123.audiowhisper.rust.*
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceModel
@@ -43,7 +43,7 @@ internal class RustSettingsView(context: Context) : FrameLayout(context), Surfac
     private lateinit var keyRecorder: SettingsKeyRecorder
     private lateinit var setup: SettingsSetup
     var backAvailability: (Boolean) -> Unit = {}
-    private val native = KeyboardRenderer(systemRendererFonts())
+    private val native = RendererFonts.system.renderer()
     private val surface = SurfaceView(context)
     private val endpoint = SettingsInputView(context, this)
     private val selectionMenu = SettingsSelectionMenu(endpoint, this)

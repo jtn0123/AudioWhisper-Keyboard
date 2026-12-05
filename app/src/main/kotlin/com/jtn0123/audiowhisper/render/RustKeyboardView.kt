@@ -5,14 +5,12 @@ import android.content.Context
 import android.os.SystemClock
 import com.jtn0123.audiowhisper.rust.RenderProtocol.*
 import android.util.Log
-import android.graphics.fonts.SystemFonts
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.accessibility.AccessibilityNodeProvider
 import android.widget.FrameLayout
-import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import com.jtn0123.audiowhisper.suggest.TapOffset
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.keyboard.KeyData
@@ -31,18 +29,6 @@ import org.florisboard.lib.android.showShortToast
 
 private const val PROFILE_LOG_TAG = "aw-profile"
 
-/** Font discovery uses Android's public API; XML paths are used only by the offline format probe. */
-internal fun systemRendererFonts(): Array<String> {
-    val fonts = SystemFonts.getAvailableFonts().mapNotNull { it.file }.distinctBy { it.path }
-    return fonts.sortedWith(compareBy({ when {
-        it.name == "Roboto-Regular.ttf" -> 0
-        it.name.contains("Emoji") -> 1
-        it.name.contains("Symbols") -> 2
-        else -> 3
-    } }, { it.name })).filter { it.name.startsWith("Roboto") || it.name.contains("Emoji") || it.name.contains("Symbols") || it.name == "DroidSansMono.ttf" }
-        .map { it.absolutePath }.toTypedArray()
-}
-
 internal data class KeyboardSnapshot(
     val keyboard: RustKeyboard, val keys: List<RustKey>,
     val candidates: List<SuggestionCandidate>, val theme: RendererTheme, val shift: String,
@@ -54,7 +40,7 @@ internal data class KeyboardSnapshot(
 class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.Callback, Choreographer.FrameCallback {
     private val manager by context.keyboardManager()
     private val nlp by context.nlpManager()
-    private val native = KeyboardRenderer(systemRendererFonts())
+    private val native = RendererFonts.system.renderer()
     private val surface = SurfaceView(context)
     private val choreographer = Choreographer.getInstance()
     private val gestureHost = RendererGestureHost(context, native)

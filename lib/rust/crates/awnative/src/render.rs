@@ -20,7 +20,7 @@ pub struct Session {
     pub(crate) text: Option<render::text::Text>,
     pub(crate) touch: Touch,
     pub(crate) semantics: render::accessibility::Semantics,
-    pub(crate) fonts: Vec<render::text::FontBlob>,
+    pub(crate) fonts: render::text::Fonts,
     pub(crate) bitmap: Option<render::raster::Raster>,
     pub(crate) touch_time: i64,
     pub(crate) theme: Option<render::theme::Theme>,
@@ -41,19 +41,27 @@ fn rectangle(a: &[f32]) -> Rect {
     }
 }
 
-/// A new renderer with the fonts at `paths`.
-pub fn create(paths: &[Vec<u16>]) -> Result<i64> {
+/// A new renderer with the base fonts at `paths`, and the platform's fallback faces: the face
+/// `faces[i]` of the file `fallback_paths[i]` for the script `scripts[i]`, in preference order.
+pub fn create(
+    paths: &[Vec<u16>],
+    fallback_paths: &[Vec<u16>],
+    faces: &[i32],
+    scripts: &[Vec<u16>],
+) -> Result<i64> {
     #[cfg(target_os = "android")]
     crate::render_profile::heap(0, 0, 0);
-    let mut fonts = Vec::new();
+    let mut base = Vec::new();
     for path in paths {
         let path = String::from_utf16(path).map_err(|_| illegal("invalid font path"))?;
-        fonts.push(render::text::FontBlob::from(
+        base.push(render::text::FontBlob::from(
             std::fs::read(path).map_err(|_| illegal("could not read system font"))?,
         ));
     }
     #[cfg(target_os = "android")]
-    crate::render_profile::heap(1, fonts.iter().map(|f| f.len()).sum(), 0);
+    crate::render_profile::heap(1, base.iter().map(|f| f.len()).sum(), 0);
+    let fallbacks = crate::render_fonts::fallbacks(fallback_paths, faces, scripts)?;
+    let fonts = render::text::Fonts { base, fallbacks };
     Ok(handle::into_handle(Mutex::new(Session {
         text: Some(render::text::Text::shared(fonts.clone())),
         fonts,
@@ -308,7 +316,7 @@ pub fn attach(
         }
         #[cfg(not(target_os = "android"))]
         {
-            let _ = (env, s.fonts.len(), surface, hybrid, timeline);
+            let _ = (env, s.fonts.base.len(), surface, hybrid, timeline);
         }
         Ok(())
     })
