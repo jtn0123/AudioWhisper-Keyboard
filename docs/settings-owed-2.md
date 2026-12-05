@@ -5,7 +5,7 @@
 
 1. [Backing up runs off the main thread, in its turn among the writes](#backing-up-runs-off-the-main-thread-in-its-turn-among-the-writes)
 2. [Wrapped right-to-left paragraphs end at the right edge](#wrapped-right-to-left-paragraphs-end-at-the-right-edge)
-3. [Emulator checks](#emulator-checks): E21, E22, E26, E34, E38 and E50 closed; E72 owed
+3. [Emulator checks](#emulator-checks): E21, E22, E26, E34, E38 and E50 closed; E72 owed, since closed
 
 ## Backing up runs off the main thread, in its turn among the writes
 
@@ -179,6 +179,9 @@ So the blank seen before was the window, shown before any frame of ours. The Com
 is gone, so main has nothing to compare against. Why the first surface's frame fails is not
 established. One candidate, unconfirmed: the view resizes after the first attach, and
 `Window::post` refuses a buffer whose size is not the scene's. E72 owes the cause and a fix.
+Closed since by [cold-start-blank](cold-start-blank.md): the candidate was the cause. The first
+scene had no keys because the layouts were read only once the input view asked for them, and the
+keys' headroom then outgrew the first surface.
 
 **E50, closed.** With the keyboard bound, `am crash` ran twice, 1.7 s apart: the second time
 in the process Android restarted 1.2 s after the first crash. The "seems to stop working

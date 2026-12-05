@@ -549,7 +549,8 @@ Device checks are numbered after those on main (P24 and E37):
   renderer's frame log) to find out whether a first frame is drawn before the keys are computed,
   and if only the branch draws it, why. Answered since [settings-owed-2](settings-owed-2.md#emulator-checks): in five
   recorded cold starts the renderer posted no frame without the keys. The window slides in empty
-  before its first frame, and the first surface's first frame fails to post. That is E72.
+  before its first frame, and the first surface's first frame fails to post. That is E72, since
+  closed by [cold-start-blank](cold-start-blank.md).
 * **E39.** The "teh" check depends on the device's learned state: once "teh" has been kept as
   typed (a backspace after the correction keeps it), "teh" and a space type "teh ". The checks
   here moved `kept-as-typed.txt` and `learned-words.txt` aside first. Device checks should start
