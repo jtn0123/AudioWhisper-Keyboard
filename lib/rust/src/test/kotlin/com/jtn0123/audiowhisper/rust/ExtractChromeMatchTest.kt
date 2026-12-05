@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -11,10 +12,14 @@ class ExtractChromeMatchTest {
             c[0]-width-8f*c[2],(c[1]-height)/2,c[0]-8f*c[2],(c[1]+height)/2)
     }
     @Test fun naturalActionAndWeightedExtractField() {
+        val tape = GoldenTape.ofReference("chrome-extract")
         for (density in listOf(.75f,1f,2f,2.625f,3f)) for (width in listOf(160f,360f,800f))
             for (height in listOf(80f,160f,300f)) for (button in listOf(40f,80f,200f)) {
                 val c = floatArrayOf(width*density,height*density,density,button*density,36f*density)
-                assertContentEquals(reference(c), ImeChromeRules.extract(c))
+                val expected = reference(c)
+                assertContentEquals(expected, ImeChromeRules.extract(c))
+                tape.record(expected.contentToString())
             }
+        tape.finish()
     }
 }

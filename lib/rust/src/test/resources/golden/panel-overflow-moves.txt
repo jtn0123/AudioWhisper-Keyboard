@@ -1,0 +1,20 @@
+# panel-overflow-moves: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 38016
+digest 0247f04b8a0cf735
+at 1 55195464d73ef6fb
+at 2 85be27528e154231
+at 4 7a2d5893b359a605
+at 8 bbd3c8152ccf31e5
+at 16 64d36ae542fa0ca5
+at 32 8b4c0fb097ddc695
+at 64 886c4f9a0c094685
+at 128 30ce0eeee0b3eae5
+at 256 92173a3b6a6448a5
+at 512 0c9ed7d45dc83e25
+at 1024 7e4e52c06e2e5925
+at 2048 d49def4d333a8f25
+at 4096 5b024ce729b9591d
+at 8192 cd75b4262df1348d
+at 16384 14eb8c44929715f5
+at 32768 dc8b4e5b508ed82d

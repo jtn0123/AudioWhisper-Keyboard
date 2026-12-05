@@ -1,0 +1,13 @@
+# dictation-preview-ellipsis: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 303
+digest 188d30f53513351e
+at 1 681815fc13067e6a
+at 2 c977d47ddf805351
+at 4 cf7dbba5d181e428
+at 8 f23ab689337aa981
+at 16 f7d9565be206ade2
+at 32 61bd7cec0584d814
+at 64 46bfafddae264354
+at 128 33d522b16222c6ff
+at 256 fdd348f1648a2ac9

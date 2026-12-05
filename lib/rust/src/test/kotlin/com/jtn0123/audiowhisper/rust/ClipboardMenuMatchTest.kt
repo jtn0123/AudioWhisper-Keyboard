@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -30,10 +31,14 @@ class ClipboardMenuMatchTest {
         return (listOf(if(row)1 else 0,filter,popup,if(clear)1 else 0,scroll)+actions).toIntArray()
     }
     @Test fun filtersModalSelectionAndClearPlans() {
+        val tape = GoldenTape.ofReference("clipboard-menu")
         for(enabled in 0..1) for(locked in 0..1) for(row in 0..1) for(filters in 0..7)
             for(popup in -1..3) for(clear in 0..1) for(op in 0..11) for(index in 0..4) {
                 val c=intArrayOf(enabled,locked,row,filters,popup,clear,op,index)
-                assertContentEquals(reference(c),PanelRules.clipboardMenu(c),"config=${c.joinToString()}")
+                val expected = reference(c)
+                assertContentEquals(expected,PanelRules.clipboardMenu(c),"config=${c.joinToString()}")
+                tape.record(expected.contentToString())
             }
+        tape.finish()
     }
 }

@@ -1,0 +1,20 @@
+# clipboard-menu: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 38400
+digest b6b37a41bfa06787
+at 1 38a09c8c6c1b9b3d
+at 2 e98471f5149e8fed
+at 4 37e60999246e5717
+at 8 e70e408355575f9e
+at 16 5e1201d03ae81fb2
+at 32 90ca9eaa6e45beb2
+at 64 13cb48ccbac600d8
+at 128 79e86666ba1d022f
+at 256 fdb95bc285109a03
+at 512 7ec8eff084aed287
+at 1024 86788490d8f05ef9
+at 2048 9c4c5e9fb395221f
+at 4096 e8f186092b282d14
+at 8192 f08b342f94eff127
+at 16384 3ab689b5a756a182
+at 32768 97560129ea333487

@@ -1,0 +1,15 @@
+# subtype-sheet-geometry: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 1701
+digest 20bef5df8531b2e5
+at 1 e256696fb1f56023
+at 2 2ec5143a26e3242e
+at 4 1cdeb1d1f80d04e6
+at 8 df2272e1b0ee5d56
+at 16 0eadc6bb28c28b76
+at 32 c334b86e1d797236
+at 64 7c6a11bda378207e
+at 128 29e57818857d2ee4
+at 256 825020f80904d5a2
+at 512 1ffa61948774febe
+at 1024 56983222d38ab528

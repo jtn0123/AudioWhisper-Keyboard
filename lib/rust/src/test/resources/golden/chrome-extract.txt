@@ -1,0 +1,12 @@
+# chrome-extract: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 135
+digest 65271461e0117670
+at 1 bbc28d0d0aee68c5
+at 2 8df23a03c42e8fe0
+at 4 85812f7b47b4d1d1
+at 8 0f3a7efbadeb4f26
+at 16 6be70ee7584a1b0a
+at 32 258bc8f2efa8e8e2
+at 64 dd86796f95b7ff6d
+at 128 0937cdca4ad1677a

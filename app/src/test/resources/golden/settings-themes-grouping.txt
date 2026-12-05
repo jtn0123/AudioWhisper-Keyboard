@@ -1,0 +1,10 @@
+# settings-themes-grouping: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 40
+digest 2f8a07c3eb37b9dc
+at 1 2ec462a2873f004b
+at 2 f4781bc1294af9de
+at 4 03a9d71851e4087b
+at 8 780e5887fe77c935
+at 16 a020f31a419beb92
+at 32 6c16adfe52d741ac

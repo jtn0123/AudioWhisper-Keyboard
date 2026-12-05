@@ -1,6 +1,7 @@
 package com.jtn0123.audiowhisper.rust
 
 import kotlin.random.Random
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -17,12 +18,16 @@ class ClipboardPresentationMatchTest {
         return out.toFloatArray()
     }
     @Test fun adaptiveFixedAndUnequalItemHeights() {
+        val tape = GoldenTape.ofReference("clipboard-grid")
         val r=Random(7309)
         for(density in listOf(.75f,1f,2f,3f)) for(width in listOf(100f,160f,319f,320f,360f,1080f)) for(fixed in 0..5) {
             repeat(40) {
                 val c=floatArrayOf(width,density,fixed.toFloat())+FloatArray(40){r.nextInt(1,500).toFloat()}
-                assertContentEquals(reference(c),PanelRules.clipboardGrid(c))
+                val expected = reference(c)
+                assertContentEquals(expected,PanelRules.clipboardGrid(c))
+                tape.record(expected.contentToString())
             }
         }
+        tape.finish()
     }
 }

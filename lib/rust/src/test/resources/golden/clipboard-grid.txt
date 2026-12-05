@@ -1,0 +1,17 @@
+# clipboard-grid: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 5760
+digest b24274b5cf3654c2
+at 1 927b9933849da7be
+at 2 dded1a8d94f37a2f
+at 4 81539efa14b371ad
+at 8 9252019d0b8c7747
+at 16 527eb9281d751b68
+at 32 fc9ab887aa8836f7
+at 64 8b190f3c233c8825
+at 128 283fa23879967c1b
+at 256 2c7f80f8fd0c7ae9
+at 512 447250077561248c
+at 1024 8db8d8d5477e1416
+at 2048 0ef987267d64109e
+at 4096 1af7822564d330d4

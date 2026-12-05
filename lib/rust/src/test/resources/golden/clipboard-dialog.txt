@@ -1,0 +1,13 @@
+# clipboard-dialog: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 270
+digest 7ef73ad9125b2077
+at 1 d961be8d5ba98749
+at 2 883c59b0b2381117
+at 4 b2bf38903d1515df
+at 8 4ee8e3dfd04083c4
+at 16 c25b3bedf201849e
+at 32 a082c5a53ef37b61
+at 64 2dc0fd4b1438acc1
+at 128 f87a27018875993d
+at 256 1a4835d8fb11bd42

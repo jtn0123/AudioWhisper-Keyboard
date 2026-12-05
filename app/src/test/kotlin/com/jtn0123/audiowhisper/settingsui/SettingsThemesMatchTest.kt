@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.settingsui
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import com.jtn0123.audiowhisper.settings.SettingsComponentSerializer
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
@@ -47,6 +48,7 @@ class SettingsThemesMatchTest {
     }
 
     @Test fun theBoxesListTheIndexAsThemeManagerScreenGroupedAndSortedIt() {
+        val tape = GoldenTape.ofReference("settings-themes-grouping")
         val random = Random(4242)
         val labels = listOf("Zed", "apple", "Éclair", "Ölfarbe", "zed", "Zed", "🌙 Moon", "ﬃ", "a", "A", "")
         repeat(40) {
@@ -57,9 +59,12 @@ class SettingsThemesMatchTest {
             }
             KeyboardRenderer(arrayOf(font)).use { n ->
                 val radios = nodes(open(n, index)).filter { it.text("role") == "radio" }.map { it.text("label") }
-                assertEquals(reference(index).flatMap { it.second }, radios)
+                val expected = reference(index).flatMap { it.second }
+                assertEquals(expected, radios)
+                tape.record(expected)
             }
         }
+        tape.finish()
     }
 
     @Test fun aTapWritesWhatTheComponentSerializerStoresAndThePreviewNamesIt() {

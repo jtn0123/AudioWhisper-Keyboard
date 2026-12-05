@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.rust
 
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -15,11 +16,15 @@ class ClipboardDialogMatchTest {
             bx+c[14],by,bx+c[14]+c[16],by+c[17])
     }
     @Test fun naturalConfirmationHeightAndTrailingButtons() {
+        val tape = GoldenTape.ofReference("clipboard-dialog")
         for(d in listOf(.75f,1f,2f,2.625f,3f)) for(width in listOf(160f,240f,360f))
             for(message in listOf(40f,100f,180f)) for(root in listOf(0f,8f)) for(row in listOf(0f,4f,12f)) {
                 val c=floatArrayOf(240f,10f,48f,width,300f,root,root,root,root,row,row,row,row,
                     message,66f,34f,70f,36f).map {it*d}.toFloatArray()
-                assertContentEquals(reference(c),PanelRules.clipboardDialog(c))
+                val expected = reference(c)
+                assertContentEquals(expected,PanelRules.clipboardDialog(c))
+                tape.record(expected.contentToString())
             }
+        tape.finish()
     }
 }

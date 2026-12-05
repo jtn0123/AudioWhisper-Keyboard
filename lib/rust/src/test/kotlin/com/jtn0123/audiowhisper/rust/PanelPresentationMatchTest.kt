@@ -13,13 +13,17 @@ import kotlin.test.assertContentEquals
  */
 class PanelPresentationMatchTest {
     @Test fun overflowCountAndHistoryMoveMenuMatchComposePrecedence() {
+        val tape = GoldenTape.ofReference("panel-overflow-moves")
         for (count in 0..32) for (visible in 0..35) for (pinned in 0..1) for (ps in 0..3) for (rs in 0..3) {
             // QuickActionsOverflowPanel and EmojiHistoryPopup frozen Kotlin rules.
             val overflow = if (count == 0) 0 else (count - visible).coerceIn(0 until count)
             val moves = pinned != 0 && ps >= 2 || rs >= 2
-            assertContentEquals(intArrayOf(overflow, if (moves) 1 else 0),
+            val expected = intArrayOf(overflow, if (moves) 1 else 0)
+            assertContentEquals(expected,
                 PanelRules.overflowAndHistoryMoves(intArrayOf(count, visible, pinned, ps, rs)))
+            tape.record(expected.contentToString())
         }
+        tape.finish()
     }
 
     @Test fun editingHoldRepeatDeletionAndOverflowPolicy() = GoldenTape.check("panel-editing") { tape ->
