@@ -1,11 +1,13 @@
 """The settings screens Rust draws (the settings match tests): the cases the frozen Compose settings
 references caught. The keyboard screen and home, groups 1 and 2, Other and Theme, the extension screens and
 editor, the theme editor's property names and the stored colour. Most cases are settings_ui_mutation_cases'
-own, by the same name; the home, keyboard, bounds, names and colour cases are new."""
+own, by the same name; the home, keyboard, bounds, names and colour cases are new. The picker cases fault the
+colour picker's HSV round trip, which the colour test compares with Jetpref's own maths, not with a copy."""
 CATALOGUE = 'lib/rust/crates/render/src/settings_ui/catalogue/'
 BOUNDS = 'lib/rust/crates/settings/src/catalogue.tsv'
 NAMES = 'lib/rust/crates/render/src/settings_ui/theme_editor/names.rs'
 RULES = 'lib/rust/crates/settings/src/lib.rs'
+COLOR = 'lib/rust/crates/render/src/settings_ui/color.rs'
 MODULE = ':app'
 TARGETS = {
     'home': ['*SettingsUiMatchTest'],
@@ -16,6 +18,7 @@ TARGETS = {
     'editor': ['*SettingsExtensionEditorMatchTest'],
     'names': ['*SettingsThemeEditorMatchTest'],
     'colour': ['*SettingsDerivationMatchTest', '*SettingsOtherThemeMatchTest'],
+    'picker': ['*SettingsThemeEditorColourMatchTest'],
 }
 CASES = [
     # Home's order, and the keyboard screen: a row's condition, a row's visibility, a slider's bounds.
@@ -217,4 +220,10 @@ CASES = [
     ('colour-unpadded', RULES,
      'Ok(vec![text(&format!("{parsed:016x}"))])',
      'Ok(vec![text(&format!("{parsed:x}"))])', 'colour'),
+    # The picker's HSV round trip (Jetpref's toHsv and Compose's Color.hsv).
+    ('blue-hue-a-third-short', COLOR, '(60.0 * ((r - g) / diff) + 240.0) % 360.0', '(60.0 * ((r - g) / diff) + 120.0) % 360.0',
+     'picker'),
+    ('saturation-unscaled', COLOR, 'let s = if max == 0.0 { 0.0 } else { diff / max };',
+     'let s = if max == 0.0 { 0.0 } else { diff };', 'picker'),
+    ('green-and-blue-sectors-swapped', COLOR, 'pack(c(5.0), c(3.0), c(1.0), a)', 'pack(c(5.0), c(1.0), c(3.0), a)', 'picker'),
 ]
