@@ -29,17 +29,20 @@ took the render path off Compose, Snygg's palette with it, so its references are
 the Compose-free render path". Then the second branch kept three more that the render path or
 the test drivers stand on, the lead kept three Snygg copies with the palette's two, and two small
 codecs moved to the app family that uses them. On 2026-12-04, with the render path on main, the
-fifth branch retired the five Snygg copies kept for it, and their rows say so.
+fifth branch retired the five Snygg copies kept for it, and their rows say so. The sixth retired
+the last 16, and their rows say so too. The inventory counted only `.kt` files; it counts `.java`
+too now, which adds `ReferenceCaps.java` (below) and makes it 167.
 [What happened](#what-happened) says, family by family, which were retired and which were left.
 
 * **Unused (7 files).** No test reads them: nothing compares against them. They are deleted
   without goldens, since there is nothing to record.
-* **Render (8 files): kept, in flight, the Compose-free render path.** Another branch is taking
+* **Render (8 files): kept, in flight, the Compose-free render path.** Another branch was taking
   the render path off Compose (icons, Compose types, the Material You palette maths, theme fonts),
-  and owns `app/src/test/.../render`.
+  and owned `app/src/test/.../render`. It landed in `f2904bea0`, and the sixth branch retired all
+  8 ([what happened](#what-happened)).
 * **The render references build on 5 more:** `ReferenceLayoutAssembly`, `ReferencePopupSet`,
-  `ReferencePopupGrid`, `ReferenceSwipeGesture` and `ReferenceGlideTypingGesture`. They stay
-  until the render references go.
+  `ReferencePopupGrid`, `ReferenceSwipeGesture` and `ReferenceGlideTypingGesture`. They went
+  with the render references, in the sixth branch.
 * **Device comparisons (19 files): kept.** The 11 under `app/src/androidTest` (the unused
   `ReferenceSpeaker` aside) and the 8 in `app/src/test` directories that `app/build.gradle.kts`
   compiles into the instrumented tests too (`suggest/a1`, `gif/shared`, `lib/ext/replay`). They
@@ -56,8 +59,13 @@ fifth branch retired the five Snygg copies kept for it, and their rows say so.
   8 render and 2 palette references green without changing them, and added one more,
   `aw/render/ReferenceSnyggPalette.kt` (18 lines): main's `snyggPalette`, verbatim, which
   `PaletteMatchTest` holds Rust's palette to. Their hold ends with that branch; each can then be
-  retired the same way as the rest.
+  retired the same way as the rest. `ReferenceSnyggPalette` is the one `Reference*` file left: it
+  makes main's palette through production's `materialYouScheme`, so materialkolor itself is what
+  Rust is held to ([kept, and why](#kept-and-why)).
 * **The rest (125 files): retire.**
+* **One `.java` file, not in the 166:** `fb/ime/editor/ReferenceCaps.java`, Android's
+  `TextUtils.getCapsMode` as AOSP has it. Counting `.java` files, the inventory is 167; the
+  table lists it.
 
 | Family | File | Lines | Copy of | Frozen at | Tests that use it | Verdict |
 |---|---|---:|---|---|---|---|
@@ -134,13 +142,14 @@ fifth branch retired the five Snygg copies kept for it, and their rows say so.
 | app | `fb/app/ReferenceSubtypeManager.kt` | 133 | SubtypeManager's codec and repair (586890ba1) | `586890ba1` | SettingsCodecMatchTest, SubtypeSessionTest | Retire |
 | app | `fb/app/settings/advanced/ReferenceBackupPolicy.kt` | 46 | BackupScreen/RestoreScreen and ClipboardManager branches (1d2cbc1f6) | `1d2cbc1f6` | BackupArchiveMatchTest, BackupFilesTest, BackupPlanMatchTest, SettingsBackupFlowTest | Retire |
 | editor/input | `fb/ime/editor/ReferenceAbstractEditorInstance.kt` | 290 | AbstractEditorInstance (c07983c8d) | `c07983c8d` | EditorPlanMatchTest | Retire |
+| editor/input | `fb/ime/editor/ReferenceCaps.java` | 64 | Android's `TextUtils.getCapsMode` (AOSP) | `c07983c8d` | EditorPlanMatchTest, NativeEditorDriver | Kept: a stand-in for the platform, now `FixtureCaps.java` |
 | editor/input | `fb/ime/editor/ReferenceEditorContent.kt` | 34 | EditorContent (c07983c8d) | `c07983c8d` | none | Retire |
 | editor/input | `fb/ime/editor/ReferenceEditorFlow.kt` | 118 | EditorInstance's replaced branches (c07983c8d) | `c07983c8d` | EditorFlowMatchTest | Retire |
-| editor/input | `fb/ime/editor/ReferenceEditorRange.kt` | 26 | EditorRange (c07983c8d) | `c07983c8d` | EditorBoundaryTest, EditorPlanMatchTest, FakeInputConnection | Keep: the fake field answers Rust with it |
+| editor/input | `fb/ime/editor/ReferenceEditorRange.kt` | 26 | EditorRange (c07983c8d) | `c07983c8d` | EditorBoundaryTest, EditorPlanMatchTest, FakeInputConnection | Gone: production's `EditorRange`, which it matched but for its name, takes its place |
 | editor/input | `fb/ime/editor/ReferenceEditorState.kt` | 280 | EditorInstance's state handling (c07983c8d) | `c07983c8d` | none | Retire |
 | editor/input | `fb/ime/editor/ReferenceImeOptions.kt` | 41 | ImeOptions (c07983c8d) | `c07983c8d` | EditorPlanMatchTest | Retire |
 | editor/input | `fb/ime/editor/ReferenceInputAttributes.kt` | 120 | InputAttributes (c07983c8d) | `c07983c8d` | EditorPlanMatchTest | Retire |
-| editor/input | `fb/ime/editor/ReferencePlatform.kt` | 54 | the platform facts both editor sides read | `c07983c8d` | EditorPlanMatchTest, KeyGraphTrace, NativeEditorDriver, NlpMatchTest, SettingsCodecMatchTest | Keep: the driver answers Rust with it; render builds on it |
+| editor/input | `fb/ime/editor/ReferencePlatform.kt` | 54 | the platform facts both editor sides read | `c07983c8d` | EditorPlanMatchTest, KeyGraphTrace, NativeEditorDriver, NlpMatchTest, SettingsCodecMatchTest | Kept: a stand-in for the platform, now `FixturePlatform` |
 | editor/input | `fb/ime/editor/ReferenceSpacing.kt` | 153 | EditorInstance's auto-space and phantom-space rules (f44cef4d9) | `f44cef4d9` | SpacingComparison, SpacingMatchTest | Retire |
 | editor/input | `fb/ime/editor/ReferenceSpacingAdapter.kt` | 65 | Spacing (adapter over Rust's) | `c07983c8d` | SpacingComparison, SpacingMatchTest | Retire |
 | editor/input | `fb/ime/input/reference/ReferenceInputControl.kt` | 40 | KeyboardManager's control branches (c826ca10e) | `c826ca10e` | InputControlMatchTest | Retire |
@@ -151,7 +160,7 @@ fifth branch retired the five Snygg copies kept for it, and their rows say so.
 | editor/input | `fb/ime/input/reference/ReferenceInputVisual.kt` | 34 | ComputingEvaluator's labels and icons (c826ca10e) | `c826ca10e` | InputPolicyMatchTest | Retire |
 | editor/input | `fb/ime/input/reference/ReferenceKeyboardKeyEvents.kt` | 177 | KeyboardManager's key routing (c826ca10e) | `c826ca10e` | none | Retire |
 | editor/input | `fb/ime/input/reference/ReferenceRoutingManager.kt` | 103 | KeyboardManager's routing state (c826ca10e) | `c826ca10e` | InputDispatchMatchTest | Retire |
-| keyboard | `fb/ime/core/ReferenceKeyboardSubtypes.kt` | 95 | SubtypeManager (61f1513fb) | `0a9fbaaf4` | SubtypeMatchTest, SubtypeTrace, SubtypeTraceSides | Keep: its trace drives the render reference `ReferenceSubtypeBuildRow` |
+| keyboard | `fb/ime/core/ReferenceKeyboardSubtypes.kt` | 95 | SubtypeManager (61f1513fb) | `0a9fbaaf4` | SubtypeMatchTest, SubtypeTrace, SubtypeTraceSides | Retire (kept for the render path until it landed) |
 | keyboard | `fb/ime/core/ReferenceSubtypeJson.kt` | 3 | the persisted subtype JSON codec | `586890ba1` | SettingsCodecMatchTest, SubtypeSessionTest | Retire, with the app family |
 | keyboard | `fb/ime/dictionary/ReferenceUserDictionary.kt` | 121 | UserDictionaryScreen and UserDictionary (f5a6fc180) | `52a7f1fe9` | SettingsWordsMatchTest, SettingsWordsTest | Retire |
 | keyboard | `fb/ime/keyboard/ReferenceKeyCodes.kt` | 98 | KeyCode and its helpers (82543cee2) | `82543cee2` | KeyModelsMatchTest | Retire |
@@ -159,17 +168,17 @@ fifth branch retired the five Snygg copies kept for it, and their rows say so.
 | keyboard | `fb/ime/keyboard/ReferenceKeyRules.kt` | 71 | key data rules (82543cee2) | `82543cee2` | KeyModelsMatchTest, KeySelectorsMatchTest, LayoutFixtures, LayoutSnapshot | Retire |
 | keyboard | `fb/ime/keyboard/ReferenceKeySelectors.kt` | 82 | the case, width, direction, shift and variation selectors (82543cee2) | `82543cee2` | KeySelectorsMatchTest | Retire |
 | keyboard | `fb/ime/keyboard/ReferenceKeyboardState.kt` | 106 | KeyboardState (82543cee2) | `82543cee2` | KeyModelsMatchTest | Retire |
-| keyboard | `fb/ime/keyboard/ReferenceLayoutAssembly.kt` | 92 | LayoutManager's assembly (310e74a02) | `310e74a02` | KeyGraphTrace, LayoutAssemblyMatchTest | Keep: the render references build on it |
+| keyboard | `fb/ime/keyboard/ReferenceLayoutAssembly.kt` | 92 | LayoutManager's assembly (310e74a02) | `310e74a02` | KeyGraphTrace, LayoutAssemblyMatchTest | Retire (kept for the render path until it landed) |
 | keyboard | `fb/ime/keyboard/ReferenceShift.kt` | 69 | KeyboardManager's shift handlers (7dca4f587) | `7dca4f587` | ShiftComparison, ShiftMatchTest | Retire |
 | keyboard | `fb/ime/keyboard/ReferenceTextKeyboardCache.kt` | 10 | TextKeyboardCache (310e74a02) | `310e74a02` | LayoutAssemblyMatchTest | Retire |
 | keyboard | `fb/ime/media/emoji/ReferenceEmoji.kt` | 159 | emoji data and suggestions (b0cc7212f) | `b0cc7212f` | EmojiComparison, EmojiInputs, EmojiMatchTest | Retire |
-| keyboard | `fb/ime/popup/ReferencePopupGrid.kt` | 212 | the extended popup's grid (72f16306f) | `72f16306f` | PopupComparison, PopupMatchTest, RendererPopupMatchTest | Keep: the render references build on it |
-| keyboard | `fb/ime/popup/ReferencePopupSet.kt` | 112 | MutablePopupSet (72f16306f) | `72f16306f` | PopupComparison, PopupMatchTest | Keep: the render references build on it |
+| keyboard | `fb/ime/popup/ReferencePopupGrid.kt` | 212 | the extended popup's grid (72f16306f) | `72f16306f` | PopupComparison, PopupMatchTest, RendererPopupMatchTest | Retire (kept for the render path until it landed) |
+| keyboard | `fb/ime/popup/ReferencePopupSet.kt` | 112 | MutablePopupSet (72f16306f) | `72f16306f` | PopupComparison, PopupMatchTest | Retire (kept for the render path until it landed) |
 | keyboard | `fb/ime/text/composing/ReferenceWithRules.kt` | 20 | the rule-table composer (8dada20bb) | `8dada20bb` | ComposingComparison | Retire |
 | keyboard | `fb/ime/text/gestures/ReferenceGlideClassifier.kt` | 389 | StatisticalGlideTypingClassifier (ed5a2fe7d) | `ed5a2fe7d` | SwipeIndexTest | Retire |
-| keyboard | `fb/ime/text/gestures/ReferenceGlideTypingGesture.kt` | 121 | GlideTypingGesture.Detector (f1f7a3338) | `f1f7a3338` | GesturesMatchTest, GlideGestureComparison | Keep: the render references build on it |
+| keyboard | `fb/ime/text/gestures/ReferenceGlideTypingGesture.kt` | 121 | GlideTypingGesture.Detector (f1f7a3338) | `f1f7a3338` | GesturesMatchTest, GlideGestureComparison | Retire (kept for the render path until it landed) |
 | keyboard | `fb/ime/text/gestures/ReferenceGlideTypingManager.kt` | 82 | GlideTypingManager (b00f8c561) | `b00f8c561` | none | Retire: unused, no test reads it |
-| keyboard | `fb/ime/text/gestures/ReferenceSwipeGesture.kt` | 151 | SwipeGesture.Detector (f1f7a3338) | `f1f7a3338` | GesturesMatchTest, SwipeGestureComparison | Keep: the render references build on it |
+| keyboard | `fb/ime/text/gestures/ReferenceSwipeGesture.kt` | 151 | SwipeGesture.Detector (f1f7a3338) | `f1f7a3338` | GesturesMatchTest, SwipeGestureComparison | Retire (kept for the render path until it landed) |
 | keyboard | `fb/ime/text/keyboard/ReferenceTextKeyboard.kt` | 220 | TextKeyboard's geometry (301df36de) | `301df36de` | LayoutSnapshot, TextKeyboardComparison, TextKeyboardMatchTest | Retire |
 | nlp | `fb/ime/nlp/ReferenceClipboardSuggestionProvider.kt` | 94 | ClipboardSuggestionProvider (b00f8c561) | `b00f8c561` | none | Retire: unused, no test reads it |
 | nlp | `fb/ime/nlp/ReferenceNlpInlineAutofill.kt` | 74 | NlpInlineAutofill (b00f8c561) | `b00f8c561` | none | Retire: unused, no test reads it |
@@ -219,20 +228,22 @@ fifth branch retired the five Snygg copies kept for it, and their rows say so.
 | snygg | `lib/snygg: reference/ReferenceSnyggValueEncoder.kt` | 37 | Snygg's SnyggValueEncoder | `9f917ec17` | none | Retire |
 | snygg | `lib/snygg: reference/ReferenceSnyggValueSpec.kt` | 243 | Snygg's SnyggValueSpec | `9f917ec17` | SnyggValueMatchTest | Retire |
 | snygg | `lib/snygg: reference/ReferenceSnyggVarValue.kt` | 27 | Snygg's SnyggVarValue | `9f917ec17` | SnyggValueEdgesMatchTest | Retire |
-| render | `aw/render/ReferenceAccessibilityLabels.kt` | 49 | Compose QuickAction display names and LatinIME key descriptions | `7922905bb` | RendererAccessibilityMatchTest | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceKeyGraph.kt` | 287 | main's key evaluator and key graph (phase 3 item 2) | `9ac3d23ea` | KeyGraphTrace, KeyGraphTraceInputs, NativeEditorDriver, SmartbarActionsMatchTest, SubtypeTraceGraphs | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceRendererModels.kt` | 63 | TextKeyboardLayoutController's models (7c0b8183) | `2dddd25d7` | none | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceRendererSwipe.kt` | 225 | TextKeyboardLayoutController's swipe handling (7c0b8183) | `2dddd25d7` | none | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceRendererTouch.kt` | 142 | TextKeyboardLayoutController (7c0b8183) | `2dddd25d7` | RendererTouchMatchTest | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceRendererVelocity.kt` | 50 | Android 16's VelocityTracker LSQ2 | `2dddd25d7` | none | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceSmartbarActions.kt` | 64 | main's smartbar action choices (phase 3 item 1) | `fa8d43c7c` | SmartbarActionsMatchTest | Keep: in flight, the Compose-free render path |
-| render | `aw/render/ReferenceSubtypeBuildRow.kt` | 31 | RustKeyGraphs.build (61f1513fb) | `0a9fbaaf4` | SubtypeMatchTest, SubtypeTraceSides | Keep: in flight, the Compose-free render path |
+| render | `aw/render/ReferenceAccessibilityLabels.kt` | 49 | Compose QuickAction display names and LatinIME key descriptions | `7922905bb` | RendererAccessibilityMatchTest | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceKeyGraph.kt` | 287 | main's key evaluator and key graph (phase 3 item 2) | `9ac3d23ea` | KeyGraphTrace, KeyGraphTraceInputs, NativeEditorDriver, SmartbarActionsMatchTest, SubtypeTraceGraphs | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceRendererModels.kt` | 63 | TextKeyboardLayoutController's models (7c0b8183) | `2dddd25d7` | none | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceRendererSwipe.kt` | 225 | TextKeyboardLayoutController's swipe handling (7c0b8183) | `2dddd25d7` | none | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceRendererTouch.kt` | 142 | TextKeyboardLayoutController (7c0b8183) | `2dddd25d7` | RendererTouchMatchTest | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceRendererVelocity.kt` | 50 | Android 16's VelocityTracker LSQ2 | `2dddd25d7` | none | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceSmartbarActions.kt` | 64 | main's smartbar action choices (phase 3 item 1) | `fa8d43c7c` | SmartbarActionsMatchTest | Retire (kept for the render path until it landed) |
+| render | `aw/render/ReferenceSubtypeBuildRow.kt` | 31 | RustKeyGraphs.build (61f1513fb) | `0a9fbaaf4` | SubtypeMatchTest, SubtypeTraceSides | Retire (kept for the render path until it landed) |
 
 
 ## What happened
 
-Five branches so far, each stopped at a green point between families. **150 references are
-retired**, and 16 are kept.
+Six branches, each stopped at a green point between families. **All 166 are retired**, and
+`ReferenceCaps.java`, which the inventory missed, with them. One `Reference*` file is left, and it
+is not one of the inventory's: `ReferenceSnyggPalette`, which the render path added
+([kept, and why](#kept-and-why)).
 
 * **`all-rust/phase6-kotlin`: dictation, reader and gif.** It retired 30: the 23 `app/src/test`
   copies in dictation (10), reader (9) and gif (4), and the **7 that no test read**
@@ -265,10 +276,18 @@ retired**, and 16 are kept.
   `ReferenceThemeEditor`'s `CustomRuleComparator` was one call of production's
   `SnyggStylesheetEditor.compareRules`. None guards Compose code that still ships.
   [The fifth branch's verdicts](#the-fifth-branchs-verdicts) gives each file's.
-* **Kept (16):** the 8 render references and the 5 they build on, and 3 more the second branch
-  kept: `ReferenceKeyboardSubtypes`, `ReferencePlatform` and `ReferenceEditorRange` (with
-  `ReferenceCaps.java`, which the inventory did not count). [Kept, and why](#kept-and-why) lists
-  them.
+* **`all-rust/phase6-last-references`: the 16 left.** With the render path on main since
+  `f2904bea0`, it retired 14 onto goldens, in eight deletion commits: the accessibility labels 1,
+  the Compose touch controller 4 (`ReferenceRendererTouch` with its swipe policy, models and
+  velocity tracker), the swipe and glide detectors 2, main's subtypes with the build row 2, the
+  smartbar's choices 1, the key graph 1, the layout assembly 1, and the popup grid and set 2. None
+  is case 3 ([the sixth branch's verdicts](#the-sixth-branchs-verdicts)). The other two were no
+  copies of moved code. `ReferenceEditorRange` was production's `EditorRange` but for its name, so
+  the fakes use that (`57c2a6f73`). `ReferencePlatform` stands in for the platform, and is
+  `FixturePlatform` now, as `ReferenceCaps.java`, which the inventory missed, is
+  `FixtureCaps.java` (`e6828f1c7`), the way `ReferenceLatinSuggester` became `FixtureSuggester`.
+* **Kept: none of the inventory.** The one `Reference*` file left, `ReferenceSnyggPalette`, came
+  with the render path after it: case 2 ([kept, and why](#kept-and-why)).
 
 ### The method, as built
 
@@ -296,7 +315,7 @@ retired**, and 16 are kept.
   already covered the same code ran beside it. Every script ran at `0500aa74f`, with the case
   modules copied in, and again at the family's deletion commit. The second, third and fifth
   branches ran each at the family's cases commit, where the references still are, and at its
-  deletion commit. The goldens must catch every case the references caught. Each run is a batch
+  deletion commit; the sixth at its last cases commit and its head. The goldens must catch every case the references caught. Each run is a batch
   that ends well inside the two-hour limit on a background command, so no worktree is left with a
   fault in it.
 * **On a device** (`41e522831`). `GoldenTape` keeps its files in a `Store`: `Classpath` is the
@@ -312,10 +331,11 @@ retired**, and 16 are kept.
 
 ### Goldens
 
-There are 235: 182 under `app/src/test/resources/golden`, 27 under `lib/rust`'s, 25 under
-`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 122,754 bytes for 51,938,875 answers, the
+There are 259: 206 under `app/src/test/resources/golden`, 27 under `lib/rust`'s, 25 under
+`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 136,678 bytes for 59,110,911 answers, the
 largest file 798 bytes. The first branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes),
-the third 65 (30,694 bytes), the fifth 57 (27,242 bytes for 3,602,330 answers).
+the third 65 (30,694 bytes), the fifth 57 (27,242 bytes for 3,602,330 answers), the sixth 24
+(13,924 bytes for 7,172,036 answers).
 The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust after review, 56
 bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
 `backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
@@ -343,6 +363,14 @@ entry whose parent folder the archive does not list, and the extraction now make
 | theme | `9d6864f36` | 5 | 2,504 | 750,067 | ThemeMatchTest |
 | snygg | `6378593dd` | 25 | 13,494 | 2,732,134 | lib/snygg's SnyggGrammarMatchTest, SnyggStylesheetMatchTest, SnyggValueMatchTest, SnyggValueEdgesMatchTest, SnyggValueCorpusTest, SnyggCompilationMatchTest, SnyggEditorMatchTest, RenderThemeMatchTest, InlineChipMatchTest |
 | settingsui: the screens, theme editor and colour | `fc24ed43b`, `9e73863f8` | 27 | 11,244 | 120,129 | SettingsUiMatchTest, SettingsGroupOneMatchTest, SettingsGroupTwoMatchTest, SettingsOtherThemeMatchTest, SettingsExtensionsMatchTest, SettingsExtensionEditorMatchTest, SettingsThemeEditorMatchTest, SettingsDerivationMatchTest |
+| accessibility labels | `1f5e56b3c` | 2 | 946 | 22,720 | RendererAccessibilityMatchTest |
+| the Compose touch controller | `a684ad379` | 5 | 2,079 | 45,795 | RendererTouchMatchTest |
+| swipe and glide detectors | `de885d9f9` | 3 | 1,744 | 654,171 | GesturesMatchTest |
+| subtypes | `9c7b1a891`, `5562d0823` | 3 | 2,025 | 1,034,979 | SubtypeMatchTest |
+| smartbar choices | `d543fe259`, `5562d0823` | 1 | 650 | 148,152 | SmartbarActionsMatchTest |
+| key graph | `1fb2fdeaa`, `5562d0823` | 3 | 2,196 | 4,266,436 | KeyGraphMatchTest |
+| layout assembly | `ab8a579b2` | 2 | 1,260 | 331,328 | LayoutAssemblyMatchTest's two layout tests |
+| popup grid and set | `93d44e40e` | 5 | 3,024 | 668,455 | PopupMatchTest, RendererPopupMatchTest |
 
 **To write a family's goldens again**, check out its generator commit, where the references
 still are, and run its tests with the variable set. Then run them twice without it, and copy the
@@ -437,6 +465,31 @@ REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
   --tests '*SettingsOtherThemeMatchTest' --tests '*SettingsExtensionsMatchTest' \
   --tests '*SettingsExtensionEditorMatchTest' --tests '*SettingsThemeEditorMatchTest' \
   --tests '*SettingsDerivationMatchTest'
+```
+
+The sixth branch's, each at its generator commit. `5562d0823` named the label resources in the
+key graph, subtype and smartbar traces, and wrote those seven goldens again from the references,
+which are still there, so those three families are written at it. `SubtypeMatchTest` is named by
+its package, as `SettingsSubtypeMatchTest` holds Rust's tapes; the layout assembly's cache test
+holds the second branch's, so its two layout tests are named alone.
+
+```sh
+# 1f5e56b3c, accessibility labels
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*RendererAccessibilityMatchTest'
+# a684ad379, the Compose touch controller
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*RendererTouchMatchTest'
+# de885d9f9, the swipe and glide detectors
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun --tests '*GesturesMatchTest'
+# 5562d0823, the key graph, the subtypes and the smartbar's choices
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
+  --tests '*KeyGraphMatchTest' --tests '*.ime.core.SubtypeMatchTest' --tests '*SmartbarActionsMatchTest'
+# ab8a579b2, the layout assembly
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
+  --tests '*LayoutAssemblyMatchTest.everyBundledLayoutModeAndRetainedPresetMatches' \
+  --tests '*LayoutAssemblyMatchTest.seededMissingReferencesEmptyRowsSelectorsAndHintSettingsMatch'
+# 93d44e40e, the popup grid and set
+REFERENCE_GOLDEN=write ./gradlew :app:testDebugUnitTest --rerun \
+  --tests '*.ime.popup.PopupMatchTest' --tests '*RendererPopupMatchTest'
 ```
 
 The nlp family's goldens are no longer all main's answers. `fe49b7f86` fixed the stale strip tap
@@ -696,6 +749,79 @@ No case the references caught got past the goldens. 6 cases are not counted at e
   dialog's label laid out zero lines tall. Neither the copy nor the goldens hold layout;
   `settings-ui-mutations.py` catches it in cargo (`settings_ui_other_theme`).
 
+The sixth branch ran each family's cases at `0b218b734`, its last cases commit, where every
+reference still is, and at `e6828f1c7`, its head before these docs, where none is. The runs were
+at both before the branch was rebased onto `99f97a8a8`, which brings the Kotlin 2.5 bump and E46's
+script fallback. That changes no file a case edits, and in the tests these runs use only four lines,
+each a Kotlin 2.5 warning fix (`KeyGraphTrace`, `SubtypeTrace`, `GoldenTape`); every golden passes
+at the rebased head. The docs commits after it change no file a case edits and no test, and the
+deletion of `GoldenTape.ofReference` after them removes only a write path no test reaches. Every
+case caught at both ends was caught by the same targets.
+
+| Family | Script (`0b218b734`, `e6828f1c7`) | Before | After |
+|---|---|---|---|
+| gestures | `phase6-mutations.py --family gestures` | 19 of 19 | the same 19 of 19 |
+| subtypes | `phase6-mutations.py --family subtypes` | 33 of 34 | the same 33 of 34 |
+| touch | `phase6-mutations.py --family touch` | 14 of 17 | the same 14 of 17 |
+| key graph | `phase6-mutations.py --family key_graph` | 68 of 73 | the same 68 of 73 |
+| popups | `phase6-mutations.py --family popups` | 17 of 18 | the same 17 of 18 |
+| layout assembly | `phase6-mutations.py --family assembly` | 17 of 18 | the same 17 of 18 |
+| accessibility | `phase6-mutations.py --family accessibility` | 9 of 12 | the same 9 of 12 |
+
+Subtypes and the key graph ran before in two batches each. Five cases met a build that failed
+under them, and their reports held no counted assertion: subtypes' `blank-list-refused` and
+touch's `shift-swipe-cancels-space` before, and subtypes' `repair-dropped` and assembly's
+`hints-without-the-setting` after, each when a Gradle daemon disappeared, and subtypes'
+`repaired-list-not-stored` after, when Kotlin's incremental compile failed to diff its classpath.
+Each ran again by name at the same commit, and was caught.
+
+No case the references caught got past the goldens. 14 cases are not counted at either end:
+
+* **Caught, but not by an assertion (2):**
+  * popups' `grid-initial-index-right`. An initial index one place to the right puts a key past
+    the grid's end, so `crates/popup` indexes out of bounds (`grid.rs:154`), and the panic aborts
+    the test JVM (exit 134, SIGABRT).
+  * assembly's `merge-an-empty-layout-missing`. An empty layout taken for a missing one makes the
+    hint alignment answer "missing assembled layout" (`assembly.rs:122`), which the JNI throws as
+    `IllegalArgumentException` before either test compares anything.
+* **Equivalent mutants (4):**
+  * touch's `letter-swipe-after-a-move`. A pointer's `moved` is set only when a move's swipe is
+    handled (`keyboard_touch.rs:186`), and a letter's arm (`keyboard_swipe.rs:34`) takes only an
+    up, so a pointer that starts on a letter never has `moved` set.
+  * key graph's `mapping-parsed-twice`. The cache only saves the second parse, which gives the
+    same mapping.
+  * key graph's `empty-slot-asked`. For an empty slot the flags set `BAR_ENABLED` either way, the
+    icon is the toggle, the key icon is off and the label empty, so the answer asked for is unread.
+  * accessibility's `top-level-domain-read-as-an-action`. Both paths hand the key's label back
+    unless it is one of `symbol`'s single characters, and a top-level-domain key's label is a
+    domain such as `.com`, or empty.
+* **Equivalent at the boundary (3):** the change never reaches what the test records.
+  * subtypes' `active-asks-a-write`. `SubtypeSession.active()` keeps only the active subtype and
+    drops the write flag.
+  * key graph's `stand-in-key-goes-on`. When the platform has a question still to answer, the
+    mutant carries on with a stand-in key instead of returning. `RustKeyboard.compute` answers
+    and computes again until nothing is asked, and reads the keys after that last round, so the
+    stand-in never reaches them; the trace records keys, popups and layout, not the questions.
+  * key graph's `key-icon-on-every-action`. No Kotlin reads the `shown::KEY_ICON` column:
+    `smartbar_token` (`icons/src/sites.rs:63`) uses the key icon only for `icon::KEY`, and the test
+    records what is drawn and the label. Cargo's render tests read it (`smartbar_actions.rs`).
+* **Gaps in the seeded inputs (5):**
+  * touch's `glide-cancels-outside-on-pointer-up-only`. Seeded positions stay inside the keyboard
+    (x 1–899, y 25–115), and the one scripted batch that leaves it, the overshoot, keeps its
+    history inside.
+  * touch's `velocity-ten-samples`. The tracker keeps 100 ms and clears after a gap over 40 ms,
+    which half the seeded steps make, so it rarely holds more than ten samples, and only an up
+    whose fling then crosses the threshold the other way would show it. The scripted gestures move
+    at most twice.
+  * key graph's `char-width-child-optional`. All 28 bundled CJK `char_width_selector`s, and the
+    synthetic layouts', give both `full` and `half`.
+  * accessibility's `delete-word-read-as-its-label`. No layout in the repository has a
+    delete-word key (-8).
+  * accessibility's `escape-shortened`. No layout has an escape key (27).
+
+Inputs that reach a seed gap change the seeded answers, so those goldens would then be written
+from the Rust after review.
+
 ### Lines deleted
 
 | Commit | What | Files deleted | Counted lines |
@@ -727,6 +853,16 @@ No case the references caught got past the goldens. 6 cases are not counted at e
 | `a167e0182` | theme | 2 | −481, +11 |
 | `105faa2bf` | snygg | 21 | −2,681, +149 |
 | `09e87de0b` | settingsui: the screens, theme editor and colour | 8 | −1,079, +241 |
+| `b1ef39dce` | render: the accessibility labels | 1 | −61, +19 |
+| `976f2b7cc` | render: the Compose touch controller | 4 | −505, +11 |
+| `1696f4100` | gestures: the swipe and glide detectors | 2 | −368, +61 |
+| `e543b1256` | subtypes, with the build row | 3 | −309, +101 |
+| `afd282fcc` | render: the smartbar's choices | 1 | −127, +39 |
+| `89d0f8dec` | render: the key graph | 1 | −474, +78 |
+| `b34d7fd6e` | keyboard: the layout assembly | 1 | −151, +45 |
+| `50a9ab8e5` | popup: the grid and set | 2 | −416, +58 |
+| `57c2a6f73` | editor: `ReferenceEditorRange`, for production's `EditorRange` | 1 | −32, +6 |
+| `e6828f1c7` | editor: the platform stand-ins, renamed | 0 | −7, +7 |
 
 Across the first branch the Kotlin is −2,639 and +206 counted lines (`GoldenTape` and its test
 are 176 of the added). The mutation scripts and cases add 325 lines of Python, and cargo gains
@@ -752,6 +888,15 @@ are the generators' recording, which the deletions keep: the settings drivers no
 kind, choices and slider bounds from Rust's nodes, where they read the copies' row models. The
 cases add 398 lines of Python. `lib/snygg`'s tests take `lib/rust`'s test fixtures, for
 `GoldenTape`: one line of its build file. Cargo is unchanged.
+
+Across the sixth branch the Kotlin and Java are −2,395 and +550 counted lines (net −1,845); the
+deleted reference files alone are 1,720 of them (the key graph 287, the touch controller 480, the
+popup grid and set 324, the detectors 272, the subtypes 126, the layout assembly 92, the smartbar
+64, the accessibility labels 49, `ReferenceEditorRange` 26). `e543b1256` also folds the two
+subtype trace sides into one file, `SubtypeTraceSide.kt`. Most of the added lines are the
+generators' recording, which the deletions keep. The cases add 482 lines of Python, and
+`subtype-mutations.py`'s docstring says its trace checks goldens now (two lines). Cargo is
+unchanged.
 
 ### What moved, and what was found
 
@@ -961,6 +1106,50 @@ The fifth branch:
   `snygg-corpus-inputs` record theirs. A new element there fails the golden; it is written again
   from the Rust after review, as nlp's were, since no reference is left to write it from.
 
+The sixth branch:
+
+* **Label resources by name** (`5562d0823`). The key graph, subtype and smartbar traces recorded
+  a label resource as `string <id>`. An `R.string` id moves whenever a string that sorts before it
+  is added, so with the references gone those seven goldens would fail on an unrelated resource.
+  The traces name the resource, as `ReadingTraceTest`'s fake already did, and the seven were
+  written again from the references, every count the same.
+* **The key graph's crash, told by a probe** (`89d0f8dec`). Main crashed building a keyboard when
+  a question about its hint keys threw, since it computed them as it built. The Rust graph asks
+  those questions first, in the default locale, and crashes computing instead. The trace tells
+  the two apart with a throwaway graph that answers a throwing subtype-locale question with its
+  own text, so the probe reaches every default-locale one. Over the three seeds the tapes hold 90,
+  102 and 100 builds that crash and 447, 464 and 472 computes that do, as the references wrote.
+* **Identities by first sight.** Popup sets and multi-text keys that the comparison paired one to
+  one are recorded by the number the pair first saw them under. The pairing was a bijection, so
+  the Rust side alone numbers them the same.
+* **Coverage only a reference could report.** `PopupMatchTest` required each of 25 branches the
+  reference grid logged (6 of the layout's, 19 of the pointer's) at least 100 times. Rust logs no
+  branches, so those counts went; the tapes record every question with its answer, so they pin
+  the inputs that reached them, and the two outcomes an answer shows, a finger on the popup and
+  off it, are counted in their place. `KeyGraphMatchTest` no longer counts a "popup hint": Rust's
+  popup keys carry no hint apart, and it shows as the hinted label, which is still counted.
+* **The glide's aim** (`1696f4100`). The glide runs aimed each touch from what the detector
+  follows, which was the reference's pointer data. It is the production detector's own mirror of
+  Rust's glide now, read through reflection since it is private; the tapes matching show the two
+  never parted. `ReferenceMotionEvent`'s fields are a private `Event` in `GlideGestureComparison`:
+  it stood in for Android's `MotionEvent`, so it is test data, not moved code.
+* **One subtype side** (`e543b1256`). The draws that shape each step read the one keyboard's
+  settings, which the deleted comparison held equal to main's at every state, so the questions
+  are the ones the tapes were written from. The trace runs in 80 s instead of about 210.
+  Its dispatcher is drained with a do-while, where a `while` whose body was `Unit` drew
+  `UNUSED_EXPRESSION` at every test compile. The branch made that fix, and main's `c80893ae3`
+  made the same one, so the rebase kept main's; the tapes are unchanged.
+* **`EditorRange` never moved** (`57c2a6f73`). It is still the editor core's range type
+  (`EditorInstance`, `EditorContent`), and `ReferenceEditorRange` was it under another name, so
+  the fake input connection and the platform's word lookup use it.
+* **A wire column only cargo reads.** `key-icon-on-every-action` (in [proof](#proof)) showed
+  that the smartbar plan's `shown::KEY_ICON` is read by no Kotlin: what is drawn is
+  `shown::DRAWN`, which takes a key's icon only for a key action. `crates/render`'s
+  `smartbar_actions` tests are its only readers.
+* **`GoldenTape.ofReference` has no caller but its own test.** Every reference that wrote a tape
+  is gone. It stays for writing a golden again at its generator commit (above), and for the nlp
+  family's recipe.
+
 ### The fifth branch's verdicts
 
 Each reference held for the render path, and Snygg's five, against the three cases the lead set:
@@ -988,21 +1177,47 @@ The palette maths these never held is case 2 already: `PaletteMatchTest` and `Pa
 compare Rust's palette with materialkolor itself (`PaletteArtDiff` on a device), and
 `ReferenceSnyggPalette` stays with them in the render path's tests.
 
+### The sixth branch's verdicts
+
+The 16 left, against the same three cases. **None is case 3.** Each of the 14 retired was a
+frozen copy, and its test compared Rust with the copy, never with a class that ships, so the
+golden of the copy's answers holds what the copy held. The Compose fallback, which ships until
+step K, still runs its own Kotlin for three of them: the accessibility labels, the touch
+controller and the key graph. Nothing compared Rust with those classes before, and nothing does
+now; the copies held them as they were when copied, and the goldens hold the same answers. The
+rest of what they copied asks Rust now.
+
+| Reference | Case | What it copied, and where that is now | Now held by |
+|---|---|---|---|
+| `ReferenceAccessibilityLabels` | 1 | Compose's `QuickAction.computeDisplayName` and button rules, and LatinIME's key descriptions. The fallback still ships the first two (`QuickAction.kt`, `QuickActionButton`) | `accessibility-keys`, `accessibility-actions` |
+| `ReferenceRendererTouch`, `ReferenceRendererSwipe`, `ReferenceRendererModels`, `ReferenceRendererVelocity` | 1 | `TextKeyboardLayoutController` and `TextKeyboardSwipe` at `7c0b8183`, and Android 16's `VelocityTracker`. The fallback still ships the controller, changed four times since (`c826ca10e`, `3ca0b093e`, `6ed55a7a5`, `f944eb043`) | `renderer-touch-*` (5) |
+| `ReferenceSwipeGesture`, `ReferenceGlideTypingGesture` | 1 | `SwipeGesture.Detector` and `GlideTypingGesture.Detector`, now wrappers over `crates/gestures` | `gestures-swipes`, `gestures-edges`, `gestures-glides` |
+| `ReferenceKeyboardSubtypes`, `ReferenceSubtypeBuildRow` | 1 | main's `SubtypeManager` and the key graph's build row and cache key; `SubtypeManager` keeps its list in Rust's `SubtypeSession` now | `subtypes-*` (3) |
+| `ReferenceSmartbarActions` | 1 | `RendererSmartbar`'s Compose-era choices (`f1fdf3f34`), Rust's `SmartbarShown` now | `smartbar-actions` |
+| `ReferenceKeyGraph` | 1 | `b10bee9b1`'s `TextKeyboard`, `TextKey.compute`, `LayoutManager.mergeLayouts`, popup merging and evaluator. The fallback still ships them until step K, one line changed since (`c66e98a04`) | `key-graph-*` (3) |
+| `ReferenceLayoutAssembly` | 1 | `LayoutManager`'s assembly (`310e74a02`), production's `LayoutAssembly` over `crates/keys` now | `layout-assembly-bundled`, `layout-assembly-seeded` |
+| `ReferencePopupGrid`, `ReferencePopupSet` | 1 | the extended popup's grid and `MutablePopupSet` (`72f16306f`), now wrappers over `crates/popup` | `popup-*` (4), `renderer-popups` |
+| `ReferenceEditorRange` | 2, in effect | production's `EditorRange`, which still ships, under another name | the fakes use `EditorRange` |
+| `ReferencePlatform`, with `ReferenceCaps.java` | none: no copy | stand-ins for Android's ICU breaks, platform facts and `TextUtils.getCapsMode` | renamed `FixturePlatform` and `FixtureCaps.java` |
+
 ### Kept, and why
 
-* **Render (8): kept, in flight, the Compose-free render path.** That branch owns
-  `app/src/test/.../render`.
-* **What the render references build on (5):** `ReferenceLayoutAssembly`, `ReferencePopupSet`,
-  `ReferencePopupGrid`, `ReferenceSwipeGesture` and `ReferenceGlideTypingGesture`.
-* **`ReferenceKeyboardSubtypes`: kept.** Its trace (`SubtypeTraceSides`' main side, which
-  `SubtypeMatchTest` runs) is what drives the render reference `ReferenceSubtypeBuildRow`, kept in
-  flight. Retire the two together.
-* **The editor drivers' platform: kept.** `ReferencePlatform` holds the ICU breaks and the
-  platform facts that `NativeEditorDriver` answers Rust's queries with, and the render path's
-  `ReferenceKeyGraph` and `KeyGraphTrace` build on it. `ReferenceEditorRange` is the range type of
-  the fake `InputConnection` and of `ReferencePlatform`. `ReferenceCaps.java`, Android's
-  `TextUtils.getCapsMode`, answers Rust's caps queries; the inventory counted only `.kt` files.
-  They stand in for the platform rather than copying code that moved, so there are no answers of
-  theirs to record.
-* **The 26 held for the render path, and Snygg's 5,** were retired by the fifth branch once
-  that path was on main ([its verdicts](#the-fifth-branchs-verdicts)).
+* **`ReferenceSnyggPalette`: kept, case 2.** It is the one `Reference*` file left, and not one of
+  the inventory's: the render path added it. It is main's `snyggPalette` but for its return type,
+  and it makes the palette through production's `materialYouScheme`, which Compose's
+  `ProvideSnyggTheme` still calls. So `PaletteMatchTest` and `ThemeTrace` hold Rust's palette to
+  materialkolor itself, not to a frozen answer. Retire it when nothing ships `materialYouScheme`.
+* **Stand-ins for the platform, as fixtures.** `FixturePlatform` holds the ICU breaks and the
+  platform facts `NativeEditorDriver` answers Rust's queries with, and `FixtureCaps.java` is
+  Android's `TextUtils.getCapsMode`. They copy no code that moved, so there are no answers of
+  theirs to record; `FixtureSuggester`, from the fourth branch, is the same kind.
+* **Everything else in the inventory is retired:** the 26 held for the render path and Snygg's 5
+  by the fifth branch ([its verdicts](#the-fifth-branchs-verdicts)), and the 16 left by the sixth
+  ([its verdicts](#the-sixth-branchs-verdicts)).
+* **Outside the inventory: six inline copies.** The inventory counted files, so it missed frozen
+  copies declared inside a test file: `ReferenceSystemQueue` in app's `SystemProgressMatchTest`
+  (`Speaker`'s queue decisions), and in lib/rust `ReferenceChromeSizing` (the chrome's font and row
+  sizes), `ReferenceSegmentation` (`PhraseListener`'s arithmetic), `ReferenceOneHanded` (the
+  one-handed row weights), `ReferencePanelScroll` (Compose's fling spline) and
+  `ReferenceSubtypePanel` (the subtype panel's list). Each is owed a verdict the same way
+  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
