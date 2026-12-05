@@ -1,5 +1,7 @@
 package dev.patrickgold.florisboard.ime.input
 
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.*
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
@@ -48,6 +50,23 @@ class InputPolicyMatchTest {
                 val raw=r.nextLong();val input=r.nextInt();val options=r.nextInt()
                 tape.answer("icon",InputRules.visual(longArrayOf(code.toLong(),raw,input.toLong(),options.toLong(),mode.toLong())))
             }
+        }
+    }
+
+    @Test fun `enter shows the editor's action unless it asks for a plain return`() {
+        // The editor's IME action picks enter's icon (Done a tick, Go, Next and Previous an arrow),
+        // but IME_FLAG_NO_ENTER_ACTION or a multi-line field makes it a plain return, whatever the
+        // action is.
+        fun enter(input: Int, options: Int) =
+            InputRules.visual(longArrayOf(KeyCode.ENTER.toLong(), 0, input.toLong(), options.toLong(), 0))
+        val done = EditorInfo.IME_ACTION_DONE
+        assertEquals(InputProtocol.ICON_DONE, enter(0, done))
+        assertEquals(InputProtocol.ICON_RETURN, enter(0, done or EditorInfo.IME_FLAG_NO_ENTER_ACTION))
+        assertEquals(InputProtocol.ICON_RETURN, enter(InputType.TYPE_TEXT_FLAG_MULTI_LINE, done))
+        val search = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        assertEquals(InputProtocol.ICON_RETURN, enter(0, search))
+        for (action in listOf(EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_PREVIOUS)) {
+            assertEquals(InputProtocol.ICON_ARROW, enter(0, action))
         }
     }
 }
