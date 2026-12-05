@@ -754,8 +754,7 @@ reference still is, and at `e6828f1c7`, its head before these docs, where none i
 at both before the branch was rebased onto `99f97a8a8`, which brings the Kotlin 2.5 bump and E46's
 script fallback. That changes no file a case edits, and in the tests these runs use only four lines,
 each a Kotlin 2.5 warning fix (`KeyGraphTrace`, `SubtypeTrace`, `GoldenTape`); every golden passes
-at the rebased head. The docs commits after it change no file a case edits and no test, and the
-deletion of `GoldenTape.ofReference` after them removes only a write path no test reaches. Every
+at the rebased head. The docs commits after it change no file a case edits and no test. Every
 case caught at both ends was caught by the same targets.
 
 | Family | Script (`0b218b734`, `e6828f1c7`) | Before | After |
