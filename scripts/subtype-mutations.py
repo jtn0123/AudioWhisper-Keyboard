@@ -6,8 +6,8 @@ one of the test targets it names; source bytes are always restored. python3 -I.
 
 The runner is theme-subtype-mutations.py's, with the same rules: run with no other Cargo or Gradle
 operation in this checkout, a compilation failure never counts as caught, and every target a case
-names is run and recorded. The trace target is SubtypeMatchTest (3 seeds x 50,000 states against
-main's frozen subtypes and build row) with SubtypeSessionTest.
+names is run and recorded. The trace target is SubtypeMatchTest (3 seeds x 50,000 states checked
+against golden tapes of main's frozen subtypes and build row) with SubtypeSessionTest.
 
 Left out as equivalent: not naming the default subtype's tags (its only tag, en-US, is already
 Android's name for it), and storing a switch by id before or after making it active (the store

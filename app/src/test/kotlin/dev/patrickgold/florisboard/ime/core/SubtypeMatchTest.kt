@@ -5,19 +5,15 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Seeded traces of the keyboard's subtypes, main's (frozen in ReferenceKeyboardSubtypes.kt and,
- * for its key graph row, ReferenceSubtypeBuildRow.kt) against the branch's, where Rust
- * (lib/rust/crates/imesubtype) holds the list and the active subtype. See
- * docs/phase3-theme-subtype.md. Main's side is recorded on a golden tape per seed too
+ * Seeded traces of the keyboard's subtypes, where Rust (lib/rust/crates/imesubtype) holds the list
+ * and the active subtype (docs/phase3-theme-subtype.md), checked against a golden tape per seed of
+ * the answers main's subtypes and key graph rows gave before they were deleted
  * (docs/phase6-kotlin-references.md).
  */
 class SubtypeMatchTest {
-    @Test fun mainsSubtypesAndRustsKeepTheSameListActiveSubtypeSettingsAndKeyboards() {
+    @Test fun rustsSubtypesKeepMainsListActiveSubtypeSettingsAndKeyboards() {
         for (seed in SEEDS) {
-            val tape = GoldenTape.ofReference("subtypes-$seed")
-            val trace = SubtypeTrace(seed, tape)
-            trace.run(STATES)
-            tape.finish()
+            val trace = GoldenTape.check("subtypes-$seed") { tape -> SubtypeTrace(seed, tape).also { it.run(STATES) } }
             println("Subtype trace seed $seed: $STATES states identical; ${trace.seen.toSortedMap()}")
             for (what in COVERED) assertTrue((trace.seen[what] ?: 0) > 0, "seed $seed never saw $what")
         }
@@ -29,7 +25,7 @@ class SubtypeMatchTest {
         val COVERED = listOf("add", "add a duplicate id", "add a copy", "remove", "modify", "reorder", "move", "rewrite",
             "next", "previous", "switch by id", "active id stored", "edit stored an active id", "currency sets loaded",
             "number row", "number hints", "resources changed", "process death", "process death mid-flight",
-            "edits conflated", "compared mid-flight", "failed alike", "stored list", "stored active", "duplicate ids",
+            "edits conflated", "compared mid-flight", "failed", "stored list", "stored active", "duplicate ids",
             "right-to-left subtype", "list of 0", "list of 5", "fallback currency set", "loaded currency set", "keyboard from the cache",
             "keyboard built", "keyboard computed")
     }

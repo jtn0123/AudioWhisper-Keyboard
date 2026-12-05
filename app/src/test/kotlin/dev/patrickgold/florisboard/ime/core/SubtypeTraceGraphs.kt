@@ -20,10 +20,10 @@ import dev.patrickgold.florisboard.ime.text.key.KeyHintMode
 import kotlin.random.Random
 
 /**
- * Each keyboard's key graphs, kept in a `LayoutCache` under its subtype's cache key as
- * `RustKeyGraphs` keeps them (main's under `hashCode()`, the branch's under Rust's key), and
- * computed for facts that take the subtype count, language and currency set from that keyboard.
- * Main's are recorded on [tape]: each row by its size and content hash, and each computation's keys.
+ * The keyboard's key graphs, kept in a `LayoutCache` under Rust's cache key for its subtype as
+ * `RustKeyGraphs` keeps them, and computed for facts that take the subtype count, language and
+ * currency set from the keyboard. Recorded on [tape]: each row by its size and content hash, and
+ * each computation's keys.
  */
 internal class SubtypeTraceGraphs(
     private val random: Random,
@@ -32,47 +32,32 @@ internal class SubtypeTraceGraphs(
 ) {
     private class Served(val row: Array<String>, val keyboard: RustKeyboard)
 
-    private var main = LayoutCache<Served>()
-    private var branch = LayoutCache<Served>()
+    private var cache = LayoutCache<Served>()
 
-    /** Resources changed: every keyboard is dropped, on both. */
-    fun clear() { main.clear(); branch.clear() }
+    /** Resources changed: every keyboard is dropped. */
+    fun clear() { cache.clear() }
 
     /** The number row changed: the characters keyboards are dropped. */
-    fun clearCharacters() { main.clearMode(KeyboardMode.CHARACTERS.value); branch.clearMode(KeyboardMode.CHARACTERS.value) }
+    fun clearCharacters() { cache.clearMode(KeyboardMode.CHARACTERS.value) }
 
-    /** The process ended: the caches went with it. */
-    fun reset() { main = LayoutCache(); branch = LayoutCache() }
+    /** The process ended: the cache went with it. */
+    fun reset() { cache = LayoutCache() }
 
     /**
-     * Serves the active subtype's keyboard for [mode] on both and, when [compute], computes both;
-     * null when they match: both found or both built it, from the same row, computing the same keys.
+     * Serves the active subtype's keyboard for [mode] and records whether the cache had it and its
+     * row; when [compute], computes it too and records its keys, or what it threw.
      */
-    fun compare(mode: KeyboardMode, numberRow: Boolean, numberHints: Boolean, compute: Boolean,
-                mainSide: TracedSubtypes, branchSide: TracedSubtypes): String? {
-        val (mainHit, mainServed) = serve(main, mode, numberRow, numberHints, mainSide)
-        val (branchHit, branchServed) = serve(branch, mode, numberRow, numberHints, branchSide)
-        if (mainHit != branchHit) return "main ${hit(mainHit)} its keyboard, the branch ${hit(branchHit)}"
-        saw(if (mainHit) "keyboard from the cache" else "keyboard built")
-        if (!mainServed.row.contentEquals(branchServed.row)) {
-            val field = mainServed.row.indices.firstOrNull { mainServed.row[it] != branchServed.row.getOrNull(it) }
-            return "the build rows differ at field $field"
-        }
-        tape.record(listOf("served $mode", hit(mainHit), "${mainServed.row.size} ${mainServed.row.contentHashCode()}"))
-        if (!compute) return null
-        val base = facts(mode)
-        val mainKeys = keys(mainServed.keyboard, base, mainSide)
-        val branchKeys = keys(branchServed.keyboard, base, branchSide)
+    fun record(mode: KeyboardMode, numberRow: Boolean, numberHints: Boolean, compute: Boolean, side: TracedSubtypes) {
+        val (found, served) = serve(mode, numberRow, numberHints, side)
+        saw(if (found) "keyboard from the cache" else "keyboard built")
+        tape.record(listOf("served $mode", hit(found), "${served.row.size} ${served.row.contentHashCode()}"))
+        if (!compute) return
+        val keys = keys(served.keyboard, facts(mode), side)
         saw("keyboard computed")
-        return when {
-            mainKeys.isFailure || branchKeys.isFailure -> exceptions(mainKeys, branchKeys)
-            !mainKeys.getOrThrow().contentEquals(branchKeys.getOrThrow()) -> "the computed keys differ"
-            else -> null
-        }.also { if (it == null) tape.record(listOf("keys") + (mainKeys.getOrNull()?.toList() ?: listOf("${mainKeys.exceptionOrNull()?.javaClass?.name}"))) }
+        tape.record(listOf("keys") + (keys.getOrNull()?.toList() ?: listOf("${keys.exceptionOrNull()?.javaClass?.name}")))
     }
 
-    private fun serve(cache: LayoutCache<Served>, mode: KeyboardMode, numberRow: Boolean, numberHints: Boolean,
-                      side: TracedSubtypes): Pair<Boolean, Served> {
+    private fun serve(mode: KeyboardMode, numberRow: Boolean, numberHints: Boolean, side: TracedSubtypes): Pair<Boolean, Served> {
         var built = false
         val served = side.cached(cache, mode) {
             built = true
@@ -88,13 +73,6 @@ internal class SubtypeTraceGraphs(
             slots = side.currencySet(active).slots)
         keyboard.compute(facts.row(), traceAnswer(active.primaryLocale.base))
         keyboard.graph.call(KeyGraphOp.KEYS)
-    }
-
-    private fun exceptions(main: Result<Array<String>>, branch: Result<Array<String>>): String? {
-        val mainError = main.exceptionOrNull()?.javaClass
-        val branchError = branch.exceptionOrNull()?.javaClass
-        return if (mainError == branchError) null.also { saw("computing crashed alike") }
-            else "computing: main ${mainError ?: "computed"}, the branch ${branchError ?: "computed"}"
     }
 
     /** The facts no subtype decides, for [mode]. */
