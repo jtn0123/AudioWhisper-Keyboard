@@ -7,6 +7,7 @@ stopped and a field is focused, the keyboard window slides in with no keys, some
 1. [Why the window slides in empty](#why-the-window-slides-in-empty)
 2. [A frame its buffers do not fit waits for them](#a-frame-its-buffers-do-not-fit-waits-for-them)
 3. [The layouts are read when the service starts](#the-layouts-are-read-when-the-service-starts)
+4. [The theme is loaded when the service starts](#the-theme-is-loaded-when-the-service-starts)
 
 ## Why the window slides in empty
 
@@ -196,3 +197,30 @@ resized its surface once; with B no cold start did.
 The keys no longer wait for a resize, but the window can still show before the surface's first
 frame. From the surface's acquiring to its first frame took 199 to 326 ms on a cold start and 55 ms
 warm. The black frames are still the backdrop's dark base theme.
+
+## The theme is loaded when the service starts
+
+**Before.** The theme manager, like the keyboard manager, was first made by the input view. Until it
+had loaded the selected theme out of the extensions, the backdrop painted `ThemeInfo.DEFAULT`, the
+dark base theme ([above](#why-black)).
+
+**Now.** `FlorisImeService.onCreate` makes it too, after the keyboard manager, so the selected
+theme is loaded before a field is focused.
+
+**Test.** As for the layouts, none on the host. The emulator checks it by black frames.
+
+**Measured**, with A, B and C. Two cold starts were recorded again because the keyboard showed
+itself before recording began. The warm start was recorded five times: see
+[below](#warm-starts) for why.
+
+| Start | Empty | Black | Surfaces | Resizes |
+|---|---|---|---|---|
+| Cold 1 | 23 ms (1 frame) | 0 | 1 | 0 |
+| Cold 2 | 16 ms (1 frame) | 0 | 1 | 0 |
+| Cold 3 | 35 ms (2 frames) | 0 | 1 | 0 |
+| Cold 4 | 0 | 0 | 1 | 0 |
+| Cold 5 | 16 ms (1 frame) | 0 | 1 | 0 |
+| Warm 1 to 5 | 0, 18, 19, 18, 16 ms | 0 | 1 | 0 |
+
+No start was black, and none logged `post_error` or `resize_error`. The surface's first frame came
+sooner too: 113 to 212 ms after the surface was acquired, against 199 to 326 ms with A and B.

@@ -204,6 +204,9 @@ class FlorisImeService : LifecycleInputMethodService() {
         // first view, a cold start's layouts are read while the window is set up, and the first keyboard the view
         // is given has its keys (E72, docs/cold-start-blank.md).
         keyboardManager().value
+        // Likewise the theme manager loads the selected theme off the main thread; until it has, the window's
+        // backdrop paints the dark base theme (E72).
+        themeManager().value
         subtypeManager.activeSubtypeFlow.collectIn(lifecycleScope) { subtype ->
             val config = Configuration(resources.configuration)
             if (prefs.localization.displayKeyboardLabelsInSubtypeLanguage.get()) {
