@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.jtn0123.audiowhisper.dictation.Dictation
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.reader.ReadAloud
 import com.jtn0123.audiowhisper.rust.InputProtocol
 import com.jtn0123.audiowhisper.rust.KeyGraph
@@ -40,7 +41,8 @@ import kotlin.test.assertTrue
  * text shows "?" where main showed "null", and a text starting with a surrogate pair shows the
  * whole character where main showed half of it. The overflow and editor panels ask the same graph
  * about every action's key ([ActionKeys]), which must answer as main's evaluator did. See
- * docs/phase3-typing-fan-out.md and docs/phase3-key-graph.md.
+ * docs/phase3-typing-fan-out.md and docs/phase3-key-graph.md. What main showed, labels fixed, is
+ * recorded on a golden tape too (docs/phase6-kotlin-references.md).
  */
 class SmartbarActionsMatchTest {
     private val seen = mutableMapOf<String, Int>()
@@ -59,7 +61,9 @@ class SmartbarActionsMatchTest {
 
     @Test fun mainsChoicesAndTheRustPlanShowTheSameSmartbar() {
         val random = Random(SEED)
-        repeat(CASES) { case -> check(case, random) }
+        val tape = GoldenTape.ofReference("smartbar-actions")
+        repeat(CASES) { case -> check(case, random, tape) }
+        tape.finish()
         println("Smartbar actions: $CASES seeded smartbars identical but for the two label fixes; $seen")
         for (icon in OWN.values.map { it.second } + "key") assertTrue((seen["icon $icon"] ?: 0) > 0, "never showed $icon")
         for (flag in FLAG_NAMES.values) assertTrue((seen["flag $flag"] ?: 0) > 0, "never set $flag")
@@ -69,7 +73,7 @@ class SmartbarActionsMatchTest {
         }
     }
 
-    private fun check(case: Int, random: Random) {
+    private fun check(case: Int, random: Random, tape: GoldenTape) {
         val facts = facts(random)
         val actions = List(5 + random.nextInt(7)) { action(random) }
         val keyFacts = inputs.facts(build)
@@ -87,25 +91,29 @@ class SmartbarActionsMatchTest {
         assertEquals(reference.expanded, shown.expanded, "case $case: expanded differs")
         assertEquals(reference.togglesExtended, shown.togglesExtended, "case $case: the toggle's target differs")
         assertContentEquals(reference.codes, shown.codes, "case $case: codes or flags differ")
+        val recorded = mutableListOf("bar ${reference.expanded} ${reference.togglesExtended}", reference.codes.joinToString(","))
         for (i in actions.indices) {
             val (token, name) = drawn(reference.labels[i].first)
             assertEquals("$token", shown.drawn(i), "case $case action $i: icon differs")
             saw("icon $name")
             val label = intended(actions[i], reference.labels[i].second)
             assertEquals(label, shown.label(i), "case $case action $i: label differs")
+            recorded += "$token $label"
         }
+        tape.record(recorded)
         count(facts, shown, actions.size)
-        panel(case, actions.filterNotNull(), main)
+        panel(case, actions.filterNotNull(), main, tape)
     }
 
     /** The overflow and editor panels ask the graph about every action's key, as main asked its evaluator. */
-    private fun panel(case: Int, actions: List<QuickAction>, main: ReferenceEvaluator) {
+    private fun panel(case: Int, actions: List<QuickAction>, main: ReferenceEvaluator, tape: GoldenTape) {
         val keys = ActionKeys(keyboard.graph, actions.map { it.keyData() })
         for ((i, action) in actions.withIndex()) {
             val data = action.keyData()
             assertEquals(main.evaluateEnabled(data), keys.enabled(i), "case $case panel action $i: enabled differs")
             assertEquals(main.icon(data), keys.icon(i), "case $case panel action $i: icon differs")
             assertEquals(main.label(data), keys.label(i), "case $case panel action $i: label differs")
+            tape.record(listOf("panel", "${main.evaluateEnabled(data)} ${main.icon(data)}", "${main.label(data)}"))
             saw("panel action")
             if (!keys.enabled(i)) saw("panel disabled")
             if (keys.icon(i) != 0) saw("panel icon")
