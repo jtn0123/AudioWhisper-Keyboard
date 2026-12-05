@@ -4,14 +4,15 @@ import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyboardRenderer
 import com.jtn0123.audiowhisper.rust.SemanticRules
 import com.jtn0123.audiowhisper.rust.RenderProtocol.*
+import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlinx.serialization.json.*
 import java.io.File
 import java.util.Locale
 import kotlin.test.*
 
 /**
- * Rust's spoken labels for every bundled layout key and quick action against the frozen Compose and
- * LatinIME rules ([ReferenceAccessibilityLabels]), whose labels are also recorded on golden tapes
+ * Rust's spoken labels for every bundled layout key and quick action, checked against the golden
+ * tapes the frozen Compose and LatinIME rules recorded before they were deleted
  * (docs/phase6-kotlin-references.md); and the renderer's semantics crossing JNI.
  */
 class RendererAccessibilityMatchTest {
@@ -22,7 +23,7 @@ class RendererAccessibilityMatchTest {
         val fixtures = files.flatMap { file -> leaves(Json.parseToJsonElement(file.readText())).toList() }
         assertTrue(fixtures.size > 1000)
         var checks = 0
-        val tape = GoldenTape.ofReference("accessibility-keys")
+        val tape = GoldenTape("accessibility-keys")
         for (shift in listOf("unshifted", "shifted_manual", "shifted_automatic", "caps_lock")) {
             val data = fixtures.map { n ->
                 val code = n["code"]?.jsonPrimitive?.intOrNull ?: -902
@@ -33,10 +34,8 @@ class RendererAccessibilityMatchTest {
                 code to label
             }
             val actual = SemanticRules.labels(data.map { it.first }.toIntArray(), data.map { it.second }.toTypedArray(), shift)
-            data.forEachIndexed { i, (code, label) ->
-                val expected = ReferenceAccessibilityLabels.key(code, label, shift)
-                assertEquals(expected, actual[i], "fixture $i state $shift")
-                tape.record(listOf("$code $shift", expected))
+            data.forEachIndexed { i, (code, _) ->
+                tape.record(listOf("$code $shift", actual[i]))
                 checks++
             }
         }
@@ -44,16 +43,12 @@ class RendererAccessibilityMatchTest {
         println("Accessibility labels: ${files.size} retained JSON files, ${fixtures.size} key/popup leaves, $checks shift cases")
     }
     @Test fun everyComposeQuickActionAndLitStateAndInsertTextMatches() {
-        val data = ReferenceAccessibilityLabels.allActions().keys.map { it to "" } +
+        val data = QUICK_ACTIONS.map { it to "" } +
             listOf(0 to "whole text, not its first glyph", 0 to "", -902 to "é🙂")
-        val tape = GoldenTape.ofReference("accessibility-actions")
+        val tape = GoldenTape("accessibility-actions")
         for (lit in 0..2) {
             val actual = SemanticRules.labels(data.map { it.first }.toIntArray(), data.map { it.second }.toTypedArray(), "unshifted", lit)
-            data.forEachIndexed { i, (code, text) ->
-                val expected = ReferenceAccessibilityLabels.action(code, text, lit)
-                assertEquals(expected, actual[i])
-                tape.record(listOf("$code $lit", expected))
-            }
+            data.forEachIndexed { i, (code, _) -> tape.record(listOf("$code $lit", actual[i])) }
         }
         tape.finish()
     }
@@ -87,6 +82,19 @@ class RendererAccessibilityMatchTest {
             assertContentEquals(intArrayOf(POPUP_SELECT,0,-1),r.semanticAction(popup[0].getValue("id").jsonPrimitive.int,ACCESS_CLICK))
             assertFalse(Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("popup").jsonPrimitive.boolean)
         }
+    }
+    private companion object {
+        /** Every code a Compose quick action named, in the order the tape asks them. */
+        val QUICK_ACTIONS = listOf(
+            KeyCode.ARROW_UP, KeyCode.ARROW_DOWN, KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT,
+            KeyCode.CLIPBOARD_CLEAR_PRIMARY_CLIP, KeyCode.CLIPBOARD_COPY, KeyCode.CLIPBOARD_CUT,
+            KeyCode.CLIPBOARD_PASTE, KeyCode.CLIPBOARD_SELECT_ALL, KeyCode.FORWARD_DELETE,
+            KeyCode.IME_UI_MODE_CLIPBOARD, KeyCode.IME_UI_MODE_MEDIA, KeyCode.LANGUAGE_SWITCH,
+            KeyCode.SETTINGS, KeyCode.UNDO, KeyCode.REDO, KeyCode.TOGGLE_ACTIONS_OVERFLOW,
+            KeyCode.TOGGLE_INCOGNITO_MODE, KeyCode.TOGGLE_AUTOCORRECT, KeyCode.VOICE_INPUT,
+            KeyCode.READ_ALOUD, KeyCode.IME_HIDE_UI, KeyCode.TOGGLE_COMPACT_LAYOUT, KeyCode.NOOP,
+            KeyCode.DRAG_MARKER,
+        )
     }
     private fun leaves(value: JsonElement): Sequence<JsonObject> = sequence {
         when (value) {
