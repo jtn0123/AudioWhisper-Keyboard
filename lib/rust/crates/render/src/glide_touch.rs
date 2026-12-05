@@ -77,10 +77,7 @@ impl GlideTouch {
         if pointer.is_some_and(|p| p.long) {
             return (Vec::new(), false);
         }
-        let initial = pointer
-            .and_then(|p| p.initial)
-            .and_then(|i| scene.keys.get(i))
-            .map(|k| k.code);
+        let initial = pointer.and_then(|p| p.initial);
         // Android can extrapolate the current sample beyond the surface while the batch's
         // genuine historical points remain inside. Compose continues that glide. Confirm an
         // exit from an entirely outside MOVE batch, or an outside release of the tracked finger.

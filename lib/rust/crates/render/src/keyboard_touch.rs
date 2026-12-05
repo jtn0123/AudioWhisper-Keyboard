@@ -9,14 +9,20 @@ use crate::{
 };
 use gestures::swipe::Swipes;
 use keys::codes::*;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+/// One finger on the keys. A gesture belongs to the key it went down on, as upstream's pointer
+/// keeps the key itself: the codes are taken as the finger comes onto a key, never read back
+/// from whatever key a scene update has since put at that key's index.
 #[derive(Clone, Debug)]
 pub(crate) struct Pointer {
     pub id: i32,
     slot: usize,
-    pub initial: Option<usize>,
+    /// The code of the key the finger went down on.
+    pub initial: Option<i32>,
+    /// The index of the key the finger is on now, and that key's code as it came onto it.
     pub active: Option<usize>,
+    pub active_code: Option<i32>,
     pub moved: bool,
     pub long: bool,
     pub mass: bool,
@@ -27,6 +33,8 @@ pub(crate) struct KeyboardTouch {
     swipes: Swipes,
     velocity: Velocity,
     pressed_codes: BTreeSet<i32>,
+    /// The code each held key had as it went down, by index, which its release lets go of.
+    down_codes: BTreeMap<usize, i32>,
 }
 impl KeyboardTouch {
     pub fn cancel_active(&mut self, scene: &mut Scene) -> Vec<Action> {
@@ -39,7 +47,12 @@ impl KeyboardTouch {
         scene.pressed.clear();
         scene.popup = None;
         scene.bubble = None;
-        Self::record(&mut self.pressed_codes, scene, &actions);
+        Self::record(
+            &mut self.pressed_codes,
+            &mut self.down_codes,
+            scene,
+            &actions,
+        );
         actions
     }
     pub fn cancel(&mut self, scene: &mut Scene) -> Vec<Action> {
@@ -53,6 +66,7 @@ impl KeyboardTouch {
         self.pointers.clear();
         self.swipes.reset();
         self.pressed_codes.clear();
+        self.down_codes.clear();
         actions
     }
     pub fn long_press(
@@ -66,14 +80,16 @@ impl KeyboardTouch {
         let Some(p) = self.pointers.iter_mut().find(|p| p.id == id) else {
             return Vec::new();
         };
-        let Some(key) = p.active.and_then(|k| scene.keys.get(k)) else {
+        // The popup opens by index, so a hold needs that index to name a key still.
+        let (Some(index), Some(code)) = (p.active.filter(|&k| k < scene.keys.len()), p.active_code)
+        else {
             return Vec::new();
         };
         p.long = true;
         let mut actions = Vec::new();
         use input::protocol as ip;
         let plan = input::pointer::hold(
-            key.code,
+            code,
             popup,
             uninterrupted,
             !["NO_ACTION", "INSERT_SPACE"].contains(&config.action(PREF_SPACE_HOLD as usize)),
@@ -88,10 +104,10 @@ impl KeyboardTouch {
             actions.push(Action(INPUT_METHOD_PICKER, 0, id));
         }
         if plan & ip::HOLD_POPUP != 0 {
-            actions.push(Action(OPEN_POPUP, p.active.expect("active key") as i32, id));
+            actions.push(Action(OPEN_POPUP, index as i32, id));
         }
         if plan & ip::HOLD_FEEDBACK != 0 {
-            actions.push(Action(LONG_PRESS_FEEDBACK, key.code, id));
+            actions.push(Action(LONG_PRESS_FEEDBACK, code, id));
         }
         if plan & ip::HOLD_BLOCK != 0 {
             actions.push(Action(LONG_PRESS_BLOCK, 0, id));
@@ -119,9 +135,8 @@ impl KeyboardTouch {
                     }
                     for p in &mut self.pointers {
                         let still = !p.moved && !p.long;
-                        if p.active
-                            .and_then(|k| scene.keys.get(k))
-                            .is_some_and(|k| input::pointer::rolls(k.code, still))
+                        if p.active_code
+                            .is_some_and(|code| input::pointer::rolls(code, still))
                         {
                             self.swipes.cancel(p.id);
                             Self::release(scene, p, false, &mut actions);
@@ -140,11 +155,12 @@ impl KeyboardTouch {
                         slot,
                         initial: None,
                         active: None,
+                        active_code: None,
                         moved: false,
                         long: false,
                         mass: false,
                     };
-                    Self::down(&mut p, key, &mut actions);
+                    Self::down(scene, &mut p, key, &mut actions);
                     self.pointers.push(p);
                     self.pointers.sort_by_key(|p| p.slot);
                 }
@@ -158,11 +174,7 @@ impl KeyboardTouch {
                     };
                     let x = event.coords[current + i * 2];
                     let y = event.coords[current + i * 2 + 1];
-                    let code = p
-                        .initial
-                        .and_then(|k| scene.keys.get(k))
-                        .map(|k| k.code)
-                        .unwrap_or(0);
+                    let code = p.initial.unwrap_or(0);
                     let always = p.moved
                         && (code == SPACE
                             || code == CJK_SPACE
@@ -191,7 +203,12 @@ impl KeyboardTouch {
                     } else {
                         Self::moved(scene, p, x, y, &mut actions);
                     }
-                    Self::record(&mut self.pressed_codes, scene, &actions[start..]);
+                    Self::record(
+                        &mut self.pressed_codes,
+                        &mut self.down_codes,
+                        scene,
+                        &actions[start..],
+                    );
                 }
             }
             1 | 6 => {
@@ -220,9 +237,7 @@ impl KeyboardTouch {
                         let cancel = handled || p.moved;
                         if cancel
                             && p.moved
-                            && p.initial
-                                .and_then(|k| scene.keys.get(k))
-                                .is_some_and(|k| k.code == DELETE)
+                            && p.initial == Some(DELETE)
                             && (event.action == 6
                                 || !["SELECT_CHARACTERS_PRECISELY", "SELECT_WORDS_PRECISELY"]
                                     .contains(&config.action(PREF_DELETE_LEFT as usize)))
@@ -243,7 +258,12 @@ impl KeyboardTouch {
         }
         scene.pressed = self.pointers.iter().filter_map(|p| p.active).collect();
         self.hold_bubble(scene, config.bubble);
-        Self::record(&mut self.pressed_codes, scene, &actions);
+        Self::record(
+            &mut self.pressed_codes,
+            &mut self.down_codes,
+            scene,
+            &actions,
+        );
         actions
     }
     /// The bubble follows the key a finger holds that shows one, while the setting (`on`) is.
@@ -266,31 +286,46 @@ impl KeyboardTouch {
             self.pressed_codes.remove(&SHIFT);
         }
     }
-    fn record(pressed: &mut BTreeSet<i32>, scene: &Scene, actions: &[Action]) {
+    /// Keeps the codes of the keys held. A release lets go of the code its key went down with,
+    /// even after a scene update has put another key at its index; a second release of the
+    /// same press finds nothing left to let go of, as the set's own removal did.
+    fn record(
+        pressed: &mut BTreeSet<i32>,
+        at_down: &mut BTreeMap<usize, i32>,
+        scene: &Scene,
+        actions: &[Action],
+    ) {
         for &Action(kind, index, _) in actions {
+            let key = index as usize;
             if kind == KEY_CANCEL_CODE {
                 pressed.remove(&index);
-            } else if let Some(key) = scene.keys.get(index as usize) {
-                if kind == KEY_DOWN {
-                    pressed.insert(key.code);
-                } else if kind == KEY_UP || kind == KEY_CANCEL {
-                    pressed.remove(&key.code);
-                }
+            } else if kind == KEY_DOWN
+                && let Some(code) = scene.keys.get(key).map(|k| k.code)
+            {
+                pressed.insert(code);
+                at_down.insert(key, code);
+            } else if (kind == KEY_UP || kind == KEY_CANCEL)
+                && let Some(code) = at_down.remove(&key)
+            {
+                pressed.remove(&code);
             }
         }
     }
     pub fn velocity_event(&mut self, event: &Motion) {
         self.velocity.event(event);
     }
-    fn down(p: &mut Pointer, key: Option<usize>, actions: &mut Vec<Action>) {
+    fn down(scene: &Scene, p: &mut Pointer, key: Option<usize>, actions: &mut Vec<Action>) {
         if let Some(key) = key {
+            let code = scene.keys[key].code;
             if p.initial.is_none() {
-                p.initial = Some(key);
+                p.initial = Some(code);
             }
             p.active = Some(key);
+            p.active_code = Some(code);
             actions.push(Action(KEY_DOWN, key as i32, p.id));
         } else {
             p.active = None;
+            p.active_code = None;
         }
     }
     fn moved(scene: &mut Scene, p: &mut Pointer, x: f32, y: f32, actions: &mut Vec<Action>) {
@@ -306,14 +341,14 @@ impl KeyboardTouch {
                 scene.popup.as_mut().expect("popup exists").selected = selected;
             } else {
                 Self::release(scene, p, true, actions);
-                Self::down(p, scene.key_at(x, y), actions);
+                Self::down(scene, p, scene.key_at(x, y), actions);
             }
         } else {
             let r = key.bounds.visible;
             let y = y - scene.strip;
             if input::pointer::slide(x, y, r.left, r.top, r.right, r.bottom) {
                 Self::release(scene, p, true, actions);
-                Self::down(p, scene.key_at(x, y + scene.strip), actions);
+                Self::down(scene, p, scene.key_at(x, y + scene.strip), actions);
             }
         }
     }
@@ -322,6 +357,7 @@ impl KeyboardTouch {
             p.mass = false;
             actions.push(Action(MASS_END, 0, p.id));
         }
+        p.active_code = None;
         if let Some(key) = p.active.take() {
             let popup = scene.popup.as_ref().filter(|pop| pop.key == key);
             if !cancel && let Some(popup) = popup {

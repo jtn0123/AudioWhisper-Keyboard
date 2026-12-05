@@ -14,17 +14,18 @@ pub(crate) fn handle(
     shift: bool,
     out: &mut Vec<Action>,
 ) -> bool {
-    let Some(initial) = p.initial.and_then(|i| scene.keys.get(i)) else {
+    // The pointer's own codes: a scene update cannot hand its gesture to another key.
+    let Some(initial) = p.initial else {
         return false;
     };
-    let active = p.active.and_then(|i| scene.keys.get(i));
-    match initial.code {
+    let active = p.active_code;
+    match initial {
         DELETE => delete(p, s, up, c, shift, out),
         SPACE | CJK_SPACE => space(p, s, up, c, out),
-        SHIFT if !up && active.is_some_and(|k| k.code == SPACE || k.code == CJK_SPACE) => {
+        SHIFT if !up && active.is_some_and(|k| k == SPACE || k == CJK_SPACE) => {
             space(p, s, up, c, out)
         }
-        SHIFT if up && active.is_none_or(|k| k.code != SHIFT) => {
+        SHIFT if up && active.is_none_or(|k| k != SHIFT) => {
             if let Some(key) = p.active {
                 out.push(Action(KEY_UP, key as i32, p.id));
             }

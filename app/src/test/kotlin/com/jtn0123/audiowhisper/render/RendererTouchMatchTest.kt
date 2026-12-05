@@ -29,10 +29,17 @@ class RendererTouchMatchTest {
     private fun renderer(keyCodes: IntArray=codes)=KeyboardRenderer(emptyArray()).also {r ->
         r.theme("""{"${'$'}schema":"https://schemas.florisboard.org/snygg/v2/stylesheet"}""",
             emptyArray(),intArrayOf(),floatArrayOf(1f,1f,1f))
+        r.keys(keyCodes)
+    }
+    /** Lays out [keyCodes] as a row of 100 px keys under a 20 px strip: the scene update a layout makes. */
+    private fun KeyboardRenderer.keys(keyCodes: IntArray) {
         val g=keyCodes.flatMapIndexed {i,code -> listOf(i*100f,0f,(i+1)*100f,100f,i*100f,0f,(i+1)*100f,100f,1f,code.toFloat())}.toFloatArray()
-        r.update(floatArrayOf(keyCodes.size*100f,120f,20f),arrayOf("characters","unshifted")+Array(keyCodes.size) {"character"},
+        update(floatArrayOf(keyCodes.size*100f,120f,20f),
+            arrayOf("characters","unshifted")+Array(keyCodes.size) {"character"},
             intArrayOf(),g,Array(keyCodes.size*3) {""},emptyArray())
     }
+    /** The keys with a letter, `c`, where key [index] was, as an update that moves the keys puts one. */
+    private fun letterAt(index: Int)=codes.copyOf().also {it[index]=99}
     /** Runs [block] on a tape of the renderer's packets, then checks it against the golden file. */
     private fun taped(name: String,block: (GoldenTape) -> Unit) = GoldenTape.check(name) {block(it)}
     private class Trace(private val r: KeyboardRenderer,private val actions: List<SwipeAction>,private val tape: GoldenTape) {
@@ -66,6 +73,9 @@ class RendererTouchMatchTest {
     /** One finger's event, with its samples after the down time; the kinds of action it answers. */
     private fun KeyboardRenderer.finger(action: Int,times: LongArray,vararg xy: Float)=
         touch(intArrayOf(action,0,0),longArrayOf(DOWN)+times,xy).toList().chunked(3).map {it[0]}
+    /** Fingers 0 and 1 in one packet, [action] for the one at [index], at [time]: the actions it answers. */
+    private fun KeyboardRenderer.fingers(action: Int,index: Int,time: Long,vararg xy: Float)=
+        touch(intArrayOf(action,index,0,1),longArrayOf(DOWN,time),xy).toList().chunked(3)
     @Test fun scriptedGestureRegressionsAndEveryConfiguredActionMatch(): Unit = taped("renderer-touch-scripted") {tape -> renderer().use {r ->
         // 300-press/e-hold event shape retained from the stage 3 benchmark, scaled to this fixture.
         configured(r,tape,defaults,true).apply {
@@ -151,6 +161,78 @@ class RendererTouchMatchTest {
         r.finger(2,LongArray(19) {DOWN+(it+1)*MS},*FloatArray(38) {if(it%2==0) 50f else 30f+y[it/2+1]})
         val lift=r.finger(1,longArrayOf(DOWN+19*MS),50f,30f+y[19])
         assertTrue(SWIPE_ACTION in lift,"$lift")
+    }
+    // A gesture belongs to the key it went down on: upstream's pointer keeps that key itself
+    // (TextKeyboardLayoutController's initialKey and activeKey), so an update that puts another key at its
+    // index hands the gesture to nothing else. Each update below puts a letter where the pressed key was.
+    @Test fun aSpaceSwipeGoesOnMovingTheCursorAfterAnUpdate(): Unit = renderer().use {r ->
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),250f,70f)
+        assertTrue(CURSOR_RIGHT in r.finger(2,longArrayOf(DOWN+16*MS),290f,70f))
+        r.keys(letterAt(2))
+        // Steps under half the swipe distance, which only a precise swipe under way takes.
+        val after=r.finger(2,longArrayOf(DOWN+32*MS),300f,70f)+r.finger(2,longArrayOf(DOWN+48*MS),310f,70f)
+        assertTrue(CURSOR_RIGHT in after,"$after")
+        val lift=r.finger(1,longArrayOf(DOWN+64*MS),310f,70f)
+        assertTrue(SWIPE_ACTION !in lift,"$lift")
+    }
+    @Test fun aDeleteSwipeGoesOnSelectingAndDeletesAfterAnUpdate(): Unit = renderer().use {r ->
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),350f,70f)
+        assertTrue(SELECT_CHARACTERS in r.finger(2,longArrayOf(DOWN+16*MS),310f,70f))
+        r.keys(letterAt(3))
+        val after=r.finger(2,longArrayOf(DOWN+32*MS),300f,70f)+r.finger(2,longArrayOf(DOWN+48*MS),290f,70f)
+        assertTrue(SELECT_CHARACTERS in after,"$after")
+        // DELETE_CHARACTERS_PRECISELY deletes what it selected at the lift.
+        val lift=r.finger(1,longArrayOf(DOWN+64*MS),290f,70f)
+        assertTrue(DELETE_SELECTION in lift && SWIPE_ACTION !in lift,"$lift")
+    }
+    @Test fun aHeldSpaceIsHeldAsSpaceAfterAnUpdate(): Unit = renderer().use {r ->
+        // input::pointer::hold: space's hold runs its preference, here the input method picker;
+        // a letter's opens its popup.
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),250f,70f)
+        r.keys(letterAt(2))
+        val hold=r.longPress(0,true,true).toList().chunked(3).map {it[0]}
+        assertTrue(SWIPE_ACTION in hold && OPEN_POPUP !in hold,"$hold")
+    }
+    @Test fun aHeldShiftStaysDownForAnotherFingerAfterAnUpdate(): Unit = renderer().use {r ->
+        // input::pointer::rolls: a held letter goes up when another finger comes down; a held shift does not.
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),450f,70f)
+        r.keys(letterAt(4))
+        val second=r.fingers(5,1,DOWN+16*MS,450f,70f,50f,70f).map {it[0]}
+        assertTrue(KEY_UP !in second,"$second")
+    }
+    @Test fun aShiftLetGoOfNoLongerShiftsADeleteSwipeAfterAnUpdate(): Unit = renderer().use {r ->
+        // A delete swipe selects with shift while shift is held (keyboard_swipe's `shift`), and not once it is let go.
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),450f,70f)
+        r.fingers(5,1,DOWN+16*MS,450f,70f,350f,70f)
+        r.keys(letterAt(4))
+        r.fingers(6,0,DOWN+32*MS,450f,70f,350f,70f)
+        val select=r.touch(intArrayOf(2,0,1),longArrayOf(DOWN,DOWN+48*MS),floatArrayOf(310f,70f)).toList().chunked(3)
+            .single {it[0]==SELECT_CHARACTERS}
+        assertEquals(0,select[2],"$select")
+    }
+    @Test fun aShiftSlidOntoSpaceGoesOnAsASpaceSwipeAfterAnUpdate(): Unit = renderer().use {r ->
+        // TextKeyboardSwipe: from shift onto space, a move is space's swipe; the finger's key is the
+        // space it slid onto.
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),450f,70f)
+        r.finger(2,longArrayOf(DOWN+16*MS),250f,70f)
+        r.keys(letterAt(2))
+        val move=r.finger(2,longArrayOf(DOWN+32*MS),290f,70f)
+        assertTrue(CURSOR_RIGHT in move,"$move")
+    }
+    @Test fun aSpaceSwipeLeavingTheKeyboardIsNoGlideExitAfterAnUpdate(): Unit = renderer().use {r ->
+        // glide_touch: delete, shift and space keep their own swipe policies when the finger leaves the keyboard.
+        configure(r,defaults,true)
+        r.finger(0,longArrayOf(DOWN),250f,70f)
+        assertTrue(CURSOR_RIGHT in r.finger(2,longArrayOf(DOWN+16*MS),290f,70f))
+        r.keys(letterAt(2))
+        val outside=r.finger(2,longArrayOf(DOWN+32*MS),910f,70f)
+        assertTrue(CURSOR_RIGHT in outside,"$outside")
     }
     @Test fun seededMultiPointerSequencesMatchCompose(): Unit = taped("renderer-touch-seeded") {tape -> renderer().use {r ->
         val random=Random(0x3b0302)

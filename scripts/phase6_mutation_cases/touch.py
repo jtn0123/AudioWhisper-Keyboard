@@ -1,7 +1,12 @@
 """The keyboard's touch handling in the native renderer (RendererTouchMatchTest): the cases the
 frozen Compose controller, ReferenceRendererTouch with its swipe, velocity and model files, caught.
 Swipes on letters, delete, space and shift, the pointers it takes, its glide handoff, and the
-velocity a lift reports."""
+velocity a lift reports. A pointer keeps the codes of its keys across a scene update, asked
+directly by the tests that put a letter where the pressed key was, run alone.
+
+Left out as equivalent: letting a letter's swipe fire after a move. Only a pointer that went down
+on a letter reaches the letter's arm, and none of its moves is handled (every other arm needs
+another key's code or the lift), so `moved` is never set there."""
 SWIPE = 'lib/rust/crates/render/src/keyboard_swipe.rs'
 TOUCH = 'lib/rust/crates/render/src/keyboard_touch.rs'
 GLIDE = 'lib/rust/crates/render/src/glide_touch.rs'
@@ -9,12 +14,13 @@ VELOCITY = 'lib/rust/crates/render/src/velocity.rs'
 MODULE = ':app'
 TARGETS = {
     'touch': ['*RendererTouchMatchTest'],
+    # The tests that put a letter where the pressed key was, mid-gesture.
+    'update': ['*RendererTouchMatchTest.*AfterAnUpdate'],
 }
 CASES = [
     # Swipes: which preference a letter swipe reads, and delete, space and shift swipes.
     ('swipe-up-reads-swipe-down', SWIPE, 'Direction::Up => PREF_SWIPE_UP,', 'Direction::Up => PREF_SWIPE_DOWN,',
      'touch'),
-    ('letter-swipe-after-a-move', SWIPE, '&& !p.moved && up =>', '&& up =>', 'touch'),
     ('delete-selects-one-more-character', SWIPE, 's.abs_x.wrapping_neg().wrapping_sub(1)', 's.abs_x.wrapping_neg()',
      'touch'),
     ('delete-word-steps', SWIPE, '(s.abs_x.wrapping_neg() / 2).wrapping_sub(1)',
@@ -31,6 +37,26 @@ CASES = [
     ('three-pointers', TOUCH, 'if self.pointers.len() < 4 && y >= scene.strip {',
      'if self.pointers.len() < 3 && y >= scene.strip {', 'touch'),
     ('a-moved-pointer-keeps-its-key', TOUCH, 'if handled || p.moved {', 'if handled {', 'touch'),
+    # A pointer's keys across a scene update: each read the key now at the index instead.
+    ('swipe-reads-the-key-now-at-its-index', SWIPE, '    let Some(initial) = p.initial else {',
+     '    let Some(initial) = p.active.and_then(|i| scene.keys.get(i)).map(|k| k.code) else {', 'update'),
+    ('shift-swipe-reads-the-key-now-at-its-index', SWIPE, '    let active = p.active_code;',
+     '    let active = p.active.and_then(|i| scene.keys.get(i)).map(|k| k.code);', 'update'),
+    ('precise-swipe-reads-the-key-now-at-its-index', TOUCH, 'let code = p.initial.unwrap_or(0);',
+     'let code = p.active.and_then(|k| scene.keys.get(k)).map_or(0, |k| k.code);', 'update'),
+    ('deletes-by-the-key-now-at-its-index', TOUCH, '&& p.initial == Some(DELETE)',
+     '&& p.active.and_then(|k| scene.keys.get(k)).is_some_and(|k| k.code == DELETE)', 'update'),
+    ('holds-the-key-now-at-its-index', TOUCH, 'let plan = input::pointer::hold(\n            code,',
+     'let plan = input::pointer::hold(\n            scene.keys[index].code,', 'update'),
+    ('rolls-the-key-now-at-its-index', TOUCH,
+     'if p.active_code\n                            .is_some_and(|code| input::pointer::rolls(code, still))',
+     'if p.active\n                            .and_then(|k| scene.keys.get(k))\n'
+     '                            .is_some_and(|k| input::pointer::rolls(k.code, still))', 'update'),
+    ('lets-go-of-the-key-now-at-its-index', TOUCH, '&& let Some(code) = at_down.remove(&key)',
+     '&& let Some(code) = scene.keys.get(key).map(|k| k.code)', 'update'),
+    ('glide-reads-the-key-now-at-its-index', GLIDE, 'let initial = pointer.and_then(|p| p.initial);',
+     'let initial = pointer.and_then(|p| p.active).and_then(|i| scene.keys.get(i)).map(|k| k.code);',
+     'update'),
     # The glide handoff: when it leaves the keyboard, its clock and where its points are.
     ('glide-cancels-outside-on-pointer-up-only', GLIDE, '&& matches!(event.action, 1 | 2 | 6)',
      '&& matches!(event.action, 1 | 6)', 'touch'),
