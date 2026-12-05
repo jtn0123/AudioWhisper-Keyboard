@@ -121,7 +121,7 @@ named is still read by Rust's catalogue, the string id maps, or the keyboard.
   too; another branch is moving Snygg into Rust, so their rows are left to it.
 * ~~**`SettingsUiOp.ROUTES`**: no production Kotlin reads it now that the fallback is gone; the
   JVM tests use it to check the native route list, as they do `STRING_KEYS`.~~ Retired in
-  b07f6cc0b (see Owed).
+  4162584d9 (see Owed).
 
 ## Kotlin
 
@@ -281,8 +281,8 @@ Driving notes:
   (`.device-backup/avd-<name>`), since the adb serial changes with the port; phones keep their
   serial.
 * ~~Retiring `SettingsUiOp.ROUTES`, which only JVM tests read now. Its tests would read the route
-  list some other way first.~~ Fixed in b07f6cc0b. The tests read
-  `lib/rust/crates/render/tests/fixtures/native-routes.txt` (dd429227d), which the render
+  list some other way first.~~ Fixed in 4162584d9. The tests read
+  `lib/rust/crates/render/tests/fixtures/native-routes.txt` (648c8217e), which the render
   crate's `group_one_routes_are_native_and_the_native_list_names_every_screen` pins to
   `catalogue::native_routes()`, and `SettingsGroupOneMatchTest` checks it against the
   `settings-routes` golden, the routes the frozen app had. The op left the wire enum and
