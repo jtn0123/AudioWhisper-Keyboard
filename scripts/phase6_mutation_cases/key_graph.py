@@ -2,7 +2,16 @@
 the frozen main key graph, ReferenceKeyGraph with ReferenceLayoutAssembly's merge, and main's
 smartbar choices, ReferenceSmartbarActions, caught. They are scripts/key-graph-mutations.py's cases,
 each run here against the JVM trace it reached; that script still runs them against the crates'
-own tests too."""
+own tests too.
+
+Left out: four faults no JVM trace reaches, which the crates' own cargo tests set up directly and
+catch (key-graph-mutations.py runs them there): a key still waiting on its case going on, a
+popup mapping parsed again rather than reused, a character-width child made optional, and a
+smartbar slot with no action asking about a key. This runner counts JVM tests only.
+
+Left out as equivalent: passing the key's answered icon for every action rather than only for a
+key-icon one. The icon token reads that argument only when the action's icon is the key's, the
+one case the rule already passes it for."""
 COMPUTE = 'lib/rust/crates/keygraph/src/compute.rs'
 CONTEXT = 'lib/rust/crates/keygraph/src/context.rs'
 GRAPH_RS = 'lib/rust/crates/keygraph/src/graph.rs'
@@ -74,8 +83,6 @@ CASES = [
      '} else if true {', 'graph'),
     ('space-hint-shown', CONTEXT, '                .hint\n                .filter(|hint| !hint.is_space());',
      '                .hint;', 'graph'),
-    ('stand-in-key-goes-on', CONTEXT, '        if platform.misses() > asked {\n            return;\n        }\n        match computed',
-     '        match computed', 'graph'),
     ('stand-in-label-looked-up', CONTEXT, '        if platform.misses() > asked {\n            return;\n        }\n        let group',
      '        let group', 'graph'),
     ('misses-not-counted', FACTS, '        self.misses += 1;\n',
@@ -98,16 +105,12 @@ CASES = [
      'Node::Text(_) => i32::MIN,', 'graph'),
     ('layout-parsed-twice', ASSEMBLE, '        if let Some(rows) = self.layouts.get(text) {\n            return rows.clone();\n        }\n',
      '', 'graph'),
-    ('mapping-parsed-twice', ASSEMBLE, '        if let Some(mapping) = self.mappings.get(text) {\n            return mapping.clone();\n        }\n',
-     '', 'graph'),
     ('unknown-class-refused', PARSE, '        _ => Node::Text(leaf(fields, arena, true)?),',
      '        _ => return Err(Error("an unknown class")),', 'graph'),
     ('key-type-case-sensitive', PARSE, 'let name = text(value)?.to_uppercase();',
      'let name = text(value)?;', 'graph'),
     ('quoted-number-refused', PARSE, 'Value::String(text) => text.parse::<i64>().ok(),',
      'Value::String(_) => None,', 'graph'),
-    ('char-width-child-optional', PARSE, 'if !fields.contains_key(name) {',
-     'if false {', 'graph'),
     ('multi-code-from-the-file', PARSE, 'leaf.code = keys::codes::MULTIPLE_CODE_POINTS;',
      'leaf.code = 0;', 'graph'),
     ('mark-asked-below-the-first', FACTS, 'if code < FIRST_MARK {',
@@ -146,12 +149,8 @@ CASES = [
      'label = row[at + KeyGraphKey.SHOWN]', 'graph'),
     ('one-round-of-answers', KEYBOARD, 'while (questions.isNotEmpty()) {',
      'if (questions.isNotEmpty()) {', 'graph'),
-    ('key-icon-on-every-action', ACTIONS, 'let key_icon = if action.icon == icon::KEY {',
-     'let key_icon = if true {', 'smartbar'),
     ('key-label-ignored', ACTIONS, 'row[shown::LABEL] = if action.key_label {',
      'row[shown::LABEL] = if false {', 'smartbar'),
-    ('empty-slot-asked', ACTIONS, 'let answer = if kind == kind::NONE {',
-     'let answer = if false {', 'smartbar'),
     ('key-icon-flag-ignored', ACTIONS, 'key_icon: kind == kind::KEY && answer.icon != 0,',
      'key_icon: kind == kind::KEY,', 'smartbar'),
     ('bridge-enables-every-key', BRIDGE, 'enabled: action.enabled,',
