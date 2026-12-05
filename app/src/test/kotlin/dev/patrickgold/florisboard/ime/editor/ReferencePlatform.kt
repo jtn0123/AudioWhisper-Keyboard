@@ -23,13 +23,13 @@ class ReferenceBreaks {
     }
 }
 object ReferencePlatform {
-    fun word(text: String): ReferenceEditorRange {
+    fun word(text: String): EditorRange {
         val iterator = BreakIterator.getWordInstance(Locale.ENGLISH)
         iterator.setText(text)
         val end = iterator.last()
-        if (iterator.ruleStatus == BreakIterator.WORD_NONE) return ReferenceEditorRange.Unspecified
+        if (iterator.ruleStatus == BreakIterator.WORD_NONE) return EditorRange.Unspecified
         var start = iterator.previous()
         if (text.getOrNull(start-1) == ':') start--
-        return ReferenceEditorRange(start,end)
+        return EditorRange(start,end)
     }
 }

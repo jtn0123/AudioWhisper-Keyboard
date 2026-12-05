@@ -10,10 +10,10 @@ class FakeInputConnection : PlanConnection {
     var composingEnd = -1
     var batches = 0
     val operations = mutableListOf<Operation>()
-    val selection get() = ReferenceEditorRange.normalized(start,end)
-    val composing get() = ReferenceEditorRange(composingStart,composingEnd)
+    val selection get() = EditorRange.normalized(start,end)
+    val composing get() = EditorRange(composingStart,composingEnd)
     fun state() = listOf(text,start,end,composingStart,composingEnd,batches)
-    fun external(value: String, cursor: Int, anchor: Int = cursor, composing: ReferenceEditorRange = ReferenceEditorRange.Unspecified) {
+    fun external(value: String, cursor: Int, anchor: Int = cursor, composing: EditorRange = EditorRange.Unspecified) {
         text=value;start=cursor.coerceIn(0,text.length);end=anchor.coerceIn(0,text.length)
         composingStart=composing.start;composingEnd=composing.end
     }
