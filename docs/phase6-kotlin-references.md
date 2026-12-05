@@ -1,7 +1,7 @@
 # Phase 6: the Kotlin references become golden files
 
 2026-11-23. This is the second half of
-[phase 6](all-rust.md#6-retire-the-references-m-c-half-done). The owner decided that the frozen
+[phase 6](all-rust.md#6-retire-the-references-m-done). The owner decided that the frozen
 `Reference*.kt` test copies become fixed test data, and then are deleted
 ([decision](decisions.md#everything-moves-to-rust-2026-11-21)). The C++ half was done first
 ([record](phase6-oracle-goldens.md)); this page follows its method.

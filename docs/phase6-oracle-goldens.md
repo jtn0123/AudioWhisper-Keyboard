@@ -1,7 +1,7 @@
 # Phase 6: LatinIME's C++ becomes golden files
 
 2026-11-21. This is the first half of
-[phase 6](all-rust.md#6-retire-the-references-m-c-half-done). The owner decided that the C++
+[phase 6](all-rust.md#6-retire-the-references-m-done). The owner decided that the C++
 oracle becomes fixed test data in cargo tests, and then the C++ is deleted
 ([decision](decisions.md#everything-moves-to-rust-2026-11-21)). That is done here. The other
 half, the `Reference*.kt` test copies, is not.
@@ -349,7 +349,7 @@ The rest of the gate, before (the baseline gate, at the generator commit) and af
 ## Owed
 
 * **The Kotlin half of phase 6.** The `Reference*.kt` test copies remain, each until the wrapper
-  it guards is gone ([all-rust.md](all-rust.md#6-retire-the-references-m-c-half-done)).
+  it guards is gone ([all-rust.md](all-rust.md#6-retire-the-references-m-done)).
 * **An x86-64 or Linux run of the goldens.** The goldens were written and have only been checked
   on macOS arm64, as CI also runs. The port's floating point is plain IEEE `f32` arithmetic plus
   four `mul_add` calls, which round correctly on every target, and it calls no `libm` function.

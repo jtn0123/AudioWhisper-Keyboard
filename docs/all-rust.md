@@ -396,7 +396,7 @@ Stage 5 packages 1–3, one event family at a time:
   locale](phase5-locale.md)).
 * **Exit:** stored-data migration fixtures and emulator flows.
 
-### 6. Retire the references (M, C++ half done)
+### 6. Retire the references (M, done)
 
 * **The C++ oracle and the frozen `Reference*.kt` test copies become fixed test data** in cargo
   tests (owner, 2026-11-21). The `Reference*.kt` copies are 148 files, about 17,400 lines.
@@ -433,11 +433,15 @@ Stage 5 packages 1–3, one event family at a time:
   picker state was Jetpref's own, so the colour test now compares with the real library. 150 of
   the 166 are retired; the third branch, not listed above, took app, lib, the rust boundary and
   three settingsui copies.
-* **Left, the Kotlin half (16):** the 8 render references and the 5 they build on, with
-  `ReferenceKeyboardSubtypes`, whose trace drives one of them, go with the render path's tests.
-  `ReferencePlatform`, `ReferenceEditorRange` and `ReferenceCaps.java` stand in for the platform,
-  so there is nothing of theirs to record
-  ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
+* **The Kotlin half, done (2026-12-04):** the last 16 are gone. The render path's 8, the 5
+  they build on and `ReferenceKeyboardSubtypes` were copies of code that moved to Rust: 14 copies
+  became 24 golden files (13.9 KB), which catch every mutation the copies caught.
+  `ReferenceEditorRange` was production's `EditorRange` but for its name, so the fakes use that,
+  and the platform stand-ins are fixtures now (`FixturePlatform`, `FixtureCaps.java`). Of the
+  inventory's 166 `.kt` files, and `ReferenceCaps.java` it missed, none is left. The one
+  `Reference*` file in the test sources, `ReferenceSnyggPalette`, came with the render path after
+  the inventory and calls the real materialkolor scheme, so it compares with the library rather
+  than copying it ([kept, and why](phase6-kotlin-references.md#kept-and-why)).
 
 ## Risks
 
@@ -446,6 +450,6 @@ Stage 5 packages 1–3, one event family at a time:
 | Performance | The 2 ms gate has never run on the phone. Measure in phase 1 before deleting more, and again after phase 3, which should cut crossings. |
 | Accessibility | The biggest product risk: a custom surface with no real TalkBack session yet, and focus and hover policy still in `RendererAccessibility.kt`. Real TalkBack on the keyboard (phase 1) and settings (before step 12); add an accessibility-tree golden to the emulator scripts. |
 | Android API churn | Hand-written entry points keep deprecations visible to lint; test physical API behaviour on each SDK change. |
-| Reference rot | The decoder is tuned away from AOSP over time. The C++'s answers are fixed as goldens (phase 6); fix the Kotlin references' while they still match. |
+| Reference rot | The decoder is tuned away from AOSP over time. The C++'s answers and the Kotlin references' are fixed as goldens (phase 6, done). |
 | Build complexity | The generator adds a host cargo build before Kotlin compiles. Output in `build/`, a `--check` in the gate, and fix the build-time GitHub dependency (grade item F3). |
 | Test coverage | Most JVM tests run through wrappers that phase 3 deletes. Move each proof to cargo in the same commit as its wrapper, and only after the new test fails a mutation. |
