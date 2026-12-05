@@ -2,7 +2,7 @@ package org.florisboard.lib.snygg
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.jtn0123.audiowhisper.golden.GoldenTape
 import org.florisboard.lib.snygg.value.*
 import org.junit.jupiter.api.Test
@@ -76,10 +76,10 @@ class SnyggValueEdgesMatchTest {
         }
         for (f in listOf(-1f,-0f,Float.NaN,Float.POSITIVE_INFINITY,0f,1f,Float.MAX_VALUE)) {
             val p=object : PaddingValues {
-                override fun calculateLeftPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = f.dp
-                override fun calculateTopPadding() = f.dp
-                override fun calculateRightPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = f.dp
-                override fun calculateBottomPadding() = f.dp
+                override fun calculateLeftPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = Dp(f)
+                override fun calculateTopPadding() = Dp(f)
+                override fun calculateRightPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = Dp(f)
+                override fun calculateBottomPadding() = Dp(f)
             }
             answer(tape,SnyggPaddingValue.serialize(SnyggPaddingValue(p))) {it}
         }

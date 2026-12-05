@@ -1,6 +1,7 @@
 package org.florisboard.lib.snygg
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jtn0123.audiowhisper.golden.GoldenTape
@@ -97,8 +98,8 @@ class SnyggValueMatchTest {
         val floats = listOf(0f, -0f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.MIN_VALUE,
             Float.MAX_VALUE, java.lang.Float.MIN_NORMAL, 0.001f, 0.0001f, 10000000f, 99.99999f, 100f, -1f, 1f) + List(20000) {Float.fromBits(random.nextInt())}
         for (f in floats) {
-            val values = listOf(4 to SnyggDpSizeValue(f.dp), 5 to SnyggSpSizeValue(f.sp), 6 to SnyggPercentageSizeValue(f),
-                19 to SnyggRoundedCornerDpShapeValue(f.dp,0.dp,0.dp,0.dp))
+            val values = listOf(4 to SnyggDpSizeValue(Dp(f)), 5 to SnyggSpSizeValue(f.sp), 6 to SnyggPercentageSizeValue(f),
+                19 to SnyggRoundedCornerDpShapeValue(Dp(f),0.dp,0.dp,0.dp))
             for ((id, value) in values) answer(tape, encoders[id].serialize(value)) { it }
         }
         for (n in listOf(Int.MIN_VALUE,-1,0,1,99,100,101,Int.MAX_VALUE)) {
