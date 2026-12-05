@@ -4,7 +4,7 @@ use crate::{
     render::{Session, session},
 };
 use render::{
-    settings_ui::{Action, App, Control, catalogue},
+    settings_ui::{Action, App, Control},
     touch::Motion,
 };
 use serde_json::json;
@@ -349,9 +349,6 @@ pub fn settings(native: i64, op: i32, values: &[Vec<u16>]) -> Result<Vec<Vec<u16
             }
             ops::STRING_KEYS => {
                 query = settings::text(&App::string_keys().join("\n"));
-            }
-            ops::ROUTES => {
-                query = settings::text(&catalogue::native_routes().join("\n"));
             }
             ops::FACTS => {
                 if p.len() % 2 != 0 {

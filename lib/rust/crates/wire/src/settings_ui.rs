@@ -38,8 +38,6 @@ crate::declare! {
         ACCESSIBILITY_SCROLL = 17,
         /// The string names the screens need: the reply's `QUERY`, one per line.
         STRING_KEYS = 18,
-        /// The routes drawn natively: the reply's `QUERY`, one per line.
-        ROUTES = 19,
         /// Facts about the device, as name and value pairs.
         FACTS = 20,
         /// Documents a load effect asked for, as name and text pairs.
