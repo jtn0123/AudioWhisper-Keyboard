@@ -1060,7 +1060,8 @@ Added to [owed-checks](owed-checks.md):
 * **E47**: no bundled layout is non-Latin or right-to-left. Install one of each and add, draw,
   switch to and type on it, on both renderers.
 * **E48**: `RendererAccessibility.refresh` parses the whole semantic snapshot on the main thread
-  at every scene while accessibility is enabled, 18 to 28 ms a switch.
+  at every scene while accessibility is enabled, 18 to 28 ms a switch. Closed 2026-12-05: Rust sends
+  only the nodes that changed, and Kotlin applies them to a new tree ([a11y-refresh](a11y-refresh.md)).
 
 E41 and E44 are closed by this half (above), and the [notes](owed-checks.md#notes) say so.
 
