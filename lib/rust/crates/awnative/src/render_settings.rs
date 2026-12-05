@@ -54,12 +54,15 @@ fn reply(s: &mut Session, query: Vec<u16>, saved: bool) -> Result<Vec<Vec<u16>>>
         if c.enabled && c.role=="slider" {actions.extend([ACCESS_SCROLL_FORWARD,ACCESS_SCROLL_BACKWARD]);} else if c.role=="scroll" {let [back,forward]=a.node_can_scroll(c.id); if forward {actions.push(ACCESS_SCROLL_FORWARD);}
             if back {actions.push(ACCESS_SCROLL_BACKWARD);}}
         // An image has a content description and no text, as Compose's Image does.
-        let edited=(c.role=="edit").then(|| a.field_editor(c.id).0);
+        let edited=(c.role=="edit").then(|| a.field_editor(c.id));
+        // An edit node has input focus, as an EditText reports it, while it holds the focused editor.
+        let focused=edited.as_ref().is_some_and(|(_,owns)| *owns && a.editor.focused);
+        let edited=edited.map(|(e,_)| e);
         let shown=edited.as_ref().map(|e| String::from_utf16_lossy(&e.text));
         let (anchor,focus)=edited.as_ref().map_or_else(|| a.node_selection(c.id),|e| (e.anchor as i64,e.focus as i64));
         let label=if let Some(t)=&shown{t.clone()}else if c.role=="image"{String::new()}else{c.label.clone()};
         json!({"id":c.id,"bounds":[c.bounds.left,c.bounds.top,c.bounds.right,c.bounds.bottom],"label":label,
-            "description":if c.role=="selectable"{""}else{c.label.as_str()},"hint":if c.role=="edit"{c.label.as_str()}else{""},"hintShowing":shown.as_ref().is_some_and(|t| t.is_empty()),"role":c.role,"state":c.summary,"enabled":c.exposed_enabled(),"pressed":false,"selected":c.selected,
+            "description":if c.role=="selectable"{""}else{c.label.as_str()},"hint":if c.role=="edit"{c.label.as_str()}else{""},"hintShowing":shown.as_ref().is_some_and(|t| t.is_empty()),"role":c.role,"state":c.summary,"enabled":c.exposed_enabled(),"pressed":false,"selected":c.selected,"focused":focused,
             "checked":checked(c),"live":c.role=="status","locked":false,"actions":actions,"longClickLabel":"","holdDelayMillis":500,
             "range":c.range,"anchor":anchor,"focus":focus,"custom":a.custom_actions_for(c.id),"text":a.text_node(c.id)})
     }).collect();
@@ -248,8 +251,10 @@ pub fn settings(native: i64, op: i32, values: &[Vec<u16>]) -> Result<Vec<Vec<u16
                             kind == edit::COMPOSE,
                         );
                     }
+                    // A control id that follows names the field, which takes the editor first.
                     edit::SELECT => {
-                        a.accepted = a.editor.select(int(&p, 1)?, int(&p, 2)?);
+                        a.accepted = (p.len() < 4 || a.focus_field(int(&p, 3)?))
+                            && a.editor.select(int(&p, 1)?, int(&p, 2)?);
                     }
                     edit::REGION => a.editor.region(int(&p, 1)?, int(&p, 2)?),
                     edit::FINISH => a.editor.composing = None,
@@ -287,7 +292,10 @@ pub fn settings(native: i64, op: i32, values: &[Vec<u16>]) -> Result<Vec<Vec<u16
                         if p.len() > 1 {
                             a.accepted = a.focus_field(int(&p, 1)?);
                         }
-                        a.editor.focused = true;
+                        // A field this screen does not show is refused, and nothing is focused.
+                        if a.accepted {
+                            a.editor.focused = true;
+                        }
                     }
                     edit::DISMISS_TOOLBAR => a.toolbar_dismissed = true,
                     edit::SELECT_ALL => {
@@ -301,14 +309,15 @@ pub fn settings(native: i64, op: i32, values: &[Vec<u16>]) -> Result<Vec<Vec<u16
                         a.editor.focused = false;
                         a.editor.composing = None;
                     }
+                    // A control id that follows names the field, which takes the editor first.
                     edit::SET => {
-                        a.editor.composing = None;
-                        a.editor.select(0, a.editor.text.len() as i32);
-                        a.accepted = a.editor.replace(
-                            raw.get(1).ok_or_else(|| illegal("settings text"))?,
-                            1,
-                            false,
-                        );
+                        let text = raw.get(1).ok_or_else(|| illegal("settings text"))?;
+                        a.accepted = p.len() < 3 || a.focus_field(int(&p, 2)?);
+                        if a.accepted {
+                            a.editor.composing = None;
+                            a.editor.select(0, a.editor.text.len() as i32);
+                            a.accepted = a.editor.replace(text, 1, false);
+                        }
                     }
                     _ => return Err(illegal("settings editor operation")),
                 }

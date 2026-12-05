@@ -324,8 +324,8 @@ left active, the search field took "germ" and narrowed the list to the 13 German
 entries, hiding *Suggested languages* and *All languages*, and the preview field took "hello".
 The earlier failure is agent-device's rule: it refuses text entry into a field that belongs to
 the active keyboard's own app, which our settings do while our keyboard is selected. Its `fill`
-also fails on Rust fields with any keyboard, because they do not report focus (owed since
-[Other and Theme](stage4-other-theme.md#owed)); `press` then `type` works.
+also failed on Rust fields with any keyboard, because they did not report focus (fixed since,
+[settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)); `press` then `type` works.
 
 **Gboard was shown once by accident.** The Smartbar's *Switch language* action, with the
 utility key at its default, moves to the next keyboard app, not the next subtype. That is the

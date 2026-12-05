@@ -368,7 +368,7 @@ checks. The ledger's changes are in `docs/jvm-ledger.tsv`'s notes.
 * **Our keyboard typing into these fields.** The emulator check typed into them with
   agent-device's own keyboard, which agent-device needs: it refuses text entry into our app
   while our keyboard is selected. A person typing a word with our keyboard is owed, as E21 owes
-  it for Select language's search. agent-device's `fill` also fails on Rust fields, which do
-  not report focus; that is owed since [Other and Theme](stage4-other-theme.md#owed).
+  it for Select language's search. agent-device's `fill` also failed on Rust fields, which did
+  not report focus; fixed since, [settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33).
 * **`SettingsWords` runs only on a device.** It needs the activity and DictionaryManager. Its
   functions run in JVM tests, and the emulator check covers the rest.

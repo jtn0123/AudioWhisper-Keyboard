@@ -128,7 +128,8 @@ pub mod edit {
             COMMIT = "commit",
             /// Composing text, then the new cursor position.
             COMPOSE = "compose",
-            /// A selection's start and end.
+            /// A selection's start and end, then the control id of the field that may follow: that
+            /// field takes the editor first, as a tap hands it, without being focused.
             SELECT = "select",
             /// The composing region's start and end.
             REGION = "region",
@@ -142,13 +143,15 @@ pub mod edit {
             CODEPOINTS = "codepoints",
             /// A [`SettingsUiQuery`](super::query::KINDS) and a length: the reply's `QUERY`.
             QUERY = "query",
-            /// Focus the editor, and the field with the control id that may follow.
+            /// Focus the editor, and the field with the control id that may follow; a field this
+            /// screen does not show is refused, and nothing is focused.
             FOCUS = "focus",
             DISMISS_TOOLBAR = "dismissToolbar",
             SELECT_ALL = "selectAll",
             CUT = "cut",
             BLUR = "blur",
-            /// Replace the field's text.
+            /// Replace the field's text, then the control id of the field that may follow, as for
+            /// `SELECT`.
             SET = "set",
         }
     }

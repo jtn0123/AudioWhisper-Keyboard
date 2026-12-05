@@ -266,9 +266,10 @@ Jetpref's `ColorPickerPreference` and `LocalTimePickerPreference` are no longer 
   keyboard's drawing window released on hide and never acquired again; every later window is the
   settings screen's. It is in `RustKeyboardView`'s surface lifecycle, not in these screens, so it
   is left for its own fix. The device check waits it out.
-* **Text fields and accessibility focus.** The Rust edit nodes do not report `isFocused` or offer
-  `ACTION_FOCUS`, so tools that type through accessibility refuse them. The device check types
-  with key events.
+* **Text fields and accessibility focus.** The Rust edit nodes did not report `isFocused` or offer
+  `ACTION_FOCUS`, so tools that type through accessibility refused them, and the device check
+  typed with key events. (Fixed since: they take focus, text and selection as an `EditText` does,
+  [settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33).)
 * **Copying the read-only hex value**, with text selection (step 8).
 * **Translating** the English strings Jetpref and Material wrote ("Presets", "Custom",
   "Select hour"…).

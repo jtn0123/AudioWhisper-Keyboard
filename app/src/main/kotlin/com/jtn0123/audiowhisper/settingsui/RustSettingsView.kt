@@ -70,14 +70,13 @@ internal class RustSettingsView(context: Context) : FrameLayout(context), Surfac
         if (action == RenderProtocol.ACCESS_SCROLL_FORWARD || action == RenderProtocol.ACCESS_SCROLL_BACKWARD) send(SettingsUiOp.ACCESSIBILITY_SCROLL, id.toString(), action.toString()) else send(SettingsUiOp.ACTIVATE, id.toString())
         true
     }, { send(SettingsUiOp.CANCEL_TOUCH) }, hoverCommits = false, platformAction = { id, action, args ->
-        readOnly.access(id, action, args) ?: when (action) {
-            AccessibilityNodeInfo.ACTION_SET_TEXT -> {
-                edit(SettingsUiEdit.SET, args?.getCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE)?.toString().orEmpty())
-            }
-            AccessibilityNodeInfo.ACTION_SET_SELECTION -> {
-                edit(SettingsUiEdit.SELECT, (args?.getInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT) ?: 0).toString(),
-                    (args?.getInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT) ?: 0).toString())
-            }
+        readOnly.access(id, action, args) ?: accessibilityEdit(id, action,
+            args?.getCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE),
+            args?.getInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT) ?: 0,
+            args?.getInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT) ?: 0)?.let { (operation, input) ->
+            // An EditText's focus takes the input and shows no keyboard; Rust's FOCUS asks for none.
+            edit(operation, *input).also { if (it && operation == SettingsUiEdit.FOCUS) endpoint.requestFocus() }
+        } ?: when (action) {
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id -> {
                 send(SettingsUiOp.SLIDER, id.toString(), (args?.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE) ?: 0f).toString()); true
             }

@@ -132,6 +132,9 @@ internal class RendererAccessibility(
                 setTextSelection(n.int("anchor"), n.int("focus"))
                 addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT)
                 addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_SELECTION)
+                // Input focus, reported and taken as an EditText's is.
+                isFocused = focused(n)
+                if (isEnabled) addAction(if (isFocused) AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_FOCUS else AccessibilityNodeInfo.AccessibilityAction.ACTION_FOCUS)
             }
             // Read-only selectable text: Rust names the granularities and owns cursor and selection.
             (n["text"] as? JsonObject)?.let { t ->
@@ -192,7 +195,8 @@ internal class RendererAccessibility(
         }
         val n = nodes.getValue(virtualViewId)
         if (!n.bool("enabled")) return false
-        val platformSupported = (n.string("role") == "edit" && (action == AccessibilityNodeInfo.ACTION_SET_TEXT || action == AccessibilityNodeInfo.ACTION_SET_SELECTION)) ||
+        val focusAction = if (focused(n)) AccessibilityNodeInfo.ACTION_CLEAR_FOCUS else AccessibilityNodeInfo.ACTION_FOCUS
+        val platformSupported = (n.string("role") == "edit" && action in listOf(AccessibilityNodeInfo.ACTION_SET_TEXT, AccessibilityNodeInfo.ACTION_SET_SELECTION, focusAction)) ||
             (n["range"]?.let { it != JsonNull } == true && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id) ||
             (n["text"] is JsonObject && action in TEXT_ACTIONS)
         if (platformSupported && platformAction?.invoke(virtualViewId, action, arguments) == true) { refresh(); return action !in TRAVERSE || traversed(virtualViewId) }
@@ -333,6 +337,8 @@ internal class RendererAccessibility(
     private fun JsonObject.int(key: String) = getValue(key).jsonPrimitive.int
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content
     private fun JsonObject.bool(key: String) = getValue(key).jsonPrimitive.boolean
+    /** Whether an edit node holds input focus; only settings' edit nodes report it. */
+    private fun focused(n: JsonObject) = n["focused"]?.jsonPrimitive?.booleanOrNull == true
 }
 
 /** TalkBack's text traversal, and every action read-only selectable text takes. */

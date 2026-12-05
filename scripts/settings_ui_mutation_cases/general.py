@@ -1,4 +1,4 @@
-"""The renderer, settings groups 1 and 2, Jetpref writes, the write queue and the third-party licences: each case must fail the test its comment names."""
+"""The renderer, settings groups 1 and 2, Jetpref writes, the write queue, edit-node accessibility and the third-party licences: each case must fail the test its comment names."""
 from .paths import ROOT, BASE, CAT, LIC, SETTINGS, SETTINGS_UI
 
 SYNC_CLEAR, SYNC_SET = ('    (\n        "ONLY_{0}_EVENTS",\n        "enum__clipboard_sync_behavior__only_{1}_events",\n'
@@ -81,6 +81,19 @@ CASES = [
      'withContext(NonCancellable) { data.reset() }', 'data.reset()'),
     ('custom-unwrapped', SETTINGS / 'SettingsDefaults.kt',
      '        SettingsPreference(custom(key, default, serializer))', '        custom(key, default, serializer)'),
+    # Edit nodes take accessibility actions as an EditText does (E33): each must fail
+    # SettingsEditAccessibilityTest.
+    ('set-ignores-the-field', BASE / 'awnative/src/render_settings.rs',
+     'a.accepted = p.len() < 3 || a.focus_field(int(&p, 2)?);', 'a.accepted = true;'),
+    ('select-ignores-the-field', BASE / 'awnative/src/render_settings.rs',
+     '(p.len() < 4 || a.focus_field(int(&p, 3)?))', '(p.len() < 4 || true)'),
+    ('owner-reports-focus-unfocused', BASE / 'awnative/src/render_settings.rs',
+     'is_some_and(|(_,owns)| *owns && a.editor.focused)', 'is_some_and(|(_,owns)| *owns)'),
+    ('unknown-field-focuses', BASE / 'awnative/src/render_settings.rs',
+     '                        if a.accepted {\n                            a.editor.focused = true;\n                        }\n',
+     '                        a.editor.focused = true;\n'),
+    ('set-text-names-no-field', SETTINGS_UI / 'SettingsEditAccessibility.kt',
+     'SettingsUiEdit.SET to arrayOf(text?.toString().orEmpty(), "$id")', 'SettingsUiEdit.SET to arrayOf(text?.toString().orEmpty())'),
     # A screen's writes outlive it: each must fail SettingsWritesTest.
     ('plans-run-in-the-screen', SETTINGS_UI / 'SettingsWrites.kt', 'queue.enqueue { apply(effects) }',
      'queue.enqueue { kotlinx.coroutines.withContext(screen.coroutineContext) { apply(effects) } }'),
