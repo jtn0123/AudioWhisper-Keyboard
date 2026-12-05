@@ -66,7 +66,7 @@ internal class RustSettingsView(context: Context) : FrameLayout(context), Surfac
     internal val multiLine get() = state.getValue("editor").jsonObject["multiLine"]?.jsonPrimitive?.boolean == true
     /** A time field's number keyboard: its action, "next" or "done"; null for a text field. */
     internal val numberAction get() = state.getValue("editor").jsonObject["number"]?.jsonPrimitive?.contentOrNull
-    private val accessibility = RendererAccessibility(this, { state.toString() }, { id, action ->
+    private val accessibility = RendererAccessibility(this, { _ -> state.toString() }, { id, action ->
         if (action == RenderProtocol.ACCESS_SCROLL_FORWARD || action == RenderProtocol.ACCESS_SCROLL_BACKWARD) send(SettingsUiOp.ACCESSIBILITY_SCROLL, id.toString(), action.toString()) else send(SettingsUiOp.ACTIVATE, id.toString())
         true
     }, { send(SettingsUiOp.CANCEL_TOUCH) }, hoverCommits = false, platformAction = { id, action, args ->

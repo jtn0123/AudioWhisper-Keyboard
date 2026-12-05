@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod accessibility;
+pub mod accessibility_changes;
 pub mod accessibility_labels;
 pub mod android_text;
 mod backend;

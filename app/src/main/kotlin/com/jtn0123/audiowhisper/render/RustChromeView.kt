@@ -26,7 +26,9 @@ internal class RustChromeView(context: Context) : View(context) {
     var subtypeAction: (Int?) -> Unit = {}
     var action: (Int) -> Unit = {}
     var fieldLayout: (FloatArray) -> Unit = {}
-    private val accessibility = RendererAccessibility(this, { native?.semanticSnapshot() ?: "{\"nodes\":[],\"mode\":\"\",\"shift\":\"\",\"popup\":false}" }, { id, op ->
+    private val accessibility = RendererAccessibility(this, { since ->
+        native?.semanticChanges(since) ?: "{\"nodes\":[],\"mode\":\"\",\"shift\":\"\",\"popup\":false}"
+    }, { id, op ->
         dispatch(native?.semanticAction(id, op) ?: intArrayOf()); redraw(); true
     }, { native?.semanticCancel(); redraw() })
 

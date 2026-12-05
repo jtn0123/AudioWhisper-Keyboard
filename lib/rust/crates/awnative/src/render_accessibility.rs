@@ -5,7 +5,6 @@ use crate::{
     render::{session, texts},
 };
 use render::accessibility_labels::Labels;
-use serde_json::json;
 
 pub fn semantic_cancel(native: i64) -> Result<Vec<i32>> {
     session(native, |s| {
@@ -50,19 +49,38 @@ pub fn semantic_config(args: RenderNativeSemanticConfig) -> Result<()> {
         Ok(())
     })
 }
-pub fn semantic_snapshot(native: i64) -> Result<Vec<u16>> {
+/// The accessibility tree's changes since generation `since`, the one Android holds, as JSON
+/// ([`render::accessibility_changes`]); a generation Android does not hold gets the whole tree.
+pub fn semantic_changes(native: i64, since: i64) -> Result<Vec<u16>> {
     session(native, |s| {
-        let nodes: Vec<_> = s.semantics.snapshot(&s.scene, &s.shift).into_iter().map(|n| json!({
-            "id": n.id, "bounds": [n.bounds.left, n.bounds.top, n.bounds.right, n.bounds.bottom],
-            "label": n.label, "description": n.description, "role": n.role, "state": n.state,
-            "enabled": n.enabled, "pressed": n.pressed, "selected": n.selected,
-            "checked": n.checked, "locked": n.locked, "actions": n.actions, "longClickLabel": n.long_click_label,
-            "holdDelayMillis": n.hold_delay(&s.scene, s.touch.long_press_delay / 1_000_000),
-            "after": n.after, "layer": n.layer,
-        })).collect();
-        let value = json!({"nodes": nodes, "mode": s.semantics.labels.mode(&s.mode),
-            "shift": s.semantics.labels.shift(&s.shift), "popup": s.scene.panel.as_ref().is_some_and(|p|p.kind==7) || s.scene.panel.as_ref().and_then(|p|p.clipboard.as_ref()).is_some_and(|c|c.modal()) || s.scene.popup.is_some() || s.scene.panel.as_ref().and_then(|p|p.emoji.as_ref()).is_some_and(|e|e.popup.is_some())});
-        Ok(value.to_string().encode_utf16().collect::<Vec<_>>())
+        let nodes = s
+            .semantics
+            .snapshot(&s.scene, &s.shift)
+            .into_iter()
+            .map(|n| {
+                let hold = n.hold_delay(&s.scene, s.touch.long_press_delay / 1_000_000);
+                (n, hold)
+            })
+            .collect();
+        let changes = s.sent.changes(since, nodes);
+        let popup = s.scene.panel.as_ref().is_some_and(|p| p.kind == 7)
+            || s.scene
+                .panel
+                .as_ref()
+                .and_then(|p| p.clipboard.as_ref())
+                .is_some_and(|c| c.modal())
+            || s.scene.popup.is_some()
+            || s.scene
+                .panel
+                .as_ref()
+                .and_then(|p| p.emoji.as_ref())
+                .is_some_and(|e| e.popup.is_some());
+        let text = changes.json(
+            &s.semantics.labels.mode(&s.mode),
+            &s.semantics.labels.shift(&s.shift),
+            popup,
+        );
+        Ok(text.encode_utf16().collect())
     })
 }
 pub fn semantic_action(native: i64, id: i32, action: i32) -> Result<Vec<i32>> {

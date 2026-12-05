@@ -78,7 +78,7 @@ class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.C
     }
     private val prefs by FlorisPreferenceStore
     private val accessibilityResources = rendererAccessibilityResources(context)
-    private val accessibility = RendererAccessibility(this, native::semanticSnapshot, { id, action ->
+    private val accessibility = RendererAccessibility(this, native::semanticChanges, { id, action ->
         val actions = native.semanticAction(id, action)
         dispatchActions(actions)
         invalidateFrame()

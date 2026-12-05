@@ -16,14 +16,17 @@ import kotlin.math.floor
 /** Android transport only: names, states, supported actions and activation policy come from Rust. */
 internal class RendererAccessibility(
     private val host: View,
-    private val snapshot: () -> String,
+    /** The tree's changes since the generation passed, the one held, as JSON ([RendererSemanticTree.apply]). */
+    private val changes: (Long) -> String,
     private val activate: (Int, Int) -> Boolean,
     private val cancel: () -> Unit,
     private val hoverCommits: Boolean = true,
     private val platformAction: ((Int, Int, Bundle?) -> Boolean)? = null,
 ) : AccessibilityNodeProvider() {
     private val manager = host.context.getSystemService(AccessibilityManager::class.java)
-    private var nodes = linkedMapOf<Int, JsonObject>()
+    // Replaced whole at each refresh, never changed in place: see RendererSemanticTree.
+    private var tree = RendererSemanticTree.EMPTY
+    private val nodes get() = tree.nodes
     private var active = true
     private var focused = View.NO_ID
     private var hovered = View.NO_ID
@@ -43,17 +46,16 @@ internal class RendererAccessibility(
 
     fun refresh(force: Boolean = false) {
         if (!active || (!force && !manager.isEnabled)) return
-        val data = Json.parseToJsonElement(snapshot()).jsonObject
-        val next = data.getValue("nodes").jsonArray.associateByTo(linkedMapOf()) { it.jsonObject.int("id") }
-            .mapValuesTo(linkedMapOf()) { it.value.jsonObject }
-        val old = nodes
-        val oldFocus = old[focused]
+        val data = Json.parseToJsonElement(changes(tree.generation)).jsonObject
+        val update = tree.apply(data)
+        val next = update.tree.nodes
+        val oldFocus = nodes[focused]
         val nextPopup = data.getValue("popup").jsonPrimitive.boolean
         if (focused != View.NO_ID && focused !in next) {
             event(focused, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
             focused = View.NO_ID
         }
-        nodes = next
+        tree = update.tree
         // Keep physical-key focus across casing and modes. Enter a new popup at its selected
         // choice; when it closes choose the nearest surviving node to the previous focus.
         val popupTarget = if (nextPopup && !popup) next.entries.firstOrNull {
@@ -74,7 +76,7 @@ internal class RendererAccessibility(
         popup = nextPopup
         if (hovered !in next) hovered = View.NO_ID
         // Content events carry no text. Candidate updates must not speak typed words.
-        for (id in (old.keys + next.keys)) if (old[id] != next[id]) {
+        for (id in update.changed) {
             event(id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, change = AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED)
         }
         val nextMode = data.getValue("mode").jsonPrimitive.content
@@ -279,7 +281,7 @@ internal class RendererAccessibility(
         return true
     }
     fun clear() { host.removeCallbacks(hold); down = View.NO_ID; hovered = View.NO_ID }
-    fun release() { clear(); active = false; nodes.clear(); focused = View.NO_ID }
+    fun release() { clear(); active = false; tree = RendererSemanticTree.EMPTY; focused = View.NO_ID }
     private fun hit(x: Float, y: Float): Int = accessibilityHitTarget(x, y, host.width, host.height,
         nodes.entries.mapIndexed { index, (id, n) ->
             val b = bounds(n)

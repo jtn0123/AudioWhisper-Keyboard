@@ -20,6 +20,8 @@ pub struct Session {
     pub(crate) text: Option<render::text::Text>,
     pub(crate) touch: Touch,
     pub(crate) semantics: render::accessibility::Semantics,
+    /// What the accessibility tree last sent Android, so a refresh sends only its changes.
+    pub(crate) sent: render::accessibility_changes::Sent,
     pub(crate) fonts: render::text::Fonts,
     pub(crate) bitmap: Option<render::raster::Raster>,
     pub(crate) touch_time: i64,

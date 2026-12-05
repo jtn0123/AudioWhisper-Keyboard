@@ -24,7 +24,8 @@ class RendererHoldDelayMatchTest {
                     r.update(floatArrayOf(200f, 200f, 40f), arrayOf("characters", "unshifted", "modifier"),
                         intArrayOf(), floatArrayOf(0f, 0f, 100f, 100f, 0f, 0f, 100f, 100f, 1f, code.toFloat()),
                         arrayOf("", "", ""), emptyArray())
-                    val node = Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("nodes").jsonArray[0].jsonObject
+                    val node = Json.parseToJsonElement(r.semanticChanges(0)).jsonObject.getValue("nodes")
+                        .jsonArray[0].jsonObject
                     val actual = node.getValue("holdDelayMillis").jsonPrimitive.long
                     tape.record("$actual")
                     if (code == KeyCode.SHIFT && base == 300L) assertTrue(400 < actual)

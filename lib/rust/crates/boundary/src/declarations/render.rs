@@ -342,9 +342,9 @@ pub const RENDER_NATIVE: Class = Class {
             Return::Unit,
         ),
         method(
-            "semanticSnapshot",
-            "crate::render_accessibility::semantic_snapshot",
-            &[HANDLE_PARAM],
+            "semanticChanges",
+            "crate::render_accessibility::semantic_changes",
+            &[HANDLE_PARAM, ("since", Param::Long)],
             Return::String,
         ),
         method(

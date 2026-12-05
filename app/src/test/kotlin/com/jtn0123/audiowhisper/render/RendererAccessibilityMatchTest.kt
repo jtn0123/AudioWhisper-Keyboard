@@ -66,16 +66,17 @@ class RendererAccessibilityMatchTest {
                 intArrayOf(),floatArrayOf(0f,0f,50f,60f,0f,0f,50f,60f,1f,-11f,50f,0f,100f,60f,50f,0f,100f,60f,1f,101f),
                 arrayOf("","","","e","",""),emptyArray())
             update("unshifted")
-            val first = Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("nodes").jsonArray
+            val first = Json.parseToJsonElement(r.semanticChanges(0)).jsonObject.getValue("nodes").jsonArray
             assertEquals("Shift",first[0].jsonObject.getValue("description").jsonPrimitive.content)
             update("shifted_manual")
-            val shifted = Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("nodes").jsonArray
+            val shifted = Json.parseToJsonElement(r.semanticChanges(0)).jsonObject.getValue("nodes").jsonArray
             assertEquals("Localized shift",shifted[0].jsonObject.getValue("description").jsonPrimitive.content)
             assertEquals(first.map { it.jsonObject["id"] },shifted.map { it.jsonObject["id"] })
             assertContentEquals(intArrayOf(KEY_DOWN,1,-1,KEY_UP,1,-1),r.semanticAction(2,ACCESS_CLICK))
             assertContentEquals(intArrayOf(KEY_DOWN,1,-1,OPEN_POPUP,1,-1),r.semanticAction(2,ACCESS_LONG_CLICK))
             r.popup(1,arrayOf("é","è"),intArrayOf(233,232));r.popupGrid(0,false)
-            val all = Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("nodes").jsonArray.map { it.jsonObject }
+            val all = Json.parseToJsonElement(r.semanticChanges(0)).jsonObject.getValue("nodes").jsonArray
+                .map { it.jsonObject }
             val popup = all.filter { it.getValue("role").jsonPrimitive.content == "popup item" }
             assertEquals(2,popup.size)
             // The choices read straight after the held key, each naming the node read before it,
@@ -86,7 +87,8 @@ class RendererAccessibilityMatchTest {
             fun layer(n: JsonObject) = n.getValue("layer").jsonPrimitive.int
             assertTrue(popup.minOf(::layer) > (all - popup.toSet()).maxOf(::layer))
             assertContentEquals(intArrayOf(POPUP_SELECT,0,-1),r.semanticAction(popup[0].getValue("id").jsonPrimitive.int,ACCESS_CLICK))
-            assertFalse(Json.parseToJsonElement(r.semanticSnapshot()).jsonObject.getValue("popup").jsonPrimitive.boolean)
+            assertFalse(Json.parseToJsonElement(r.semanticChanges(0)).jsonObject.getValue("popup").jsonPrimitive
+                .boolean)
         }
     }
     private companion object {

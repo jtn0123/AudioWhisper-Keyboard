@@ -142,7 +142,12 @@ pub const KEYBOARD_RENDERER: Api = Api {
              which keys have [popups], which candidates are [removable], the [checked] codes and \
              the [editor] options.",
         ),
-        member("semanticSnapshot", "The accessibility tree, as JSON."),
+        member(
+            "semanticChanges",
+            "The accessibility tree's changes since generation [since], the one Android holds, as \
+             JSON: the nodes that changed, or the whole tree when Android holds another generation \
+             or the nodes themselves changed.",
+        ),
         member(
             "semanticAction",
             "Accessibility [action] on node [id]: the actions it makes.",

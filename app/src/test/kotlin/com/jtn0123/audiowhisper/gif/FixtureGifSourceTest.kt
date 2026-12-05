@@ -40,7 +40,7 @@ class FixtureGifSourceTest {
             }
             results(1,source.trending())
             for((index,gif)in source.trending().withIndex()) {
-                assertTrue(native.semanticSnapshot().contains(gif.title))
+                assertTrue(native.semanticChanges(0).contains(gif.title))
                 val frame=GifFrames(source.preview(gif.previewUrl)).frames().single()
                 val decoded=ImageIO.read(frame.bytes.inputStream())
                 assertEquals(4,decoded.height)
@@ -55,15 +55,16 @@ class FixtureGifSourceTest {
             assertTrue(tap(350f,200f).isEmpty()) // one send at a time
             native.gifSent()
             assertContentEquals(intArrayOf(RenderProtocol.PANEL_GIF,3,1),tap(350f,200f))
-            results(2,emptyList());assertTrue(native.semanticSnapshot().contains("Retry"))
-            results(1,emptyList());assertTrue(native.semanticSnapshot().contains("No results"))
-            results(0,emptyList());assertTrue(native.mediaRequests().isEmpty());assertTrue(native.semanticSnapshot().contains("Loading"))
+            results(2,emptyList());assertTrue(native.semanticChanges(0).contains("Retry"))
+            results(1,emptyList());assertTrue(native.semanticChanges(0).contains("No results"))
+            results(0,emptyList());assertTrue(native.mediaRequests().isEmpty())
+            assertTrue(native.semanticChanges(0).contains("Loading"))
             results(1,source.trending())
             assertTrue(native.mediaUpload(-3,0,1,1,100_000_000,false,intArrayOf(-1)))
             native.touch(intArrayOf(0,0,0),longArrayOf(0,1),floatArrayOf(850f,500f))
             native.touch(intArrayOf(2,0,0),longArrayOf(0,100_000_000),floatArrayOf(850f,180f))
             native.touch(intArrayOf(3,0,0),longArrayOf(0,200_000_000),floatArrayOf(850f,180f))
-            assertTrue(!native.semanticSnapshot().contains("Fixture 2"))
+            assertTrue(!native.semanticChanges(0).contains("Fixture 2"))
             // An admission already decoding may finish offscreen, but must not animate there.
             assertTrue(native.mediaUpload(-3,1,1,1,100_000_000,true,intArrayOf(-1)))
             assertEquals(-1,native.nextDeadline())
