@@ -1,0 +1,25 @@
+# key-graph-7: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 1401173
+digest 6e61116026b586d8
+at 1 ca46aeae3508de6e
+at 2 3bf833a6be241733
+at 4 383b84f708f1dd6a
+at 8 19b71215498a5197
+at 16 78512d2fb97224b6
+at 32 c8b7419ca6086a8d
+at 64 428e5f1c560d9ef4
+at 128 08bf91be25a2a4c1
+at 256 441496db50c14e47
+at 512 c0b7b6c532bc9756
+at 1024 e8caea90ad98eade
+at 2048 1eee5de15274dbfc
+at 4096 2dfb1b481a239749
+at 8192 528e98cf2e528da5
+at 16384 7567b874cc23d985
+at 32768 308d362bf0d3fcd6
+at 65536 fb19230bc3ad7d57
+at 131072 19b3d47349e850c9
+at 262144 5217ec29f8713358
+at 524288 2a12b007a2baa95d
+at 1048576 77fe9a88db0fe5f2

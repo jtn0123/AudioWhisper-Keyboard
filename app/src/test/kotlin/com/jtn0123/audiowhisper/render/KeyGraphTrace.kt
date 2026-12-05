@@ -2,6 +2,7 @@ package com.jtn0123.audiowhisper.render
 
 import com.ibm.icu.lang.UCharacter
 import com.ibm.icu.lang.UCharacterCategory
+import com.jtn0123.audiowhisper.golden.GoldenTape
 import com.jtn0123.audiowhisper.rust.KeyGraph
 import com.jtn0123.audiowhisper.rust.KeyGraphLocale
 import com.jtn0123.audiowhisper.rust.KeyGraphOp
@@ -21,6 +22,7 @@ import dev.patrickgold.florisboard.lib.io.loadJsonAsset
 import java.util.IdentityHashMap
 import java.util.Locale
 import kotlin.random.Random
+import kotlin.test.fail
 
 /** ICU's casing and mark predicate (icu4j standing in for Android's), and resource strings by id. */
 internal val TRACE_PLATFORM = ReferencePlatform(
@@ -100,6 +102,10 @@ internal class Identities {
 internal class TracePair(val build: TraceBuild, val main: ReferenceKeyboard, val branch: RustKeyboard) {
     val popups = Identities()
     val multis = Identities()
+    private val ids = IdentityHashMap<Any, Int>()
+
+    /** [what]'s number in the order this pair first saw it: an object recorded as the one it is. */
+    fun id(what: Any?) = what?.let { ids.getOrPut(it) { ids.size } }
 }
 
 /**
@@ -107,7 +113,11 @@ internal class TracePair(val build: TraceBuild, val main: ReferenceKeyboard, val
  * each key shows and sends, its popups for two hint settings, and the layout. Returns where they
  * first differ, or null.
  */
-internal class TraceComparison(private val random: Random, private val seen: MutableMap<String, Int>) {
+internal class TraceComparison(
+    private val random: Random,
+    private val seen: MutableMap<String, Int>,
+    private val tape: GoldenTape,
+) {
     private fun saw(what: String) { seen[what] = (seen[what] ?: 0) + 1 }
 
     fun compare(pair: TracePair, facts: KeyGraphFactsInput, second: KeyHintConfiguration): String? {
@@ -115,7 +125,10 @@ internal class TraceComparison(private val random: Random, private val seen: Mut
         val branch = pair.branch.keys
         if (main.size != branch.size) return "listed ${main.size} vs ${branch.size}"
         if (pair.main.mode != pair.branch.mode) return "mode ${pair.main.mode} vs ${pair.branch.mode}"
-        for (i in main.indices) key(pair, main[i], branch[i])?.let { return "key $i: $it" }
+        for (i in main.indices) {
+            key(pair, main[i], branch[i])?.let { return "key $i: $it" }
+            record(pair, i, main[i])
+        }
         for (config in listOf(facts.hints, second)) popups(pair, config)?.let { return it }
         return layout(pair)
     }
@@ -131,6 +144,19 @@ internal class TraceComparison(private val random: Random, private val seen: Mut
         if (base != (branch.data as? KeyData)?.code) return "base code $base vs ${branch.data}"
         count(main)
         return null
+    }
+
+    private fun record(pair: TracePair, i: Int, key: ReferenceKey) {
+        val base = (key.data as? KeyData)?.code ?: KeyCode.UNSPECIFIED
+        tape.record(listOf("key $i", "${key.isVisible} ${key.isEnabled}", describe(pair, key.computedData),
+            "${key.label}", "${key.hintedLabel}", "${key.icon} $base"))
+    }
+
+    /** What [data] is, and which popup set and multi-text object, by when the pair first saw it. */
+    private fun describe(pair: TracePair, data: KeyData): String {
+        val multi = (data as? MultiTextKeyData)?.let { " ${it.codePoints.toList()} #${pair.id(it)}" } ?: ""
+        return "${data.javaClass.simpleName} ${data.type} ${data.code} ${data.label} ${data.groupId}$multi " +
+            "popup ${pair.id(data.popup)}"
     }
 
     private fun count(key: ReferenceKey) {
@@ -165,9 +191,11 @@ internal class TraceComparison(private val random: Random, private val seen: Mut
 
     private fun popups(pair: TracePair, config: KeyHintConfiguration): String? {
         val flags = pair.branch.popupFlags(config)
+        val recorded = mutableListOf("popups $config", "")
         for ((i, key) in pair.main.listed.withIndex()) {
             val main = key.popups.getPopupKeys(config)
             if (flags[i] != if (main.isNotEmpty()) 1 else 0) return "key $i popup flag for $config"
+            recorded[1] += if (main.isNotEmpty()) "1" else "0"
             if (main.isEmpty() && random.nextInt(8) != 0) continue
             val branch = pair.branch.popupKeys(i, config)
             if (main.prioritized.size != branch.prioritized.size || main.other.size != branch.other.size) {
@@ -177,9 +205,11 @@ internal class TraceComparison(private val random: Random, private val seen: Mut
             for ((j, pairOf) in main.toList().zip(branch.toList()).withIndex()) {
                 data(pair, pairOf.first, pairOf.second)?.let { return "key $i popup $j for $config: $it" }
             }
+            recorded += "$i: ${main.prioritized.size}+${main.other.size} ${main.map { describe(pair, it) }}"
             if (main.isNotEmpty()) saw("popup keys") else saw("no popup keys")
             if (main.hint != null) saw("popup hint")
         }
+        tape.record(recorded)
         return null
     }
 
@@ -195,6 +225,7 @@ internal class TraceComparison(private val random: Random, private val seen: Mut
             val at = main.indices.firstOrNull { main.getOrNull(it)?.toRawBits() != branch.getOrNull(it)?.toRawBits() }
             return "layout at $at of ${main.size} vs ${branch.size}"
         }
+        tape.record(listOf("layout $width $height $row $marginH $marginV", main.joinToString(" ") { it.toRawBits().toString(16) }))
         saw(if (width > 0f) "layout" else "layout of nothing")
         return null
     }
@@ -206,11 +237,11 @@ internal class TraceComparison(private val random: Random, private val seen: Mut
  * them. Some states first start a computation and abandon it with its questions open (a newer
  * state replaced it), and some drop every keyboard, as a recreated service does.
  */
-internal class KeyGraphTrace(private val seed: Long) {
+internal class KeyGraphTrace(private val seed: Long, private val tape: GoldenTape) {
     private val random = Random(seed)
     private val inputs = TraceInputs(random)
     val seen = HashMap<String, Int>()
-    private val comparison = TraceComparison(random, seen)
+    private val comparison = TraceComparison(random, seen, tape)
     private var builder = ReferenceBuilder()
     private val pairs = LinkedHashMap<TraceBuild, TracePair>()
 
@@ -218,7 +249,7 @@ internal class KeyGraphTrace(private val seed: Long) {
 
     fun run(states: Int) {
         for (state in 0 until states) {
-            step()?.let { throw AssertionError("seed $seed state $state: $it") }
+            step()?.let { fail("seed $seed state $state: $it") }
         }
     }
 
@@ -250,10 +281,11 @@ internal class KeyGraphTrace(private val seed: Long) {
         val branch = RustKeyboard(KeyGraph.build(*fields), Subtype.DEFAULT)
         val main = runCatching { builder.keyboard(build) }.getOrElse { error ->
             val failure = runCatching { branch.compute(facts.row(), traceAnswer(build.locale)) }.exceptionOrNull()
-                ?: throw AssertionError("seed $seed: main crashed building $build ($error), the branch didn't", error)
+                ?: fail("seed $seed: main crashed building $build ($error), the branch didn't", error)
             if (failure.javaClass != error.javaClass) {
-                throw AssertionError("seed $seed: main crashed with $error, the branch with $failure")
+                fail("seed $seed: main crashed with $error, the branch with $failure")
             }
+            tape.record(listOf("crashed building", error.javaClass.name))
             recreate("crashed alike building")
             return null
         }
@@ -286,6 +318,7 @@ internal class KeyGraphTrace(private val seed: Long) {
         if (main?.javaClass != branch?.javaClass) {
             return "main ${main ?: "computed"}, the branch ${branch ?: "computed"} (last $asked)"
         }
+        tape.record(listOf("crashed computing", "${main?.javaClass?.name}"))
         recreate("crashed alike computing")
         return ""
     }
