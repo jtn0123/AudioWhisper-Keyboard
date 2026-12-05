@@ -150,7 +150,8 @@ margins, and returns ten numbers per key.
 
 `wire::smartbar` changed with the smartbar: an action's row is now `KIND`, `CODE`, `TYPE`,
 `LABEL` and `TEXT` (the evaluator's `ENABLED` and `KEY_ICON` flags are gone), and the plan's
-`KEY_ICON` is the icon token itself and `LABEL` the label shown (the `KEY_LABEL` flag is gone).
+`LABEL` is the label shown (the `KEY_LABEL` flag is gone). The plan's `KEY_ICON` column, the key's
+icon token itself, went in phase 6: no Kotlin read it, and `DRAWN` already carries the token drawn.
 
 ## What Kotlin still does, and why
 
@@ -348,8 +349,9 @@ second by the trace's own counts.
 
 ### Mutations
 
-`scripts/key-graph-mutations.py` puts 73 faults into the graph, its adapters and the smartbar's
-answers, one at a time, in a worktree of its own (`/Volumes/2TB/aw-scratch/key-graph-mut`), and
+`scripts/key-graph-mutations.py` puts 72 faults into the graph, its adapters and the smartbar's
+answers (73 until phase 6 dropped the plan's `KEY_ICON` column, which left `key-icon-on-every-action`
+changing nothing any reader sees), one at a time, in a worktree of its own (`/Volumes/2TB/aw-scratch/key-graph-mut`), and
 restores the source after each. A fault counts as caught only by a fresh assertion: a
 `panicked at` line from a Rust target, or a failed assertion in a fresh JVM test report. A
 fault that doesn't compile is named as such and never counted as caught (1bc6044be). The

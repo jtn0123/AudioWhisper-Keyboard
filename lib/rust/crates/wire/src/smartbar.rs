@@ -103,12 +103,10 @@ pub mod shown {
             FLAGS,
             /// A `SmartbarIcon`.
             ICON,
-            /// The icon token of the key's own icon, when `ICON` is `KEY`, else 0.
-            KEY_ICON,
             /// The label it shows: its own, or its key's.
             LABEL,
-            /// The icon token the renderer draws (`icons::for_key`): `KEY_ICON` for `KEY`, the
-            /// token each other icon stands for, 0 for none.
+            /// The icon token the renderer draws (`icons::smartbar_token`): the key's own icon for
+            /// `KEY`, the token each other icon stands for, 0 for none.
             DRAWN,
         }
     }

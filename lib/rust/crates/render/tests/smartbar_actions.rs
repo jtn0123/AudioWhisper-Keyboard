@@ -321,7 +321,6 @@ fn the_packed_call_answers_a_row_for_each_action() {
     assert_eq!(flags(&answer, 1), BAR_ENABLED | BAR_DICTATING);
     // Its key draws no icon, so it shows its key's label.
     assert_eq!(row(1, shown::LABEL), &units("key"));
-    assert_eq!(row(1, shown::KEY_ICON), &units("0"));
     assert_eq!(row(1, shown::DRAWN), &units("0"));
     assert_eq!(row(2, shown::LABEL), &units("o"));
 }
@@ -352,11 +351,11 @@ fn a_key_that_draws_an_icon_names_it_and_shows_no_label() {
     let answer = call(&config(0.0, false, false), &fields).expect("a whole packet");
     let row = |i: usize, field: usize| &answer[packed::SIZE + i * shown::SIZE + field];
     assert_eq!(row(0, shown::ICON), &units(&icon::KEY.to_string()));
-    assert_eq!(row(0, shown::KEY_ICON), &units("1003"));
     assert_eq!(row(0, shown::DRAWN), &units("1003"));
     assert!(row(0, shown::LABEL).is_empty());
-    // A text action never shows its key's icon.
-    assert_eq!(row(1, shown::KEY_ICON), &units("0"));
+    // A text action never draws its key's icon: its key draws 1003, the action nothing.
+    assert_eq!(row(1, shown::ICON), &units(&icon::NONE.to_string()));
+    assert_eq!(row(1, shown::DRAWN), &units("0"));
     assert_eq!(row(1, shown::LABEL), &units("o"));
 }
 

@@ -151,8 +151,6 @@ CASES = [
      'label = row[at + KeyGraphKey.SHOWN]', [TRACE]),
     ('one-round-of-answers', KEYBOARD, 'while (questions.isNotEmpty()) {', 'if (questions.isNotEmpty()) {', [TRACE]),
     # The smartbar's questions answered from the graph.
-    ('key-icon-on-every-action', ACTIONS, 'let key_icon = if action.icon == icon::KEY {', 'let key_icon = if true {',
-     BAR),
     ('key-label-ignored', ACTIONS, 'row[shown::LABEL] = if action.key_label {', 'row[shown::LABEL] = if false {', BAR),
     ('empty-slot-asked', ACTIONS, 'let answer = if kind == kind::NONE {', 'let answer = if false {', BAR),
     ('key-icon-flag-ignored', ACTIONS, 'key_icon: kind == kind::KEY && answer.icon != 0,', 'key_icon: kind == kind::KEY,',

@@ -308,7 +308,7 @@ fn number<T: std::str::FromStr>(units: &[u16]) -> Option<T> {
     String::from_utf16(units).ok()?.parse().ok()
 }
 
-/// The plan as rows, with the key's icon and label where an action shows its key's.
+/// The plan as rows, with the key's icon drawn and its label where an action shows its key's.
 fn encode(plan: &Plan, answers: &[KeyAnswer]) -> Vec<Vec<u16>> {
     let mut out = vec![Vec::new(); plan::SIZE];
     out[plan::EXPANDED] = wire::flag::utf16(plan.expanded);
@@ -323,7 +323,6 @@ fn encode(plan: &Plan, answers: &[KeyAnswer]) -> Vec<Vec<u16>> {
         } else {
             0
         };
-        row[shown::KEY_ICON] = text(key_icon);
         row[shown::DRAWN] = text(icons::smartbar_token(action.icon, key_icon));
         row[shown::LABEL] = if action.key_label {
             answer.label.clone().unwrap_or_default()
