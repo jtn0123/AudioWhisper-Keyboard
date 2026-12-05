@@ -1,0 +1,13 @@
+# utility-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 302
+digest 13eeb5a4a5c92a4a
+at 1 4ee4295135f9435d
+at 2 a6a87b45102fd012
+at 4 83fffc49d35dd936
+at 8 e8c49c0758458dd3
+at 16 01e5edf419be8dc1
+at 32 3fdc2d4349d4f891
+at 64 9e81b92b057f2f2f
+at 128 29acab6c912b9853
+at 256 033facff511b57ed

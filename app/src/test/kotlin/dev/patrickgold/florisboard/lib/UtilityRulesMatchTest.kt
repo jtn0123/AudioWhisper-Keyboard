@@ -81,6 +81,29 @@ class UtilityRulesMatchTest {
         tape.finish()
     }
 
+    /**
+     * Paths that start with a slash, and versions alike but for their extra value, which the seeded ones never drew
+     * (docs/phase6-kotlin-references.md).
+     */
+    @Test fun slashLedPathsAndVersionsDifferingInTheirExtraValue() {
+        val tape = GoldenTape("utility-seed-gaps")
+        for (scheme in listOf("florisboard", "content", "")) for (authority in listOf("assets", "internal", "app-ui", "")) {
+            for (path in listOf("/", "/a", "//a", "/a/b", "\\a", "a/", "a", "", "/\u00a0", " /a", "///")) {
+                tape.answer("facts", UtilityRules.call(UtilityOp.REFERENCE_FACTS, scheme, authority, path))
+            }
+        }
+        val extras = listOf<Pair<String?, Int?>>(null to null, null to 1, "" to 1, "alpha" to 0, "alpha" to 1, "alpha" to 2, "alpha" to -1,
+            "alpha" to Int.MAX_VALUE, "alpha" to null, "beta" to 1, "β" to 2)
+        for ((aName, aValue) in extras) for ((bName, bValue) in extras) {
+            tape.answer("order", VersionName(1, 2, 3, aName, aValue).compareTo(VersionName(1, 2, 3, bName, bValue)))
+        }
+        val raws = listOf("1.2.3-alpha1", "1.2.3-alpha2", "1.2.3-1", "1.2.3-2", "1.2.3-beta1", "1.2.3", "1.2.4-alpha1")
+        for (a in raws) for (b in raws) {
+            tape.answer("order $a $b", outcome { VersionName.fromString(a)!!.compareTo(VersionName.fromString(b)!!) })
+        }
+        tape.finish()
+    }
+
     private companion object {
         val URL_SHAPES = listOf(
             "https://example.org/a/b?c=d#e", "http://example.org:8080/", "https://user@example.org", "https://[::1]/",

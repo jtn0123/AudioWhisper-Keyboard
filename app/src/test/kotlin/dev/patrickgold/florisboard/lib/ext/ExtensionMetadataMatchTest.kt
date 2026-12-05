@@ -132,6 +132,20 @@ class ExtensionMetadataMatchTest {
         assertEquals("with-rules", ExtensionPolicy.composerType("with-rules"))
     }
 
+    /** Labels with space around their text, which the seeded ones never had (docs/phase6-kotlin-references.md). */
+    @Test fun labelsWithSpaceAroundTheirTextMatch() {
+        val labels = listOf(" a", "a ", " a ", "\ta\n", "\u00a0a\u00a0", "\u2003a", " a b ", "a", "\u3000a\u3000", "\u200ba", "\u001ca\u001f", "  ")
+        val tape = GoldenTape("extension-seed-gaps")
+        for (label in labels) for (id in listOf("a", " a ")) {
+            tape.answer("theme", outcome { ThemeExtensionComponentEditor(id = id, label = label, authors = listOf("a", " "), stylesheetPath = "a.json").build() })
+        }
+        val bundled = File("src/main/assets/ime").walkTopDown().filter { it.name == "extension.json" && "/theme/" in it.path }.sortedBy { it.path }.first()
+        val base = ExtensionJsonConfig.parseToJsonElement(bundled.readText()).jsonObject
+        val theme = base.getValue("themes").jsonArray.first().jsonObject
+        for (label in labels) compare(JsonObject(base + ("themes" to JsonArray(listOf(JsonObject(theme + ("label" to JsonPrimitive(label))))))).toString(), tape)
+        tape.finish()
+    }
+
     private companion object {
         val MESSAGE_ID = Regex("MessageId=(-?\\d+)")
         val STRING_NAMES: Map<Int, String> by lazy { R.string::class.java.fields.associate { it.getInt(null) to it.name } }

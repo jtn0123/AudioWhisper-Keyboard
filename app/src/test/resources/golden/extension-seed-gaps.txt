@@ -1,0 +1,10 @@
+# extension-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 36
+digest 54c3cd007117784b
+at 1 50c854832cd26a7f
+at 2 21414485f2a837f1
+at 4 13aaf1647841e54d
+at 8 e61ef4d81adf55d5
+at 16 576ede858b9e6869
+at 32 8f669a106aaaa887
