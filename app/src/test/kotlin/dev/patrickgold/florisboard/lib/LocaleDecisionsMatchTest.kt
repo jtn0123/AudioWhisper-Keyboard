@@ -11,13 +11,16 @@ import dev.patrickgold.florisboard.spellingSubtype
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * Rust's locale decisions (lib/rust/crates/utilities/src/locale.rs and the reader crate's voice language) answer as
  * main's Kotlin did, on seeded questions: the picker's locales, the preset order, the language key's two names as the
  * system language changes, spelling's subtype and the voice's language. The golden tapes hold the answers of main's
- * Kotlin, frozen at 96363df27 (docs/phase5-locale.md).
+ * Kotlin, frozen at 96363df27 (docs/phase5-locale.md), but for `locale-names`: main kept a name made in the system's
+ * language after the system language changed, and since that was fixed (docs/decisions.md) the tape is Rust's.
  *
  * The golden files hold no locale name the JDK gives a real locale, which a JDK update may change: presets are named
  * in American English only, among made-up codes and English, and a language key's name is recorded by where it was
@@ -61,18 +64,20 @@ class LocaleDecisionsMatchTest {
                 when (random.nextInt(6)) {
                     0 -> Locale.setDefault(SYSTEMS.random(random))
                     1 -> {
-                        val name = default.of(Subtype.DEFAULT.primaryLocale, names)
+                        val name = kept(default, Subtype.DEFAULT.primaryLocale, names)
                         tape.answer("default $names", made(name, Subtype.DEFAULT.primaryLocale).also { seen.count(it) })
                     }
                     else -> {
                         val locale = FlorisLocale.fromTag(NAMED_TAGS.random(random))
-                        tape.answer("subtype $names", made(subtype.of(locale, names), locale).also { seen.count(it) })
+                        tape.answer("subtype $names", made(kept(subtype, locale, names), locale).also { seen.count(it) })
                     }
                 }
             }
         }
         tape.finish()
-        for (made in listOf("own", "system", "earlier")) assertTrue((seen[made] ?: 0) >= MIN_SEEN, "$made only ${seen[made]} times")
+        // A name in the system's language is kept under the system locale too, so none is ever an earlier system's.
+        assertEquals(setOf("own", "system"), seen.keys)
+        for (made in seen.keys) assertTrue(seen.getValue(made) >= MIN_SEEN, "$made only ${seen[made]} times")
     }
 
     @Test
@@ -105,6 +110,10 @@ class LocaleDecisionsMatchTest {
         }
         tape.finish()
     }
+
+    /** [language]'s name for [locale], which asked again at once answers the name it kept, not a new one. */
+    private fun kept(language: LanguageName, locale: FlorisLocale, names: DisplayLanguageNamesIn): String =
+        language.of(locale, names).also { assertSame(it, language.of(locale, names), "a name is made once for its key") }
 
     /** Where [name], a name of [locale], was made: in its own locale, the system's now, or an earlier system's. */
     private fun made(name: String, locale: FlorisLocale): String = when (name) {

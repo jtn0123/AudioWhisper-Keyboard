@@ -14,6 +14,7 @@ import mutation_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALE = 'lib/rust/crates/utilities/src/locale.rs'
+EVALUATOR = 'app/src/main/kotlin/dev/patrickgold/florisboard/ime/keyboard/ComputingEvaluator.kt'
 TASK = ':app:testDebugUnitTest'
 PATTERN = '*LocaleDecisionsMatchTest'
 # label: (file under ROOT, old, new).
@@ -28,14 +29,20 @@ CASES = [
     ('preset-english-order', LOCALE, '["en-CA", "en-AU", "en-UK", "en-US"]', '["en-AU", "en-CA", "en-UK", "en-US"]'),
     # The language named in its own locale for the system's setting and the other way round.
     ('name-own-swapped', LOCALE, 'names == text(wire::utilities::NATIVE_LOCALE)', 'names != text(wire::utilities::NATIVE_LOCALE)'),
-    # The key leaves the setting out, so a name outlives a change of setting.
-    ('name-key-without-setting', LOCALE, 'std::iter::once(names)', 'std::iter::once(&[][..])'),
+    # The key leaves the locale out, so a name outlives a change of subtype. Leaving the setting out
+    # instead changes no answer: only a name in the system's language holds the system's parts, so
+    # the two settings' keys never meet (docs/phase5-locale.md).
+    ('name-key-without-locale', LOCALE, 'locale.iter().chain(made_in)', 'locale[..0].iter().chain(made_in)'),
     # Spelling follows the keyboard in the other mode.
     ('spelling-swapped', LOCALE, 'mode == text(wire::utilities::USE_KEYBOARD_SUBTYPES)', 'mode != text(wire::utilities::USE_KEYBOARD_SUBTYPES)'),
     # The system's language even when the engine has a default voice.
     ('voice-default-ignored', 'lib/rust/crates/reader/src/voices.rs', 'default.unwrap_or(fallback)', 'default.filter(|_| false).unwrap_or(fallback)'),
+    # The key leaves the system locale out, so a name outlives a change of system language.
+    ('name-key-without-system', LOCALE, 'else { system }', 'else { &system[..0] }'),
+    # Kotlin sends the named locale where the system's belongs, with the same effect.
+    ('name-system-not-sent', EVALUATOR, '*locale.parts(), *FlorisLocale.default().parts())', '*locale.parts(), *locale.parts())'),
     # Kotlin keeps no name, so none is ever stale.
-    ('name-not-kept', 'app/src/main/kotlin/dev/patrickgold/florisboard/ime/keyboard/ComputingEvaluator.kt', 'if (kept.first != row[UtilityLanguageName.KEY])', 'if (row.isNotEmpty())'),
+    ('name-not-kept', EVALUATOR, 'if (kept.first != row[UtilityLanguageName.KEY])', 'if (row.isNotEmpty())'),
 ]
 
 def check_edits():

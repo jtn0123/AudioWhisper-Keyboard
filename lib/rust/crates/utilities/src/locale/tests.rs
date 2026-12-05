@@ -147,6 +147,24 @@ fn a_name_is_kept_under_its_setting_and_locale() {
 }
 
 #[test]
+fn a_name_in_the_system_language_is_kept_under_the_system_locale_too() {
+    let key = |names: &str, system: (&str, &str, &str)| {
+        language_name(&text(names), &rows(&[("de", "DE", "")]), &rows(&[system]))
+            [ops::language_name::KEY]
+            .clone()
+    };
+    let english = key(ops::SYSTEM_LOCALE, ("en", "US", ""));
+    assert_eq!(english, key(ops::SYSTEM_LOCALE, ("en", "US", "")));
+    assert_ne!(english, key(ops::SYSTEM_LOCALE, ("fr", "FR", "")));
+    assert_ne!(english, key(ops::SYSTEM_LOCALE, ("en", "US", "x")));
+    // A name in its own locale is the same whatever the system's.
+    assert_eq!(
+        key(ops::NATIVE_LOCALE, ("en", "US", "")),
+        key(ops::NATIVE_LOCALE, ("fr", "FR", ""))
+    );
+}
+
+#[test]
 fn spelling_follows_the_keyboard_only_in_its_mode() {
     assert!(spelling_follows_keyboard(&text(ops::USE_KEYBOARD_SUBTYPES)));
     for mode in [ops::USE_SYSTEM_LANGUAGES, "", "use_keyboard_subtypes"] {

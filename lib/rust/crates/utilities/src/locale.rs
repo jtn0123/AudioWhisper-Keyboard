@@ -124,18 +124,21 @@ pub fn preset_order(presets: &[Text]) -> Vec<usize> {
 
 /// How the language key names `locale` (`computeLanguageDisplayName`): in its own locale when
 /// `names` is [`NATIVE_LOCALE`](wire::utilities::NATIVE_LOCALE), else in the system's; and the key
-/// a name made so is kept under, from `names` and the locale's parts. `locale` and `_system` are
-/// [`locale`](wire::utilities::locale) rows. A [`language_name`](wire::utilities::language_name)
-/// row.
-pub fn language_name(names: &[u16], locale: &[Text], _system: &[Text]) -> Vec<Text> {
+/// a name made so is kept under, from `names`, the locale's parts and, for a name in the system's
+/// language, the system locale's, so a change of system language makes that name again. `locale`
+/// and `system` are [`locale`](wire::utilities::locale) rows. A
+/// [`language_name`](wire::utilities::language_name) row.
+pub fn language_name(names: &[u16], locale: &[Text], system: &[Text]) -> Vec<Text> {
     use wire::utilities::language_name::{KEY, OWN, SIZE};
+    let own = names == text(wire::utilities::NATIVE_LOCALE);
+    let made_in = if own { &[][..] } else { system };
     let mut key = Text::new();
-    for part in std::iter::once(names).chain(locale.iter().map(Vec::as_slice)) {
+    for part in std::iter::once(names).chain(locale.iter().chain(made_in).map(Vec::as_slice)) {
         key.extend(text(&format!("{}:", part.len())));
         key.extend(part);
     }
     let mut row = vec![Text::new(); SIZE];
-    row[OWN] = wire::flag::utf16(names == text(wire::utilities::NATIVE_LOCALE));
+    row[OWN] = wire::flag::utf16(own);
     row[KEY] = key;
     row
 }

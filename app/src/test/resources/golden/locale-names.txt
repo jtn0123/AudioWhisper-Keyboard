@@ -1,19 +1,19 @@
-# locale-names: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# locale-names: the answers with the system-language fix, rewritten from the Rust after review (docs/phase5-locale.md).
 # Their count, the digest after the last, and after each power of two (at N).
 count 25355
-digest 111857b521e9a13d
+digest 754321bb83bf3ebf
 at 1 4bc4bdfb1223f533
 at 2 c1cf82c3ea08fac6
 at 4 5834fb6f8cacea82
 at 8 9cd133c8c9aa6a82
 at 16 1ef0040a0d25b94e
 at 32 bf93285a961926f5
-at 64 dab37c3609fa3bac
-at 128 8c7ca84a485479cf
-at 256 73ea6c6d53fe8830
-at 512 a977961488b6cc48
-at 1024 84c8f2e12a221827
-at 2048 6d7ecc8453b3675b
-at 4096 8801760bb046954c
-at 8192 4bb8a2fa49858add
-at 16384 52148dde053ae294
+at 64 484015f7a755c89a
+at 128 c42dbce167a858d9
+at 256 4a091044c5d9628a
+at 512 039f0fd3a9ccf912
+at 1024 6c2598a28ceae2b9
+at 2048 055f1062e6a4c4a5
+at 4096 58bc247ed2f04e5a
+at 8192 5da50d69a9fe2139
+at 16384 ce9d53adbca9c45a

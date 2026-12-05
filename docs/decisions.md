@@ -1027,3 +1027,23 @@ be ported from bionic too, as `sin` and `cos` are.
 
 **Provenance.** `trig.rs` is a port of the FreeBSD msun C that bionic carries, under Sun's fdlibm
 notice, which the file and `crates/palette/NOTICE` keep.
+
+## A language name in the system's language follows a change of system language (2026-12-04)
+
+Moving locale to Rust ([record](phase5-locale.md)) ported main's two language-name caches
+exactly: the subtype's, kept by locale and setting, and the default subtype's, kept by setting.
+Neither held the system locale. With language names shown in the system's language, a name made
+before the user changed the system language stayed on the language key until the subtype or the
+setting changed: a German keyboard read "German" after the phone was switched to French.
+
+**The lead's ruling: that is a bug, and it is fixed on purpose.** Rust's key now holds the system
+locale's parts whenever the name is made in the system's language. A name in the language's own
+locale does not depend on the system's, so its key does not hold them. Main's behaviour was
+ported first and matched exactly (the generator commit, `96363df27`); the fix is its own commit,
+with a test that fails before it (`LocaleRulesTest`). In the seeded trace it changes 403 of
+25,355 language-key answers, every one a name made in an earlier system language; those are
+counted as intended differences, not regressions, and the `locale-names` golden was rewritten
+from Rust for them.
+
+**Would change if** looking a name up on every system-language change were measurable. It is one
+ICU lookup a change, against main's one a subtype switch.
