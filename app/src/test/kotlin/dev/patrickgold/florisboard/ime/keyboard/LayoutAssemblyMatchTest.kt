@@ -121,6 +121,16 @@ class LayoutAssemblyMatchTest {
         evaluatedKeys += keys.size; cases++
     }
 
+    @Test fun anEmptyLayoutMergesAsALayoutNotAsAMissingOne() {
+        // ReferenceLayoutAssembly.merge (deleted in b34d7fd6e), as upstream's mergeLayouts, tests null, not emptiness.
+        val (a, b, c, d) = listOf(97, 98, 99, 100).map { TextKeyData(code = it) }
+        // No main rows, so no last row for the modifier's first to replace: only its later rows follow.
+        assertEquals(listOf(listOf(d)), LayoutAssembly.merge(emptyList(), listOf(listOf(c), listOf(d)), null))
+        // A modifier with no rows replaces main's last row with an empty one.
+        val main = listOf(listOf(a), listOf(b))
+        assertEquals(listOf(listOf(a), emptyList()), LayoutAssembly.merge(main, emptyList(), null))
+    }
+
     @Test fun cacheOperationsAndHashCollisionsMatch() {
         // The old cache policy, `ReferenceTextKeyboardCache`, is retired for golden digests of its
         // answers (docs/phase6-kotlin-references.md).

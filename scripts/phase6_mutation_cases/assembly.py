@@ -1,13 +1,15 @@
 """Layout assembly (LayoutAssemblyMatchTest's layout tests): the cases the frozen main assembly,
 ReferenceLayoutAssembly, caught. Which layouts a mode loads, which modifier a main layout names,
 how main, modifier and extension rows merge, and which symbol keys give each key its hints; the
-Kotlin adapter over them too."""
+Kotlin adapter over them too. An empty layout's merge is also asked directly."""
 RULES = 'lib/rust/crates/keys/src/assembly.rs'
 ADAPTER = 'app/src/main/kotlin/dev/patrickgold/florisboard/ime/keyboard/LayoutAssembly.kt'
 MODULE = ':app'
 TARGETS = {
     'assembly': ['*LayoutAssemblyMatchTest.everyBundledLayoutModeAndRetainedPresetMatches',
                  '*LayoutAssemblyMatchTest.seededMissingReferencesEmptyRowsSelectorsAndHintSettingsMatch'],
+    # Alone, as the seeded tests' hints throw through the JNI when an empty layout reads as missing.
+    'empty': ['*LayoutAssemblyMatchTest.anEmptyLayoutMergesAsALayoutNotAsAMissingOne'],
 }
 CASES = [
     # The plan: each mode's main, modifier and extension, and a main layout's own modifier.
@@ -28,7 +30,7 @@ CASES = [
     ('merge-a-lone-modifier-dropped', RULES, '(Some(rows), None) | (None, Some(rows)) => out.extend(rows),',
      '(Some(rows), None) => out.extend(rows),\n        (None, Some(_)) => {}', 'assembly'),
     ('merge-an-empty-layout-missing', RULES, 'if sizes == [-1] {', 'if sizes.is_empty() || sizes == [-1] {',
-     'assembly'),
+     'empty'),
     ('merge-selectors-as-placeholders', ADAPTER, '(it as? TextKeyData)?.code ?: Int.MIN_VALUE',
      '(it as? TextKeyData)?.code ?: 0', 'assembly'),
     # Hints: which row and type each comes from, when, and in which order the adapter pairs them.
