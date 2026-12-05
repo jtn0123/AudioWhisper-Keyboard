@@ -1,0 +1,12 @@
+# settings-drag-seed-gaps: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 157
+digest 453055f56ba88426
+at 1 908b908d2b76cb4b
+at 2 860bbdedd0c22e2b
+at 4 39a554290e1fbe08
+at 8 b0e5db35bd2ad0ca
+at 16 0e39311268bd79bf
+at 32 50face7cd39291b7
+at 64 0737bb8122458c64
+at 128 96c404c2d38988fa
