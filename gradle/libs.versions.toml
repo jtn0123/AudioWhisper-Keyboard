@@ -1,5 +1,5 @@
 [versions]
-errorprone-annotations = "2.30.0"
+errorprone-annotations = "2.53.0"
 # Main
 android-gradle-plugin = "9.5.1"
 androidx-activity = "1.13.0"
