@@ -129,6 +129,7 @@ class SettingsUiMatchTest {
                     assertEquals(row.switch.isNotEmpty(),switch!=null)
                     var switchValue=switch?.bool("checked") ?: true
                     assertEquals(if(row.switch.isEmpty())true else p.getValue(row.switch).toBoolean(),switchValue)
+                    tape.answer("switch",if(row.switch.isEmpty())null else p.getValue(row.switch).toBoolean())
                     if(row.kind=="choice") {
                         assertEquals(ref.choices(i).size,radios)
                         tape.answer("choices",ref.choices(i).size)

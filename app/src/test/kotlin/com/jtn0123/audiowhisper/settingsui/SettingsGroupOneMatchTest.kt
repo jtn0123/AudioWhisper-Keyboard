@@ -137,6 +137,7 @@ class SettingsGroupOneMatchTest {
         assertEquals(row.switch.isNotEmpty(), switch != null)
         var switchValue = switch?.bool("checked") ?: true
         assertEquals(row.switch.isEmpty() || p.getValue(row.switch).toBoolean(), switchValue)
+        tape.answer("switch", if (row.switch.isEmpty()) null else p.getValue(row.switch).toBoolean())
         val sliderValues = mutableMapOf<String, String>()
         if (kind == "choice") {
             assertEquals(row.choices.size, radios)
