@@ -156,33 +156,13 @@ fn group_one_routes_are_native_and_the_native_list_names_every_screen() {
     let (a, _) = app("settings/unknown");
     assert_eq!(a.stack, ["settings/home", catalogue::NOT_FOUND_ROUTE]);
     assert!(a.effects.is_empty());
-    let native = "settings/home|settings/keyboard|settings/keyboard/input-feedback|settings/smartbar|\
-                  settings/gestures|settings/clipboard|settings/media|settings/typing|\
-                  settings/dictionary|settings/other/physical-keyboard|settings/about|\
-                  settings/dictation|settings/about/third-party-licenses|settings/about/project-license|\
-                  settings/other|\
-                  settings/theme|settings/other/backup|settings/other/restore|settings/localization|\
-                  settings/localization/select-locale|settings/localization/language-pack-manage|\
-                  settings/localization/subtype/add|settings/localization/subtype/edit|\
-                  settings/dictionary/user-dictionary/FLORIS|\
-                  settings/dictionary/user-dictionary/FLORIS/words|\
-                  settings/dictionary/user-dictionary/FLORIS/word/add|\
-                  settings/dictionary/user-dictionary/FLORIS/word/edit|\
-                  settings/dictionary/user-dictionary/SYSTEM|\
-                  settings/dictionary/user-dictionary/SYSTEM/words|\
-                  settings/dictionary/user-dictionary/SYSTEM/word/add|\
-                  settings/dictionary/user-dictionary/SYSTEM/word/edit|\
-                  settings/theme/manage/SELECT_DAY|settings/theme/manage/SELECT_NIGHT|\
-                  setup|settings/theme/edit|settings/theme/editor/rule/add|settings/theme/editor/rule|\
-                  settings/theme/editor/property/add|settings/theme/editor/property|\
-                  settings/theme/editor/code/add|settings/theme/editor/code|\
-                  settings/theme/editor/meta|settings/theme/editor/tune|\
-                  ext|ext/list/EXT_THEME|ext/list/EXT_KEYBOARD|ext/list/EXT_LANGUAGEPACK|ext/view|\
-                  ext/check-updates|ext/import/EXT_ANY|ext/import/EXT_KEYBOARD|ext/import/EXT_THEME|\
-                  ext/import/EXT_LANGUAGEPACK|ext/edit|ext/editor/meta|ext/editor/dependencies|\
-                  ext/editor/files|ext/editor/file|ext/editor/file/add|ext/editor/component/add|\
-                  settings/not-found";
-    assert_eq!(catalogue::native_routes().join("|"), native);
+    // The list the settings JVM match tests read; SettingsGroupOneMatchTest checks it against the
+    // settings-routes golden, the routes the frozen app had.
+    let native: Vec<&str> = include_str!("fixtures/native-routes.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .collect();
+    assert_eq!(catalogue::native_routes(), native);
 }
 
 #[test]

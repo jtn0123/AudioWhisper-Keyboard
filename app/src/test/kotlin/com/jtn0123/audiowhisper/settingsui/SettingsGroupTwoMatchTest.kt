@@ -162,10 +162,9 @@ class SettingsGroupTwoMatchTest {
     private var wordsAskedFor: String? = null
     /** A route Rust [opened]: its plans, then back to [screen]. */
     private fun navigate(n: KeyboardRenderer, opened: JsonObject, screen: String, tape: GoldenTape) {
-        val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
         val route = opened.text("route")
         // Every row's route is drawn natively: no row reaches the not-found page.
-        assertTrue(route in native, route)
+        assertTrue(route in nativeRoutes, route)
         tape.answer("route", route)
         // The licences list asks Kotlin for the AboutLibraries resource as it opens, the project licence for its text
         // (each time while it has none, as no reply answers here), and a user dictionary for its words.
@@ -260,10 +259,9 @@ class SettingsGroupTwoMatchTest {
 
     @Test fun nativeRoutesAddGroupTwoAndKeepTheirScreensAcrossRecreation() {
         KeyboardRenderer(arrayOf(font)).use { n ->
-            val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
             // Other and Theme, then Back up and Restore, then the language, user dictionary and theme manager screens, setup,
             // the theme editor, the extension screens and the not-found page follow group two.
-            val group = native.dropLast(2 + 2 + languageRoutes.size + wordRoutes.size +
+            val group = nativeRoutes.dropLast(2 + 2 + languageRoutes.size + wordRoutes.size +
                 themeRoutes.size + 1 + themeEditorRoutes.size + extensionRoutes.size + 1)
             val routes = group.takeLast(5 + 2)
             assertEquals(screens.map { it.first }, routes.take(5))

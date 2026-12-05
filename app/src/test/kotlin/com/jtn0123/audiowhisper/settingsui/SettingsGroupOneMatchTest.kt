@@ -6,9 +6,17 @@ import com.jtn0123.audiowhisper.rust.SettingsUiOp
 import dev.patrickgold.florisboard.app.FlorisPreferenceModelImpl
 import dev.patrickgold.florisboard.app.sliderKeys
 import dev.patrickgold.jetpref.datastore.model.PreferenceData
+import java.io.File
 import kotlinx.serialization.json.*
 import kotlin.random.Random
 import kotlin.test.*
+
+/**
+ * The routes Rust draws, in its order. The render crate's settings_ui_screens.rs checks
+ * `catalogue::native_routes()` against the same file.
+ */
+internal val nativeRoutes: List<String> =
+    File("../lib/rust/crates/render/tests/fixtures/native-routes.txt").readLines().filterNot { it.startsWith("#") }
 
 /**
  * The five group 1 screens Rust draws, driven by Rust's own nodes (the rows, their roles, what each dialog holds).
@@ -162,7 +170,7 @@ class SettingsGroupOneMatchTest {
     @Test fun nativeRoutesAreEveryDrawnScreenAndAnUnknownRouteOpensTheNotFoundPage() {
         KeyboardRenderer(emptyArray()).use { n ->
             // Every screen Rust draws, then its not-found page; the tape holds the routes the frozen app had.
-            val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
+            val native = nativeRoutes
             assertEquals("settings/not-found", native.last())
             GoldenTape.check("settings-routes") { it.answer("routes", native) }
             prepare(n, defaults())

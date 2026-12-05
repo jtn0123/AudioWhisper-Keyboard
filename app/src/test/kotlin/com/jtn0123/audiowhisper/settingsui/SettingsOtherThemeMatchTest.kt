@@ -138,7 +138,6 @@ class SettingsOtherThemeMatchTest {
         for (screen in screens) KeyboardRenderer(arrayOf(font)).use { n ->
             prepare(n, defaults())
             val opened = state(n, SettingsUiOp.NAVIGATE, screen.route)
-            val native = n.settings(SettingsUiOp.ROUTES)[2].split("\n")
             // Every click Rust offers: a row's own, and the addon box's button. A dialog is cancelled; a route is left.
             val targets = nodes(opened).map { it.int("id") }.filter { it in 1000 until 2000 || it in 6000 until 7000 }
                 .filter { clicks(byId(opened).getValue(it)) }.sorted()
@@ -152,7 +151,7 @@ class SettingsOtherThemeMatchTest {
                     // The addons row's extension list is native by its route without the query, which it keeps. Every row's
                     // route is drawn natively: no row reaches the not-found page.
                     val route = reply.text("route")
-                    assertTrue(route.substringBefore('?') in native, route)
+                    assertTrue(route.substringBefore('?') in nativeRoutes, route)
                     tape.answer("goes", route)
                     routed += id % 1000
                     state(n, SettingsUiOp.BACK, "3", "0")

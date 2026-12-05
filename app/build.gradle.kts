@@ -250,6 +250,10 @@ tasks.withType<Test> {
     val rustHost = rootDir.resolve("lib/rust/build/rust/host")
     dependsOn(":lib:rust:cargoBuildHost")
     inputs.dir(rustHost).withPropertyName("rustHostLibrary").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The routes Rust draws, which the settings match tests read and the render crate's tests
+    // pin to catalogue::native_routes(). It isn't part of the library, so it's its own input.
+    inputs.file(rootDir.resolve("lib/rust/crates/render/tests/fixtures/native-routes.txt"))
+        .withPropertyName("nativeRoutes").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("java.library.path", rustHost.path)
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     // PaletteMatchTest's accent count: -PpaletteSeeds=50000 for the full differential.
