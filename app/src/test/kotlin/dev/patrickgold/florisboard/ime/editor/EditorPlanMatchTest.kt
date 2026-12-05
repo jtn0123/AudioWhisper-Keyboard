@@ -148,7 +148,7 @@ class EditorPlanMatchTest {
         for(c in Char.MIN_VALUE..Char.MAX_VALUE) for(mode in 0..7) {
             val value="alpha. $c"
             val raw=mode shl 12
-            assertEquals(ReferenceCaps.getCapsMode(value,value.length,raw),EditorAttributes.capsAt(value,value.length,raw),"caps UTF-16 category")
+            assertEquals(FixtureCaps.getCapsMode(value,value.length,raw),EditorAttributes.capsAt(value,value.length,raw),"caps UTF-16 category")
         }
     }
 }

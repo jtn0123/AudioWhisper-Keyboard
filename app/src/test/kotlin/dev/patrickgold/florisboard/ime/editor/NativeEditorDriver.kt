@@ -20,7 +20,7 @@ interface PlanConnection {
 /** Only platform replies and verbatim InputConnection execution; no native expected-state model. */
 class NativeEditorDriver<C : PlanConnection>(val ic: C) : AutoCloseable {
     val session=EditorSession()
-    val breaks=ReferenceBreaks()
+    val breaks=FixtureBreaks()
     init {session.call(EditorOp.COMPOSER_RULES,"a\u0301","á")}
     var raw=false
     var enabled=true
@@ -35,8 +35,8 @@ class NativeEditorDriver<C : PlanConnection>(val ic: C) : AutoCloseable {
             val query=EditorOp.entries.firstOrNull{it.code==response[EditorPlan.STATUS]}
             val args=when(query) {
                 EditorOp.READ -> arrayOf(if(WireFlag.decode(response[EditorReadQuery.BEFORE]))ic.getTextBeforeCursor(256,0).orEmpty()else "",ic.getTextAfterCursor(128,0).orEmpty(),if(WireFlag.decode(response[EditorReadQuery.SELECTED]))ic.getSelectedText(0).orEmpty()else "")
-                EditorOp.WORD -> ReferencePlatform.word(response[EditorWordQuery.BEFORE]).let{arrayOf(it.start.toString(),it.end.toString())}
-                EditorOp.CAPS -> arrayOf(ReferenceCaps.getCapsMode(response[1],response[2].toInt(),response[3].toInt()).toString())
+                EditorOp.WORD -> FixturePlatform.word(response[EditorWordQuery.BEFORE]).let{arrayOf(it.start.toString(),it.end.toString())}
+                EditorOp.CAPS -> arrayOf(FixtureCaps.getCapsMode(response[1],response[2].toInt(),response[3].toInt()).toString())
                 EditorOp.CHARACTER -> arrayOf(breaks.measureUChars(response[EditorTextQuery.TEXT],1).toString())
 
                 EditorOp.MEASURE,EditorOp.EXTENT -> with(EditorMeasure){arrayOf(breaks.measure(response[TEXT],response[COUNT].toInt(),Locale.ENGLISH,!WireFlag.decode(response[FORWARD]),WireFlag.decode(response[WORDS])).toString())}

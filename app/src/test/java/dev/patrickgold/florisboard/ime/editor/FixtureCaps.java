@@ -1,7 +1,7 @@
 /* Copyright (C) 2006 The Android Open Source Project; Apache-2.0.
  * Extracted unchanged from android16-release/core/java/android/text/TextUtils.java. */
 package dev.patrickgold.florisboard.ime.editor;
-public final class ReferenceCaps {
+public final class FixtureCaps {
     private static final int CAP_MODE_CHARACTERS=0x1000, CAP_MODE_WORDS=0x2000, CAP_MODE_SENTENCES=0x4000;
     public static int getCapsMode(CharSequence cs, int off, int reqModes) {
         if (off < 0) {
