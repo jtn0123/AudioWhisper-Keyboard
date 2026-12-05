@@ -305,10 +305,26 @@ val cargoDocCheck = tasks.register<Cargo>("cargoDocCheck") {
     environment.put("RUSTDOCFLAGS", "-D warnings")
 }
 
+// The 500-line file limit: every tracked .rs file here holds at most 500 counted lines, counted as
+// the JVM ledger counts Kotlin. Only files whose first line starts with `//! Generated` are exempt.
+val testRustLineLimit = tasks.register<Exec>("testRustLineLimit") {
+    group = "verification"
+    description = "Runs the Rust line limit script's own unit tests."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_rust_line_limit.py")
+}
+val checkRustLineLimit = tasks.register<Exec>("checkRustLineLimit") {
+    group = "verification"
+    description = "Rejects any hand-written Rust file over 500 counted lines."
+    dependsOn(testRustLineLimit, ":app:testCountedLines")
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "scripts/rust-line-limit.py")
+}
+
 tasks.named("check") {
     dependsOn(
         cargoTest, cargoClippy, cargoAndroidClippy, cargoAndroidHybridClippy, cargoFmtCheck, cargoDocCheck,
-        ":app:checkNativeDeclarations",
+        checkRustLineLimit, ":app:checkNativeDeclarations",
     )
 }
 

@@ -1813,7 +1813,10 @@ APK. Every other build ignores the switch and draws on the CPU (see docs/decisio
 - **One copy of each number.** A Kotlin wrapper reads the rule's numbers (the QWERTY layout's
   sizes, the correction threshold) from Rust rather than repeating them, so the two can't drift.
 - **No file over 500 lines**, generated tables aside. A crate's tests go in `<module>/tests.rs`
-  (`#[cfg(test)] mod tests;`) rather than inline once a file grows past that.
+  (`#[cfg(test)] mod tests;`) rather than inline once a file grows past that. `:lib:rust:check`
+  enforces it with `scripts/rust-line-limit.py`, counting lines as the JVM ledger does
+  (`scripts/counted_lines.py`). Only a file whose first line starts with `//! Generated` is exempt,
+  and there is no list of exceptions.
 - **No warnings, and none silenced.** Clippy runs with `-D warnings`; fix what it says rather than
   adding `#[allow]`.
 - **Unsafe stays at native boundaries**: JNI in `awnative`, and sherpa C ownership in the dedicated

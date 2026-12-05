@@ -435,6 +435,15 @@ val checkNativeDeclarations = tasks.register<Exec>("checkNativeDeclarations") {
 }
 tasks.named("check") { dependsOn(checkNativeDeclarations) }
 
+// The counted-line rule of the 500-line file limit (scripts/counted_lines.py), which the JVM ledger
+// and :lib:rust:checkRustLineLimit both apply.
+val testCountedLines = tasks.register<Exec>("testCountedLines") {
+    group = "verification"
+    description = "Runs the counted-line rule's unit tests, for Kotlin and Java and for Rust."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_counted_lines.py")
+}
+
 // Ratchet for the hand-written production JVM files: each file's counted lines against its budget in
 // docs/jvm-ledger.tsv. It reads the source only, so it needs no APK.
 val testJvmLedger = tasks.register<Exec>("testJvmLedger") {
@@ -446,7 +455,7 @@ val testJvmLedger = tasks.register<Exec>("testJvmLedger") {
 val checkJvmLedger = tasks.register<Exec>("checkJvmLedger") {
     group = "verification"
     description = "Rejects production JVM files that have no ledger row or are over or under their budget."
-    dependsOn(testJvmLedger)
+    dependsOn(testCountedLines, testJvmLedger)
     workingDir(rootDir)
     commandLine("python3", "-I", "-B", "scripts/jvm-ledger.py", "--check")
 }
