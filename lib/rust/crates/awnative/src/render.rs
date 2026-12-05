@@ -71,6 +71,33 @@ pub fn create(
     })))
 }
 
+/// Draws with the platform's fallback faces `faces[i]` of `paths[i]` for `scripts[i]` from now on,
+/// in place of those it was made with, and draws what it showed again with them. A renderer made
+/// while only some scripts' faces were known gets the rest this way (E73). A closed renderer
+/// ignores them: the faces come from another thread, which may find it closed.
+pub fn fallbacks(
+    native: i64,
+    paths: &[Vec<u16>],
+    faces: &[i32],
+    scripts: &[Vec<u16>],
+) -> Result<()> {
+    if native == 0 {
+        return Ok(());
+    }
+    let fallbacks = crate::render_fonts::fallbacks(paths, faces, scripts)?;
+    session(native, |s| {
+        s.fonts.fallbacks = fallbacks;
+        s.text = Some(render::text::Text::shared(s.fonts.clone()));
+        // The chrome's raster is made again, with them, when it next draws.
+        s.bitmap = None;
+        #[cfg(target_os = "android")]
+        if let Some(worker) = &s.worker {
+            worker.fonts(s.fonts.clone());
+        }
+        Ok(())
+    })
+}
+
 /// Runs `body` on the renderer behind `native`, locked; a closed renderer throws.
 pub(crate) fn session<R>(native: i64, body: impl FnOnce(&mut Session) -> Result<R>) -> Result<R> {
     // SAFETY: the synchronized Kotlin wrapper holds the renderer while it calls, and frees it

@@ -49,6 +49,17 @@ pub const RENDER_NATIVE: Class = Class {
             Return::Long,
         ),
         method("close", "", &[HANDLE_PARAM], Return::Unit),
+        method(
+            "fallbacks",
+            "",
+            &[
+                HANDLE_PARAM,
+                ("fallbackPaths", STRINGS),
+                ("fallbackFaces", INTS),
+                ("fallbackScripts", STRINGS),
+            ],
+            Return::Unit,
+        ),
         // The settings screens (render_settings.rs): each call gives back the screens' reply.
         method(
             "settings",

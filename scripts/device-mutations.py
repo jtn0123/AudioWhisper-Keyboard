@@ -58,11 +58,11 @@ CASES = {
     ],
     # The script fallback faces RendererFonts asks the platform for (the Rust half: script-fallback-mutations.py).
     'fonts': [
-        ('nothing-sampled', FONTS, 'in samples) if (text.isNotEmpty()) {', 'in samples) if (text.isEmpty()) {'),
+        ('nothing-sampled', FONTS, '        if (text.isEmpty()) return\n', '        if (text.isNotEmpty()) return\n'),
         ('regular-weight-only', FONTS, 'private val WEIGHTS = intArrayOf(400, 700)', 'private val WEIGHTS = intArrayOf(400)'),
         ('collection-face-dropped', FONTS, '.merge(path to font.ttcIndex, 1, Int::plus)', '.merge(path to 0, 1, Int::plus)'),
-        ('script-long-names', FONTS, 'scripts().associate { UScript.getShortName(it) to sample(it) }',
-         'scripts().associate { UScript.getName(it) to sample(it) }'),
+        ('script-long-names', FONTS, 'Triple(it.key.first, it.key.second, UScript.getShortName(script))',
+         'Triple(it.key.first, it.key.second, UScript.getName(script))'),
     ],
 }
 

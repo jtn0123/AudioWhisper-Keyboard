@@ -64,6 +64,17 @@ impl Raster {
         }
     }
 
+    /// Draws with `fonts` from now on, as one made with them would: what was laid out, fitted or
+    /// drawn with the old ones goes, and the next frame must be drawn whole. A keyboard made while
+    /// only its subtypes' scripts' faces were known gets the rest this way (E73).
+    pub fn set_fonts(&mut self, fonts: impl Into<crate::text::Fonts>) {
+        self.text = Text::shared(fonts);
+        self.layouts.clear();
+        self.under = None;
+        self.images = Default::default();
+        self.fits = Default::default();
+    }
+
     pub fn pixels(&self) -> &[u8] {
         self.pixmap.data_as_u8_slice()
     }

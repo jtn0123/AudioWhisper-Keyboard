@@ -22,6 +22,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
+import android.icu.lang.UScript
+import android.icu.util.ULocale
 import android.os.Handler
 import android.util.Log
 import androidx.core.os.UserManagerCompat
@@ -29,7 +31,9 @@ import com.jtn0123.audiowhisper.render.RendererFonts
 import dev.patrickgold.florisboard.app.FlorisPreferenceModel
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardManager
+import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.core.SubtypeManager
+import dev.patrickgold.florisboard.ime.core.SubtypeSession
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
 import dev.patrickgold.florisboard.ime.editor.EditorInstance
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardManager
@@ -50,6 +54,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.florisboard.lib.kotlin.io.deleteContentsRecursively
 import org.florisboard.lib.kotlin.tryOrNull
+import java.io.File
 import java.lang.ref.WeakReference
 
 /**
@@ -88,8 +93,12 @@ class FlorisApplication : Application() {
             )
             CrashUtility.install(this)
             FlorisEmojiCompat.init(this)
-            // Asking the platform for each script's faces takes ~50 ms; the first keyboard waits only for what is left.
-            scope.launch { RendererFonts.system }
+            // Asking the platform for each script's faces takes 0.6 to 1.3 s, 0.4 to 1.0 s of it CPU, in
+            // a process that has just started on the emulator; reading the kept answer takes 0.1 to
+            // 0.33 s (docs/fresh-process-start.md). It is kept in device-protected storage, which
+            // direct boot can read too.
+            val fonts = File(createDeviceProtectedStorageContext().noBackupFilesDir, "renderer-fonts")
+            scope.launch { RendererFonts.load(fonts, ::enabledScripts) }
 
             if (!UserManagerCompat.isUserUnlocked(this)) {
                 cacheDir?.deleteContentsRecursively()
@@ -118,6 +127,15 @@ class FlorisApplication : Application() {
         extensionManager.value.init()
         clipboardManager.value.initialize()
         DictionaryManager.init(this)
+    }
+
+    /** The scripts the enabled subtypes' languages are written in, once the settings are loaded. */
+    private fun enabledScripts(): Set<Int>? {
+        if (!preferenceStoreLoaded.value) return null
+        val prefs by FlorisPreferenceStore
+        val subtypes = SubtypeSession().load(prefs.localization.subtypes.get()).list.map { it.subtype }
+        return subtypes.ifEmpty { listOf(Subtype.DEFAULT) }.flatMap { it.locales() }
+            .flatMap { UScript.getCode(ULocale.forLanguageTag(it.languageTag()))?.asList().orEmpty() }.toSet()
     }
 
     private inner class BootComplete : BroadcastReceiver() {

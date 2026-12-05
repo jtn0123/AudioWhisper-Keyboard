@@ -90,6 +90,11 @@ impl Hybrid {
         })
     }
 
+    /// Draws with `fonts` from now on ([`Raster::set_fonts`]); each frame is drawn whole anyway.
+    pub fn set_fonts(&mut self, fonts: impl Into<crate::text::Fonts>) {
+        self.raster.set_fonts(fonts);
+    }
+
     /// Returns CPU scene encoding time and submission-to-completion wall time, in nanoseconds.
     /// Completion includes the driver wait; it is not a GPU timestamp-query measurement.
     pub fn draw(&mut self, scene: &Scene) -> Result<(u128, u128), String> {

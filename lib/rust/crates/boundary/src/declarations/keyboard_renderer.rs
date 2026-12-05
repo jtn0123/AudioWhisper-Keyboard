@@ -42,6 +42,13 @@ pub const KEYBOARD_RENDERER: Api = Api {
         ..HANDLE
     }),
     members: &[
+        member(
+            "fallbacks",
+            "Draws with the platform's fallback faces from now on, in place of those it was made \
+             with, as [fallbackPaths], [fallbackFaces] and [fallbackScripts] are to the \
+             constructor, and draws what it shows again with them. A closed renderer ignores \
+             them, unlike every other call: they come from the thread that asked the platform.",
+        ),
         with(
             "settings",
             "The settings screens' reply to [operation] with its [input].",

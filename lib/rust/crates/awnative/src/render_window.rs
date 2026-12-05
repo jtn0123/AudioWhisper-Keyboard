@@ -135,12 +135,13 @@ impl Window {
     }
 }
 
-/// The next scene to draw, with its touch time, Choreographer frame time and vsync id, and the
-/// size the surface was resized to.
+/// The next scene to draw, with its touch time, Choreographer frame time and vsync id, the size
+/// the surface was resized to, and the fonts to draw with from now on.
 #[derive(Debug, Default)]
 struct Pending {
     next: Option<(Scene, i64, i64, i64)>,
     resize: Option<Size>,
+    fonts: Option<render::text::Fonts>,
     stop: bool,
 }
 
@@ -250,6 +251,14 @@ impl Worker {
         lock.lock().unwrap_or_else(|e| e.into_inner()).next = Some((scene, touch, frame, vsync));
         ready.notify_one();
     }
+
+    /// Draws with `fonts` from now on: the thread redraws what it last drew with them, whole,
+    /// unless a newer scene has come (E73).
+    pub fn fonts(&self, fonts: render::text::Fonts) {
+        let (lock, ready) = &*self.shared;
+        lock.lock().unwrap_or_else(|e| e.into_inner()).fonts = Some(fonts);
+        ready.notify_one();
+    }
 }
 
 impl Drop for Worker {
@@ -266,7 +275,7 @@ impl Drop for Worker {
 fn run(
     window: Window,
     shared: Arc<(Mutex<Pending>, Condvar)>,
-    fonts: render::text::Fonts,
+    mut fonts: render::text::Fonts,
     width: u16,
     height: u16,
     hybrid: bool,
@@ -306,7 +315,11 @@ fn run(
     let (lock, ready) = &*shared;
     loop {
         let mut pending = lock.lock().unwrap_or_else(|e| e.into_inner());
-        while pending.next.is_none() && pending.resize.is_none() && !pending.stop {
+        while pending.next.is_none()
+            && pending.resize.is_none()
+            && pending.fonts.is_none()
+            && !pending.stop
+        {
             pending = ready.wait(pending).unwrap_or_else(|e| e.into_inner());
         }
         if pending.stop {
@@ -314,7 +327,21 @@ fn run(
         }
         let resized = pending.resize.take();
         let newest = pending.next.take();
+        let replaced = pending.fonts.take();
         drop(pending);
+        // What was drawn with the old fonts is drawn again, whole, with the new ones.
+        let mut again = None;
+        if let Some(replaced) = replaced {
+            fonts = replaced;
+            engine.set_fonts(fonts.clone());
+            let drawn = std::mem::take(&mut previous);
+            let size = (drawn.width, drawn.buffer_height());
+            again = (drawn.width != 0).then_some(((drawn, 0, 0, -1), size));
+            log(&format!(
+                "fonts replaced fallbacks={}",
+                fonts.fallbacks.len()
+            ));
+        }
         if let Some(size) = resized {
             // The presenter holds buffers of the old size, so it goes before they change.
             presenter = None;
@@ -341,7 +368,7 @@ fn run(
             (next, size)
         });
         // A scene its buffers do not fit yet is held until a resize makes them its size.
-        let Some((scene, touch, frame, vsync)) = sizing.wake(resized, newest) else {
+        let Some((scene, touch, frame, vsync)) = sizing.redraw(resized, newest, again) else {
             continue;
         };
         let regions = previous.damage_regions(&scene);
@@ -482,6 +509,14 @@ enum Engine {
 }
 
 impl Engine {
+    fn set_fonts(&mut self, fonts: render::text::Fonts) {
+        match self {
+            Self::Cpu(raster) => raster.set_fonts(fonts),
+            #[cfg(feature = "hybrid")]
+            Self::Hybrid(gpu) => gpu.set_fonts(fonts),
+        }
+    }
+
     /// The CPU renderer, which draws into memory this side presents; None for the GPU's.
     fn cpu(&mut self) -> Option<&mut Raster> {
         match self {

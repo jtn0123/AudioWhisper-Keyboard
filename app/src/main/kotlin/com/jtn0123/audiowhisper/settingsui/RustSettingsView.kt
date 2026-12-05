@@ -43,7 +43,7 @@ internal class RustSettingsView(context: Context) : FrameLayout(context), Surfac
     private lateinit var keyRecorder: SettingsKeyRecorder
     private lateinit var setup: SettingsSetup
     var backAvailability: (Boolean) -> Unit = {}
-    private val native = RendererFonts.system.renderer()
+    private val native = RendererFonts.renderer()
     private val surface = SurfaceView(context)
     private val endpoint = SettingsInputView(context, this)
     private val selectionMenu = SettingsSelectionMenu(endpoint, this)

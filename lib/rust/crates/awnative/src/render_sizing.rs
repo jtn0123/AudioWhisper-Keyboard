@@ -46,6 +46,17 @@ impl<S> Sizing<S> {
             }
         }
     }
+    /// As [`Sizing::wake`], when what was `drawn` last must be drawn again, as after the fonts
+    /// change: it is, unless a newer scene came or one is held, which is drawn or held instead.
+    pub(crate) fn redraw(
+        &mut self,
+        resized: Option<Size>,
+        newest: Option<(S, Size)>,
+        drawn: Option<(S, Size)>,
+    ) -> Option<S> {
+        let newest = newest.or_else(|| self.held.take()).or(drawn);
+        self.wake(resized, newest)
+    }
 }
 
 #[cfg(test)]
@@ -161,5 +172,44 @@ mod tests {
         let mut sizing = Sizing::<&str>::new((100, 140));
         assert_eq!(sizing.wake(Some((100, 200)), None), None);
         assert_eq!(sizing.wake(None, Some(("fits", (100, 200)))), Some("fits"));
+    }
+    /// E73: a keyboard given the rest of its fonts draws what it last drew again with them.
+    #[test]
+    fn what_was_drawn_is_drawn_again_when_nothing_newer_came() {
+        let mut sizing = Sizing::new((100, 140));
+        let drawn = Some(("drawn", (100, 140)));
+        assert_eq!(sizing.redraw(None, None, drawn), Some("drawn"));
+    }
+
+    #[test]
+    fn a_newer_scene_is_drawn_instead_of_what_was_drawn() {
+        let mut sizing = Sizing::new((100, 140));
+        let (newer, drawn) = (Some(("newer", (100, 140))), Some(("drawn", (100, 140))));
+        assert_eq!(sizing.redraw(None, newer, drawn), Some("newer"));
+        assert_eq!(sizing.wake(None, None), None, "what was drawn is not kept");
+    }
+
+    /// A scene held for a resize is newer than what was drawn: it stays held, and is drawn once
+    /// the buffers fit it, rather than what was drawn taking its place.
+    #[test]
+    fn a_held_scene_is_not_replaced_by_what_was_drawn() {
+        let mut sizing = Sizing::new((100, 140));
+        assert_eq!(sizing.wake(None, Some(("held", (100, 200)))), None);
+        assert_eq!(sizing.redraw(None, None, Some(("drawn", (100, 140)))), None);
+        assert_eq!(sizing.wake(Some((100, 200)), None), Some("held"));
+        let mut sizing = Sizing::new((100, 140));
+        assert_eq!(sizing.wake(None, Some(("held", (100, 200)))), None);
+        let drawn = Some(("drawn", (100, 140)));
+        assert_eq!(sizing.redraw(Some((100, 200)), None, drawn), Some("held"));
+    }
+
+    #[test]
+    fn with_nothing_drawn_a_redraw_is_a_wake() {
+        let mut sizing = Sizing::<&str>::new((100, 140));
+        assert_eq!(sizing.redraw(None, None, None), None);
+        assert_eq!(
+            sizing.redraw(None, Some(("fits", (100, 140))), None),
+            Some("fits")
+        );
     }
 }

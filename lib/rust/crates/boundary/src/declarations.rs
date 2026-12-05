@@ -10,6 +10,7 @@ mod dictation_edges;
 mod dictation_session;
 mod editor;
 mod emoji;
+mod font_cache;
 mod gestures;
 mod gif;
 mod gif_session;
@@ -101,6 +102,7 @@ pub const CLASSES: &[Class] = &[
     ime_theme::IME_THEME_NATIVE,
     ime_subtype::IME_SUBTYPES_NATIVE,
     render::RENDER_NATIVE,
+    font_cache::FONT_CACHE_NATIVE,
     dictation_session::DICTATION_SESSION_NATIVE,
     editor::EDITOR_NATIVE,
     sherpa::SHERPA_NATIVE,
@@ -161,6 +163,7 @@ pub const APIS: &[Api] = &[
     ime_theme::IME_THEME,
     ime_subtype::IME_SUBTYPES,
     keyboard_renderer::KEYBOARD_RENDERER,
+    font_cache::RENDERER_FONT_CACHE,
     dictation_session::DICTATION_SESSION_PLAN,
     sherpa::DICTATION_AUDIO,
     tts::SHERPA_TTS,

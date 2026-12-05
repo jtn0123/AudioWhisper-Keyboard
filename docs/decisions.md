@@ -1080,3 +1080,23 @@ because its keys are views in the window's frame; ours are in a SurfaceView. The
 sooner first frame from the render thread (E75). **Would change if** the render thread's first
 frame came within a frame of the window's, so the wait would cost almost nothing, or a start were
 found where the gap is long enough to outweigh the delay.
+
+## The renderer's fallback faces are kept between processes (2026-12-05)
+
+The Rust renderer draws each script with the face Android's own fallback picks for it. Asking
+for that, by shaping a sample of every script, takes 0.6 to 1.3 s of a process that has just
+started. When the process started at the focus, after a reinstall or an update, the keyboard's
+first frame waited 0.5 to 0.9 s of it (E73, [fresh-process-start](fresh-process-start.md)). The
+answer is now kept in a file in the app's device-protected storage. Its key is made of
+everything the answer depends on: the build's fingerprint, the ICU and Unicode versions, the
+default locales, the question's own revision, and every listed font's path, face, size and
+modification time. The file is read only when it is whole, its key matches and every face is in
+a listed file; anything else asks again. A key from `fonts.xml` alone was rejected: updated
+fonts are installed as new files without an OTA. Leaving the app's version out of the key is
+deliberate, because E73's path follows an update. A change to how the question is asked bumps
+its revision instead, and the device check catches a missed bump. When the platform must be
+asked, the enabled subtypes' scripts come first. The first keyboard is made with their faces and
+given the rest, rather than waiting for all 205 scripts.
+The file's format and key are Rust, tested on the host; Kotlin only asks Android. **Would
+change if** a device were found whose fallback answer changes with something not in the key;
+that thing then joins the key.

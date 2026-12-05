@@ -3,14 +3,17 @@
 2026-12-05. Branch `fix/first-frame-window`, from 0359d8c34. It owes E73: after the keyboard is
 reinstalled or updated, Android starts its service only when input next starts. On that path the
 first frame posted has no keys, and the window shows the smartbar over a plain key area until
-they come. This page gives the cause, written before any fix, and what a fix needs. No fix is
-committed: none is contained (see [what a fix needs](#what-a-fix-needs)).
+they come. This page gives the cause, written before any fix, and what a fix needs (see
+[what a fix needs](#what-a-fix-needs)). The window is to show nothing until the layouts come,
+bounded. The fix is committed a part at a time, the fonts first
+([part 3, the fonts kept](#part-3-the-fonts-kept)).
 
 1. [Method](#method)
 2. [Where the time goes](#where-the-time-goes)
 3. [When the layouts arrive](#when-the-layouts-arrive)
 4. [The cause](#the-cause)
 5. [What a fix needs](#what-a-fix-needs)
+6. [Part 3, the fonts kept](#part-3-the-fonts-kept)
 
 ## Method
 
@@ -122,3 +125,109 @@ Three parts. None is contained on its own:
 Part 1 depends on the fonts staying slow, part 2 is a choice of what the window shows, and part 3
 changes when it shows. E73 stays owed until that choice is made, then the fix, then five such
 starts recorded again.
+
+## Part 3, the fonts kept
+
+**What changed.** `RendererFonts.load` still runs off the main thread as the application is
+created. It now keeps the platform's answer in a file, `no_backup/renderer-fonts`, in the app's
+device-protected storage. Direct boot can read that, and it is not backed up. A process that finds
+an answer kept for the device's font set uses it and asks the platform nothing.
+
+Otherwise it asks a script at a time:
+
+1. Latin first.
+2. Once the settings are loaded, the enabled subtypes' scripts.
+3. Then the rest.
+
+A keyboard made before the whole answer waits only for its subtypes' scripts. It is given the rest
+when they come, and its render thread draws what it last showed again with them. The whole answer
+is then kept.
+
+The file's format and the key rule are Rust, tested on the host (`render::font_cache`). Kotlin only
+lists the fonts and asks Android. The file holds the key and, for each face, its script code,
+collection index and path. Nothing else.
+
+**The key** must change whenever the answer could, so it is made of everything the answer depends
+on:
+
+- **The build's fingerprint.** An OTA changes it, and with it `fonts.xml`'s fallback order and
+  the system's fonts.
+- **The ICU and Unicode versions.** Each script's sample is drawn from them, and an update of the
+  i18n module can change them without an OTA.
+- **The default locales.** They choose among a CJK collection's faces.
+- **The question itself.** That is the weights it shapes at, its sample size and its revision
+  (`PROBE`), which changes with any change to how it asks.
+- **Every font the platform lists.** That is each one's path, face index, size and modification
+  time in nanoseconds. Android 12's updatable fonts install an updated font as a new file, and a
+  file replaced in place keeps its path but not its size and time.
+
+The inputs are hashed with their lengths, and the fonts in sorted order, so the listing's order
+does not matter. The app's version is left out on purpose. E73's path follows an update, and an
+update that changes how the question is asked bumps `PROBE`. The device check
+(`RendererFontsDevice`) compares the answer a process got, kept or asked a script at a time, with
+the platform's asked all at once. So a change that forgot the bump fails there.
+
+The key would miss only a font file rewritten in place to its old size and modification time.
+The platform's own updates never do that.
+
+**Validated on read.** The file is used only when:
+
+- every line is well formed;
+- its version and key are this font set's;
+- every face is in a file the platform lists now;
+- it ends where it says.
+
+A file over 1 MiB is not read. A refused or missing file means the platform is asked again, and
+the new answer replaces the file. The file is written beside its place and renamed into it.
+
+**Measured.** Two temporary builds, never committed, logged fixed words with times:
+
+- **A** is the commit before this change, which records E73's cause.
+- **B** is this change.
+
+They were installed and recorded alternately on emulator-5558 by E72's method. The host was loaded
+by other work throughout, at load averages of 6 to 9.
+
+**Fresh starts.** There were five of each kind: A; B with an answer kept; and B with the kept file
+deleted after the install, so it had to ask. Times are from the process's start. On this path the
+process starts at the focus, and the system's show request is no fixed point: on some starts it
+came after the first traversal, on others during it. Times are in ms:
+
+| | A | B, kept | B, asked |
+|---|---|---|---|
+| Keys visible | 1,347–1,598 (mean 1,489) | 1,054–1,281 (1,183) | 1,165–1,286 (1,216) |
+| Main thread's wait for the fonts | 493–839 | 0–76 | 0–93 |
+| Window shown without keys | 0–114 | 184–327 | 223–366 |
+| of which black | 0 (no start) | 34 (1 of 5) | 43–126 (3 of 5) |
+| Answer ready, wall (CPU) | 793–1,110 (378–563) | 165–330 (44–78) | 807–1,882 (277–690) |
+
+In B, asking, the first keyboard was made with 1 to 13 faces: those of the scripts probed before
+the settings were loaded. It was given all 139 between 0.8 and 1.9 s. Every start ended with the
+same 139 faces.
+
+**Cold and warm starts.** There were 10 cold and 3 warm pairs, B with its answer kept. Times are
+from the system's show request, in ms:
+
+| | A | B |
+|---|---|---|
+| Cold, keys visible | 245–678 (median 283) | 228–937 (median 269) |
+| Cold, window shown without keys | 0–137 | 0–138 |
+| Warm, keys visible | 148–1,422 (median 169) | 136–169 (median 161) |
+| Black | 0 | 0 |
+| Main thread's wait for the fonts | 0 | 0 |
+| Answer ready at the process's start, wall (CPU) | 632–1,301 (398–960) | 96–260 (57–189) |
+
+On these paths the fonts were in long before the keyboard was shown, as before, and nothing else
+changed. Each column's slowest starts, A's cold 678 and warm 1,422 and B's cold 937, are the
+render thread's first frame posting 0.4 to 0.8 s after the keys were computed.
+
+Before, the probe took 0.6 to 1.3 s of a just-started process, 0.4 to 1.0 s of it CPU. Now
+reading the kept answer takes 0.1 to 0.33 s, 0.04 to 0.19 s of it CPU. That includes listing the
+platform's fonts for the key.
+
+**What it leaves.** As [what a fix needs](#what-a-fix-needs) said, the keys come about 0.3 s
+sooner on this path, but nothing brings the layouts sooner. So the window shows the smartbar over
+a plain key area for longer: 184 to 366 ms, against 0 to 114. On four of the ten B starts it also
+showed black for 34 to 126 ms. By the timing, that is the surface's area before the render
+thread's first frame. The window's own frame now comes up to about 110 ms before that frame,
+where A's wait for the fonts had held it back. Parts 1 and 2 come next.

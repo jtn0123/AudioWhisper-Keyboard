@@ -38,6 +38,7 @@ mod render_accessibility;
 #[cfg(test)]
 mod render_bubble_tests;
 mod render_content;
+mod render_font_cache;
 mod render_fonts;
 mod render_input;
 mod render_profile;

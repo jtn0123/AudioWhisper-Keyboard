@@ -61,9 +61,14 @@ the circle drew as `.notdef`. This happened on main and on the subtype branch al
   index, and the script's ISO 15924 code. Faces are listed most-used first.
 * The base list is the same as before; it only moved out of `RustKeyboardView`.
 
-It runs once per process and is kept (`RendererFonts.system`). On the emulator it takes 45 to
-63 ms. `FlorisApplication.onCreate` starts it off the main thread, so the first keyboard waits
-only for whatever is left.
+`FlorisApplication.onCreate` starts it off the main thread. In a process that has just started
+on the emulator it takes 0.6 to 1.3 s, 0.4 to 1.0 s of it CPU. The 45 to 63 ms first measured
+here was the query repeated in a process already warm. The first keyboard of a process started
+at the focus used to wait most of that (E73). The answer is now kept in the app's files, keyed by
+the device's font set, so it is asked once for each font set rather than once for each process.
+When it must be asked, the enabled subtypes' scripts come first, so the first keyboard waits only
+for those and is given the rest when it comes. See
+[fresh-process-start](fresh-process-start.md#part-3-the-fonts-kept).
 
 The script list is not taken from the fonts' language tags. Some tags name a script variant
 that no character carries. Syriac's Syre, Syrj and Syrn are the cases found: the first version
@@ -215,7 +220,10 @@ device's: all 187 non-base Noto faces from the emulator, against the 139 the dev
 Registering the fallbacks (`Text::shared`) takes 0.10 ms at the median against 0.00 without
 them, once for each renderer.
 
-Each `RendererFonts` query also costs 45 to 63 ms of a background thread, once for each process.
+Asking the platform costs 0.6 to 1.3 s of a background thread in a process that has just started,
+0.4 to 1.0 s of it CPU, once for each font set. A process that finds the answer kept reads it in
+0.1 to 0.33 s, 0.04 to 0.19 s of it CPU
+([fresh-process-start](fresh-process-start.md#part-3-the-fonts-kept)).
 
 ## What stays owed
 

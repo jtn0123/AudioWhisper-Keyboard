@@ -43,7 +43,7 @@ internal data class KeyboardSnapshot(
 class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.Callback, Choreographer.FrameCallback {
     private val manager by context.keyboardManager()
     private val nlp by context.nlpManager()
-    private val native = RendererFonts.system.renderer()
+    private val native = RendererFonts.renderer()
     private val surface = SurfaceView(context)
     private val choreographer = Choreographer.getInstance()
     private val gestureHost = RendererGestureHost(context, native)

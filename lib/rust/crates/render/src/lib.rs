@@ -10,6 +10,7 @@ mod bubble_cache;
 mod bubble_frame;
 mod color_glyphs;
 pub mod compose_velocity;
+pub mod font_cache;
 pub(crate) mod font_fallback;
 pub mod gesture_config;
 mod glide_touch;
