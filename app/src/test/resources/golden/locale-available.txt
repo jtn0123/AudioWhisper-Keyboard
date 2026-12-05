@@ -1,0 +1,16 @@
+# locale-available: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 3000
+digest c16ac6faab4319d0
+at 1 664d559c66c4c004
+at 2 a68c83e494e2b0ef
+at 4 da916a5b188c4bd4
+at 8 49f648e1c593baf0
+at 16 55fe97e81d0abc2f
+at 32 d3148d5a26e70695
+at 64 76d174c4cb1084f2
+at 128 ee041778afde796d
+at 256 caf80e1d74d5c615
+at 512 f264d303b985fea2
+at 1024 71bd79b10f93b76d
+at 2048 f0e30c60d43ebef4

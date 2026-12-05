@@ -1,0 +1,16 @@
+# locale-presets: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 3000
+digest ff20d36150f1bfcc
+at 1 c48e1835159bf1ac
+at 2 241576af28d37b47
+at 4 e36dd2b1a5e821a9
+at 8 95840c38ffbde87e
+at 16 24e4119e70dfdab4
+at 32 1fe0d71603791928
+at 64 b531d755810c35ab
+at 128 b9152d98443d9f45
+at 256 f0f9bdf9515b21d4
+at 512 428562ba1dfc8e38
+at 1024 7ef469db3f4f6d86
+at 2048 8b3ae7a476e12207

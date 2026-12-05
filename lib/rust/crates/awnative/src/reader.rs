@@ -137,20 +137,27 @@ pub fn fits(first: i32, last: i32, top: i32, bottom: i32) -> bool {
 /// How many numbers `offlineVoice` takes for each voice.
 const VOICE_NUMBERS: usize = 4;
 
-/// Which of the engine's voices may read (`voices::offline_voice`), or -1 for none. `locales` is
-/// each voice's language then its country; `numbers` is each voice's needs-network and installed
-/// (1 or 0), quality and latency; `preferred` is the default voice's index, or -1.
+/// Which of the engine's voices may read (`voices::offline_voice`), or -1 for none, for the
+/// language `voices::wanted` picks. `locales` is each voice's language then its country;
+/// `numbers` is each voice's needs-network and installed (1 or 0), quality and latency;
+/// `default_voice` is the engine's default voice's language and country, or nothing without one;
+/// `fallback` is the system locale's; `preferred` is the default voice's index, or -1.
 pub fn offline_voice(
     locales: &[Vec<u16>],
     numbers: &[i32],
-    language: &[u16],
-    country: &[u16],
+    default_voice: &[Vec<u16>],
+    fallback: &[Vec<u16>],
     preferred: i32,
 ) -> Result<i32> {
     let (rows, rest) = numbers.as_chunks::<VOICE_NUMBERS>();
     if !rest.is_empty() || locales.len() != rows.len() * 2 {
         return Err(illegal("two locale parts and four numbers for each voice"));
     }
+    let default_voice = match default_voice {
+        [] => None,
+        parts => Some(locale_parts(parts)?),
+    };
+    let [language, country] = voices::wanted(default_voice, locale_parts(fallback)?);
     let voices: Vec<Facts> = (locales.as_chunks::<2>().0.iter().zip(rows))
         .map(
             |([language, country], &[network, installed, quality, latency])| Facts {
@@ -165,6 +172,14 @@ pub fn offline_voice(
         .collect();
     let preferred = usize::try_from(preferred).ok();
     Ok(voices::offline_voice(&voices, language, country, preferred).map_or(NONE, index))
+}
+
+/// A language and a country, as `offlineVoice` takes each locale.
+fn locale_parts(parts: &[Vec<u16>]) -> Result<[&[u16]; 2]> {
+    match parts {
+        [language, country] => Ok([language, country]),
+        _ => Err(illegal("a language and a country")),
+    }
 }
 
 /// A new speaker key, not pressed.

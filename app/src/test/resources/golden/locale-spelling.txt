@@ -1,0 +1,8 @@
+# locale-spelling: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 8
+digest 71dd6dcfd4cb17aa
+at 1 5eb4894bc760c39a
+at 2 fb856ce53a49f099
+at 4 68726086cca61032
+at 8 71dd6dcfd4cb17aa

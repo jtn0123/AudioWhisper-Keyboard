@@ -50,6 +50,28 @@ pub fn call(op: i32, v: &[Text]) -> Result<Vec<Text>, &'static str> {
                 &v[RAW_VARIANT],
             )]
         }
+        (ops::AVAILABLE_LOCALES, [count, rows @ ..]) => {
+            use wire::utilities::locale::SIZE;
+            let system = usize::try_from(num(count)?)
+                .ok()
+                .and_then(|count| count.checked_mul(SIZE))
+                .filter(|&end| end <= rows.len() && rows.len() % SIZE == 0)
+                .ok_or("invalid locale rows")?;
+            locale::available(&rows[..system], &rows[system..])
+        }
+        (ops::PRESET_ORDER, rows) if rows.len() % locale_display::SIZE == 0 => {
+            locale::preset_order(rows)
+                .into_iter()
+                .map(|index| text(&index.to_string()))
+                .collect()
+        }
+        (ops::LANGUAGE_NAME, [names, rows @ ..]) if rows.len() == 2 * ops::locale::SIZE => {
+            let (named, system) = rows.split_at(ops::locale::SIZE);
+            locale::language_name(names, named, system)
+        }
+        (ops::SPELLING_FOLLOWS_KEYBOARD, [mode]) => {
+            vec![flag::utf16(locale::spelling_follows_keyboard(mode))]
+        }
         (ops::CAPITALIZES, [language]) => vec![flag::utf16(
             !["zh", "ko", "th", "bn", "hi"]
                 .iter()

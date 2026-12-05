@@ -129,25 +129,20 @@ class FlorisLocale private constructor(val base: Locale) {
          *
          */
         fun extendedAvailableLocales(context: Context): List<FlorisLocale> {
-            val systemLocales = installedSystemLocales()
             val extensionManager by context.extensionManager()
-            val systemLocalesSet = buildSet {
-                for (locale in systemLocales) {
-                    add(locale.localeTag())
-                }
-            }.toSet()
-            val extraLocales = buildList {
-                for (languagePackExtension in extensionManager.languagePacks.value ?: listOf()) {
-                    for (languagePackItem in languagePackExtension.items) {
-                        val locale = languagePackItem.locale
-                        if (from(locale.language, locale.country).localeTag() in systemLocalesSet) {
-                            add(locale.localeTag())
-                        }
-                    }
-                }
-            }.toSet()
-            return systemLocales + extraLocales.map { fromTag(it) }
+            val packs = extensionManager.languagePacks.value.orEmpty().flatMap { pack -> pack.items.map { it.locale } }
+            return extendedAvailableLocales(installedSystemLocales(), packs)
         }
+
+        /** [system], then the [packs] locales Rust lists after them (lib/rust/crates/utilities/src/locale.rs). */
+        internal fun extendedAvailableLocales(system: List<FlorisLocale>, packs: List<FlorisLocale>): List<FlorisLocale> {
+            val rows = (system + packs).flatMap { it.parts().asList() }.toTypedArray()
+            return system + UtilityRules.call(UtilityOp.AVAILABLE_LOCALES, "${system.size}", *rows).map(::fromTag)
+        }
+
+        /** The order Rust offers subtype presets of these [locales] in, by their names in the default locale: indices. */
+        fun presetOrder(locales: List<FlorisLocale>): List<Int> = UtilityRules.call(UtilityOp.PRESET_ORDER,
+            *locales.flatMap { it.displayRow(default()).asList() }.toTypedArray()).map(String::toInt)
     }
 
     /**
@@ -182,19 +177,8 @@ class FlorisLocale private constructor(val base: Locale) {
      */
     val variant: String get() = base.variant
 
-    /**
-     * Returns a three-letter abbreviation of this locale's language.
-     *
-     * @see java.util.Locale.getISO3Language
-     */
-    val iso3Language: String get() = base.isO3Language
-
-    /**
-     * Returns a three-letter abbreviation of this locale's country.
-     *
-     * @see java.util.Locale.getISO3Country
-     */
-    val iso3Country: String get() = base.isO3Country
+    /** This locale's [language], [country] and [variant] as a Rust locale row. */
+    fun parts(): Array<String> = with(UtilityLocale) { row(LANGUAGE to language, COUNTRY to country, VARIANT to variant) }
 
     /**
      * Returns true if this language has a capitalization concept, false otherwise.
@@ -271,9 +255,12 @@ class FlorisLocale private constructor(val base: Locale) {
      * @return The display name for this locale. May be an empty string if
      *  [language], [country] and [variant] are not specified.
      */
-    fun displayName(locale: FlorisLocale = default()): String = UtilityRules.call(UtilityOp.LOCALE_DISPLAY_NAME, *with(UtilityLocaleDisplay) {
+    fun displayName(locale: FlorisLocale = default()): String = UtilityRules.call(UtilityOp.LOCALE_DISPLAY_NAME, *displayRow(locale))[0]
+
+    /** This locale's parts' names in [locale], then its parts, as Rust names a locale. */
+    private fun displayRow(locale: FlorisLocale): Array<String> = with(UtilityLocaleDisplay) {
         row(LANGUAGE to displayLanguage(locale), COUNTRY to displayCountry(locale), VARIANT to displayVariant(locale),
-        RAW_LANGUAGE to base.language, RAW_COUNTRY to base.country, RAW_VARIANT to base.variant) })[0]
+        RAW_LANGUAGE to base.language, RAW_COUNTRY to base.country, RAW_VARIANT to base.variant) }
 
     /**
      * Generate a debug string representing this locale. Not to be confused

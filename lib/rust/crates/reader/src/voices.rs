@@ -35,6 +35,12 @@ fn same(a: &[u16], b: &[u16]) -> bool {
         })
 }
 
+/// The language and country a voice is chosen for: the engine's default voice's when it has one,
+/// else the system locale's (`fallback`). Each is a language, then a country.
+pub fn wanted<'a>(default: Option<[&'a [u16]; 2]>, fallback: [&'a [u16]; 2]) -> [&'a [u16]; 2] {
+    default.unwrap_or(fallback)
+}
+
 /// The voice to read with, as an index into `voices`: `preferred` (the engine's default, when the
 /// list has it) if it works offline and speaks `language`; otherwise the offline voice for
 /// `language` that speaks `country` too, then has the best quality, then the lowest latency, then
@@ -97,6 +103,16 @@ mod tests {
         let language: Vec<u16> = language.encode_utf16().collect();
         let country: Vec<u16> = country.encode_utf16().collect();
         offline_voice(&facts(owned), &language, &country, preferred)
+    }
+
+    #[test]
+    fn the_default_voice_names_the_language_else_the_system_does() {
+        let utf16 = |text: &str| -> Vec<u16> { text.encode_utf16().collect() };
+        let (de, at, en, us) = (utf16("de"), utf16("AT"), utf16("en"), utf16("US"));
+        assert_eq!(wanted(Some([&de, &at]), [&en, &us]), [&de[..], &at[..]]);
+        assert_eq!(wanted(None, [&en, &us]), [&en[..], &us[..]]);
+        // A default voice with no country is still the default's: its empty country is kept.
+        assert_eq!(wanted(Some([&de, &[]]), [&en, &us]), [&de[..], &[][..]]);
     }
 
     #[test]

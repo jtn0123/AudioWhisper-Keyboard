@@ -90,7 +90,7 @@ CASES = {
         ('gradle', ':app', '*OfflineVoiceTest')),
     'read-aloud-default-forgotten': (
         OFFLINE_VOICE,
-        'language, country, voices.indexOf(default))', 'language, country, -1)',
+        'fallback, voices.indexOf(default))', 'fallback, -1)',
         ('gradle', ':app', '*OfflineVoiceTest')),
     'quick-reshow-never-retold': (
         IME_WINDOW,

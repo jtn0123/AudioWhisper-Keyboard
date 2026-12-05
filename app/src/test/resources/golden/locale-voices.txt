@@ -1,0 +1,19 @@
+# locale-voices: the answers the frozen Kotlin reference gave (docs/phase6-kotlin-references.md).
+# Their count, the digest after the last, and after each power of two (at N).
+count 20000
+digest 58cd3e3b7bd5e0c9
+at 1 37b991caf1f28c0d
+at 2 dafd5c98ec4f8a45
+at 4 88621ed80b6e42f5
+at 8 ef00c7bbc4c62298
+at 16 dbbdb997cfc424d4
+at 32 5ccd242085bdef99
+at 64 3c60bc8ad5c4d432
+at 128 74c62b8d0f2f333b
+at 256 3d0912ad9a797934
+at 512 3d545aca48595790
+at 1024 e2726179ba56e7fe
+at 2048 edbadd61a5f27cf3
+at 4096 c12fb5d33ef23878
+at 8192 2e7968270d1649ac
+at 16384 ebaaab345ec038e8

@@ -9,7 +9,6 @@ import com.jtn0123.audiowhisper.rust.LayoutCache
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.clipboardManager
 import dev.patrickgold.florisboard.extensionManager
-import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.core.SubtypeEntry
 import dev.patrickgold.florisboard.ime.core.SubtypeFacts
@@ -17,8 +16,9 @@ import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.KEY_LABEL_RESOURCES
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardManager
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
-import dev.patrickgold.florisboard.ime.keyboard.computeLanguageDisplayName
+import dev.patrickgold.florisboard.ime.keyboard.LanguageName
 import dev.patrickgold.florisboard.ime.keyboard.keyLabelResource
+import dev.patrickgold.florisboard.ime.keyboard.subtypeLanguage
 import dev.patrickgold.florisboard.lib.Unicode
 import dev.patrickgold.florisboard.lib.io.ZipUtils
 import dev.patrickgold.florisboard.subtypeManager
@@ -39,7 +39,8 @@ internal class RustKeyGraphs(private val context: Context, private val manager: 
     private val cache = LayoutCache<RustKeyboard>()
     /** Each file read, by its extension and path; null for one that didn't read. Never cleared, as main's weren't. */
     private val texts = HashMap<String, String?>()
-    private var defaultLanguage: Pair<DisplayLanguageNamesIn, String>? = null
+    /** `Subtype.DEFAULT`'s language name, kept apart from the subtype's. */
+    private val defaultLanguage = LanguageName()
 
     fun clear() = cache.clear()
     fun clear(mode: KeyboardMode) = cache.clearMode(mode.value)
@@ -69,16 +70,10 @@ internal class RustKeyGraphs(private val context: Context, private val manager: 
             clipboardManager.canBePasted(clipboardManager.primaryClip), prefs.suggestion.incognitoMode.get().ordinal,
             info.imeOptions.flagNoPersonalizedLearning, subtypeManager.subtypes.size,
             DictationFields.allows(info.inputAttributes),
-            computeLanguageDisplayName(evaluator.subtype.primaryLocale, names), defaultLanguage(names),
+            subtypeLanguage.of(evaluator.subtype.primaryLocale, names), defaultLanguage.of(Subtype.DEFAULT.primaryLocale, names),
             prefs.keyboard.keyHintConfiguration(), subtypeManager.getCurrencySet(evaluator.subtype).slots,
             KEY_LABEL_RESOURCES.map { keyLabelResource(it) { context } })
     }
-
-    /** `Subtype.DEFAULT`'s language name, kept apart from the subtype's one-entry cache. */
-    private fun defaultLanguage(names: DisplayLanguageNamesIn): String =
-        defaultLanguage?.takeIf { it.first == names }?.second ?: Subtype.DEFAULT.primaryLocale
-            .let { if (names == DisplayLanguageNamesIn.NATIVE_LOCALE) it.displayName(it) else it.displayName() }
-            .also { defaultLanguage = names to it }
 
     private fun build(mode: KeyboardMode, facts: SubtypeFacts): Array<String> {
         val layouts = manager.resources.layouts.value

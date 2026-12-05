@@ -20,6 +20,7 @@ import android.service.textservice.SpellCheckerService
 import android.view.textservice.SentenceSuggestionsInfo
 import android.view.textservice.SuggestionsInfo
 import android.view.textservice.TextInfo
+import com.jtn0123.audiowhisper.rust.WireFlag
 import dev.patrickgold.florisboard.app.FlorisPreferenceModel
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.core.Subtype
@@ -29,6 +30,8 @@ import dev.patrickgold.florisboard.ime.nlp.SpellingResult
 import dev.patrickgold.florisboard.lib.FlorisLocale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import org.florisboard.lib.kotlin.UtilityOp
+import org.florisboard.lib.kotlin.UtilityRules
 import org.florisboard.lib.kotlin.map
 
 class FlorisSpellCheckerService : SpellCheckerService() {
@@ -64,14 +67,7 @@ class FlorisSpellCheckerService : SpellCheckerService() {
         }
 
         private fun setupSpellingIfNecessary() {
-            val evaluatedSubtype = when (prefs.spelling.languageMode.get()) {
-                SpellingLanguageMode.USE_KEYBOARD_SUBTYPES -> {
-                    subtypeManager.activeSubtype
-                }
-                else -> {
-                    Subtype.DEFAULT.copy(primaryLocale = FlorisLocale.default())
-                }
-            }
+            val evaluatedSubtype = spellingSubtype(prefs.spelling.languageMode.get()) { subtypeManager.activeSubtype }
 
             if (evaluatedSubtype != cachedSpellingSubtype) {
                 cachedSpellingSubtype = evaluatedSubtype
@@ -130,3 +126,11 @@ class FlorisSpellCheckerService : SpellCheckerService() {
 
     }
 }
+
+/**
+ * The subtype spelling checks in: the keyboard's [active] one, or the default subtype in the system locale, as Rust
+ * says [mode] asks (lib/rust/crates/utilities/src/locale.rs).
+ */
+internal fun spellingSubtype(mode: SpellingLanguageMode, active: () -> Subtype): Subtype =
+    if (WireFlag.decode(UtilityRules.call(UtilityOp.SPELLING_FOLLOWS_KEYBOARD, mode.name)[0])) active()
+    else Subtype.DEFAULT.copy(primaryLocale = FlorisLocale.default())

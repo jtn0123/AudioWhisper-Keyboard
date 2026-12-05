@@ -55,6 +55,9 @@ import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.lib.FlorisLocale
+import org.florisboard.lib.kotlin.UtilityLanguageName
+import org.florisboard.lib.kotlin.UtilityOp
+import org.florisboard.lib.kotlin.UtilityRules
 import dev.patrickgold.florisboard.lib.compose.vectorResource
 import org.florisboard.lib.compose.icons.ForwardDelete
 
@@ -106,26 +109,26 @@ object DefaultComputingEvaluator : ComputingEvaluator {
     override fun slotData(data: KeyData): KeyData? = null
 }
 
-private var cachedDisplayNameState = Triple(FlorisLocale.ROOT, DisplayLanguageNamesIn.SYSTEM_LOCALE, "")
-
 /**
- * Compute language name with a cache to prevent repetitive calling of `locale.displayName()`, which invokes the
- * underlying `LocaleNative.getLanguageName()` method and in turn uses the rather slow ICU data table to look up the
- * language name. This only caches the last display name, but that's more than enough, as a one-time re-computation when
- * the subtype changes does not hurt, the repetitive computation for the same language hurts.
+ * A language key's name, kept until the key Rust gives it changes (lib/rust/crates/utilities/src/locale.rs), since
+ * looking a name up in ICU's tables is slow. Rust says which locale names the language; only the last name is kept,
+ * as a one-time look-up when the subtype changes does not hurt and the same look-up on every compute does.
  */
-internal fun computeLanguageDisplayName(locale: FlorisLocale, displayLanguageNamesIn: DisplayLanguageNamesIn): String {
-    val (cachedLocale, cachedDisplayLanguageNamesIn, cachedDisplayName) = cachedDisplayNameState
-    if (cachedLocale == locale && cachedDisplayLanguageNamesIn == displayLanguageNamesIn) {
-        return cachedDisplayName
+internal class LanguageName {
+    /** The key and the name kept under it; Rust's keys are never empty. */
+    private var kept = "" to ""
+
+    /** [locale]'s name, in its own locale or the system's as [names] asks. */
+    fun of(locale: FlorisLocale, names: DisplayLanguageNamesIn): String {
+        val row = UtilityRules.call(UtilityOp.LANGUAGE_NAME, names.name, *locale.parts(), *FlorisLocale.default().parts())
+        if (kept.first != row[UtilityLanguageName.KEY]) kept = row[UtilityLanguageName.KEY] to
+            if (com.jtn0123.audiowhisper.rust.WireFlag.decode(row[UtilityLanguageName.OWN])) locale.displayName(locale) else locale.displayName()
+        return kept.second
     }
-    val displayName = when (displayLanguageNamesIn) {
-        DisplayLanguageNamesIn.SYSTEM_LOCALE -> locale.displayName()
-        DisplayLanguageNamesIn.NATIVE_LOCALE -> locale.displayName(locale)
-    }
-    cachedDisplayNameState = Triple(locale, displayLanguageNamesIn, displayName)
-    return displayName
 }
+
+/** The subtype's language name, as the language key shows it. */
+internal val subtypeLanguage = LanguageName()
 
 fun ComputingEvaluator.computeLabel(data: KeyData): String? {
     val token = com.jtn0123.audiowhisper.rust.InputRules.visual(longArrayOf(
@@ -133,7 +136,7 @@ fun ComputingEvaluator.computeLabel(data: KeyData): String? {
     return when (token) {
         0 -> null
         1 -> data.asString(isForDisplay = true)
-        2 -> computeLanguageDisplayName(subtype.primaryLocale, displayLanguageNamesIn())
+        2 -> subtypeLanguage.of(subtype.primaryLocale, displayLanguageNamesIn())
         else -> keyLabelResource(token) { context() }
     }
 }

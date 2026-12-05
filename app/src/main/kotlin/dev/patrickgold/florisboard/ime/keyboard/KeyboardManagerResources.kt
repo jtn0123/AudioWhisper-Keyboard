@@ -25,6 +25,7 @@ import dev.patrickgold.florisboard.ime.core.SubtypePreset
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
 import dev.patrickgold.florisboard.ime.text.composing.Composer
+import dev.patrickgold.florisboard.lib.FlorisLocale
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,14 +87,7 @@ class KeyboardManagerResources(context: Context, private val scope: CoroutineSco
             }
             localSubtypePresets.addAll(keyboardExtension.subtypePresets)
         }
-        localSubtypePresets.sortBy { it.locale.displayName() }
-        for (languageCode in listOf("en-CA", "en-AU", "en-UK", "en-US")) {
-            val index: Int = localSubtypePresets.indexOfFirst { it.locale.languageTag() == languageCode }
-            if (index > 0) {
-                localSubtypePresets.add(0, localSubtypePresets.removeAt(index))
-            }
-        }
-        subtypePresets.postValue(localSubtypePresets)
+        subtypePresets.postValue(FlorisLocale.presetOrder(localSubtypePresets.map { it.locale }).map(localSubtypePresets::get))
         composers.postValue(localComposers)
         currencySets.postValue(localCurrencySets)
         layouts.postValue(localLayouts)

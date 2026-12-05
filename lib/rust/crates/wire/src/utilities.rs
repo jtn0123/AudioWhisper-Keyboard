@@ -37,6 +37,39 @@ crate::declare! {
         VALIDATE = 14,
         /// A [`mime_request`] row, then a [`mime_facts`] row for each input: a flag.
         MIME_MATCH = 15,
+        /// How many system locales there are, then a [`locale`] row for each and for each
+        /// language pack locale: the tags the language picker lists after the system's.
+        AVAILABLE_LOCALES = 16,
+        /// A [`locale_display`] row for each subtype preset: the presets' indices in the order
+        /// they are offered.
+        PRESET_ORDER = 17,
+        /// A [`UtilityNamesIn`](NAMES_IN), then a [`locale`] row for the locale to name and one
+        /// for the system's: a [`language_name`] row.
+        LANGUAGE_NAME = 18,
+        /// A [`UtilitySpellingMode`](SPELLING_MODES): a flag of whether spelling follows the
+        /// keyboard's subtype rather than the system locale.
+        SPELLING_FOLLOWS_KEYBOARD = 19,
+    }
+}
+
+crate::declare! {
+    /// The locale language names are shown in: the `localization__display_language_names_in`
+    /// setting's values.
+    pub const NAMES_IN: object UtilityNamesIn(str) {
+        /// The system's.
+        SYSTEM_LOCALE = "SYSTEM_LOCALE",
+        /// The named language's own.
+        NATIVE_LOCALE = "NATIVE_LOCALE",
+    }
+}
+
+crate::declare! {
+    /// Which languages spelling checks: the `spelling__language_mode` setting's values.
+    pub const SPELLING_MODES: object UtilitySpellingMode(str) {
+        /// The system's locale.
+        USE_SYSTEM_LANGUAGES = "USE_SYSTEM_LANGUAGES",
+        /// The keyboard's active subtype.
+        USE_KEYBOARD_SUBTYPES = "USE_KEYBOARD_SUBTYPES",
     }
 }
 
@@ -216,6 +249,18 @@ pub mod locale_display {
     }
 }
 
+/// How a language is named.
+pub mod language_name {
+    crate::declare! {
+        /// How a language is named: a flag of whether in its own locale (else the system's), and
+        /// the key a name made this way is kept under, which changes whenever the name would.
+        pub const FIELDS: fields UtilityLanguageName {
+            OWN,
+            KEY,
+        }
+    }
+}
+
 /// A version.
 pub mod version {
     crate::declare! {
@@ -269,6 +314,8 @@ pub const GROUPS: &[&crate::Group] = &[
     &RULES,
     &VALIDITY,
     &VERSION_STATUS,
+    &NAMES_IN,
+    &SPELLING_MODES,
     &mime_filter::FIELDS,
     &mime_input::FIELDS,
     &mime_request::FIELDS,
@@ -279,6 +326,7 @@ pub const GROUPS: &[&crate::Group] = &[
     &locale::FIELDS,
     &locale_tag::FIELDS,
     &locale_display::FIELDS,
+    &language_name::FIELDS,
     &version::FIELDS,
     &version_plan::FIELDS,
     &validation::FIELDS,

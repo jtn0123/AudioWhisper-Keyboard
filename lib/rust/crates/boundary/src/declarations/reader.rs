@@ -91,8 +91,8 @@ pub const READER_NATIVE: Class = Class {
             &[
                 ("locales", Param::Strings),
                 ("numbers", INTS),
-                ("language", Param::String),
-                ("country", Param::String),
+                ("defaultVoice", Param::Strings),
+                ("fallback", Param::Strings),
                 ("preferred", Param::Int),
             ],
             Return::Int,
@@ -240,13 +240,28 @@ pub const READER_RULES: Api = Api {
                          if (it.installed) 1 else 0, it.quality, it.latency) }.toIntArray()",
                     ),
                 ),
+                arg(
+                    "defaultVoice",
+                    ArgKind::As(
+                        "defaultVoice: VoiceFacts?",
+                        "defaultVoice?.let { arrayOf(it.language, it.country) } ?: emptyArray()",
+                    ),
+                ),
+                arg(
+                    "fallback",
+                    ArgKind::As(
+                        "fallback: java.util.Locale",
+                        "arrayOf(fallback.language, fallback.country)",
+                    ),
+                ),
             ],
             ..rule(
                 "offlineVoice",
-                "Which of [voices] may read text in [language]: the [preferred] one (an index, \
-                 or -1) if it works offline, else the offline one for [language] that best fits \
-                 [country], quality and latency; -1 if every voice for [language] needs the \
-                 network or isn't installed.",
+                "Which of [voices] may read text in the language of [defaultVoice] (the engine's \
+                 default, or null), else of [fallback] (the system locale): the [preferred] one \
+                 (an index, or -1) if it works offline, else the offline one for that language \
+                 that best fits its country, quality and latency; -1 if every voice for the \
+                 language needs the network or isn't installed.",
             )
         },
     ],

@@ -25,13 +25,8 @@ internal object OfflineVoice {
         choose(voices.toList(), default, fallback, ::facts)
 
     /** [choose] for anything [facts] describes. */
-    fun <V> choose(voices: List<V>, default: V?, fallback: Locale, facts: (V) -> ReaderRules.VoiceFacts): V? {
-        val wanted = default?.let(facts)
-        val language = wanted?.language ?: fallback.language
-        val country = wanted?.country ?: fallback.country
-        val index = ReaderRules.offlineVoice(voices.map(facts), language, country, voices.indexOf(default))
-        return voices.getOrNull(index)
-    }
+    fun <V> choose(voices: List<V>, default: V?, fallback: Locale, facts: (V) -> ReaderRules.VoiceFacts): V? =
+        voices.getOrNull(ReaderRules.offlineVoice(voices.map(facts), default?.let(facts), fallback, voices.indexOf(default)))
 
     private fun facts(voice: TtsVoice) = ReaderRules.VoiceFacts(
         language = voice.locale.language,
