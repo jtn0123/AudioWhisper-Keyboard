@@ -174,7 +174,7 @@ class SettingsEntryTest {
         for (path in listOf("src/main/res/xml/method.xml", "src/main/res/xml/spellchecker.xml")) {
             assertEquals(alias.attr("name"), xml(path).attr("settingsActivity"), path)
         }
-        assertEquals<Class<*>>(FlorisAppActivity::class.java, ThemeEditorActivity::class.java.superclass)
+        assertEquals<Class<*>?>(FlorisAppActivity::class.java, ThemeEditorActivity::class.java.superclass)
         assertEquals("false", activities.getValue(ThemeEditorActivity::class.java.name).attr("exported"))
         for ((name, activity) in activities - host) {
             val data = activity.all("data")

@@ -86,7 +86,7 @@ internal class SubtypeTrace(private val seed: Long) {
             val tasks = random.nextInt(1, 4)
             if (runTasks(tasks) != 0) saw("compared mid-flight")
         } else {
-            while (runTasks(Int.MAX_VALUE) != 0) Unit
+            do { val ran = runTasks(Int.MAX_VALUE) } while (ran != 0)
         }
     }
 

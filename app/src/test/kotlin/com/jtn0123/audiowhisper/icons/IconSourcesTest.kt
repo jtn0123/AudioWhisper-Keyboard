@@ -20,7 +20,7 @@ class IconSourcesTest {
         val lines = source.readLines()
         val header = lines.takeWhile { it.startsWith("#") }
         val expected = header + IconVectors.names(source.readText()).map(::line)
-        val written = File("build/icons/sources.tsv").apply { parentFile.mkdirs() }
+        val written = File("build/icons/sources.tsv").apply { parentFile?.mkdirs() }
         written.writeText(expected.joinToString("\n", postfix = "\n"))
         assertEquals(130, expected.size - header.size)
         assertEquals(expected, lines, "copy ${written.path} over ${source.path}")

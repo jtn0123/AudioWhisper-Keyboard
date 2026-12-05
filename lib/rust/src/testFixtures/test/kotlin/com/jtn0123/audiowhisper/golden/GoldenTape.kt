@@ -131,11 +131,11 @@ class GoldenTape private constructor(
         override val where = "the test classpath"
 
         override fun read(name: String): InputStream? =
-            Thread.currentThread().contextClassLoader.getResourceAsStream("golden/$name.txt")
+            Thread.currentThread().contextClassLoader?.getResourceAsStream("golden/$name.txt")
 
         override fun write(name: String, text: String) {
             val file = File(RESOURCES, "$name.txt")
-            file.parentFile.mkdirs()
+            file.parentFile?.mkdirs()
             file.writeText(text)
         }
     }

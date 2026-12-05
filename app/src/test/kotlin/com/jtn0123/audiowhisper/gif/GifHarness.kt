@@ -42,7 +42,7 @@ class StepThreads {
 
     /** Runs both until neither has anything queued. */
     fun drain() {
-        while (main.runAll() + io.runAll() > 0) Unit
+        do { val ran = main.runAll() + io.runAll() } while (ran > 0)
     }
 }
 
