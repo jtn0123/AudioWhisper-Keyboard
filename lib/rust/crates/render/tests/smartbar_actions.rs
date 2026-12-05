@@ -312,8 +312,7 @@ fn the_packed_call_answers_a_row_for_each_action() {
     assert_eq!(answer[packed::EXPANDED], units("0"));
     assert_eq!(answer[packed::TOGGLES_EXTENDED], units("1"));
     let row = |i: usize, field: usize| &answer[packed::SIZE + i * shown::SIZE + field];
-    assert_eq!(row(0, shown::ICON), &units(&icon::UNFOLD_MORE.to_string()));
-    // The renderer draws the unfold icon's own token.
+    // The empty slot holds the toggle, and the renderer draws the unfold icon's own token.
     let unfold = wire::input::ICON_UNFOLD_MORE.to_string();
     assert_eq!(row(0, shown::DRAWN), &units(&unfold));
     assert_eq!(row(1, shown::CODE), &units(&VOICE_INPUT.to_string()));
@@ -350,11 +349,10 @@ fn a_key_that_draws_an_icon_names_it_and_shows_no_label() {
     fields.extend(action_row(kind::TEXT, 1, "ok"));
     let answer = call(&config(0.0, false, false), &fields).expect("a whole packet");
     let row = |i: usize, field: usize| &answer[packed::SIZE + i * shown::SIZE + field];
-    assert_eq!(row(0, shown::ICON), &units(&icon::KEY.to_string()));
+    // The key action draws its key's own token.
     assert_eq!(row(0, shown::DRAWN), &units("1003"));
     assert!(row(0, shown::LABEL).is_empty());
     // A text action never draws its key's icon: its key draws 1003, the action nothing.
-    assert_eq!(row(1, shown::ICON), &units(&icon::NONE.to_string()));
     assert_eq!(row(1, shown::DRAWN), &units("0"));
     assert_eq!(row(1, shown::LABEL), &units("o"));
 }

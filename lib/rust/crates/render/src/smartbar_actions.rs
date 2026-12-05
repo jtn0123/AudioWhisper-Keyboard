@@ -317,7 +317,6 @@ fn encode(plan: &Plan, answers: &[KeyAnswer]) -> Vec<Vec<u16>> {
         let mut row = vec![Vec::new(); shown::SIZE];
         row[shown::CODE] = text(action.code);
         row[shown::FLAGS] = text(action.flags);
-        row[shown::ICON] = text(action.icon);
         let key_icon = if action.icon == icon::KEY {
             answer.icon
         } else {

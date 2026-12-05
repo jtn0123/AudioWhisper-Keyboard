@@ -150,8 +150,10 @@ margins, and returns ten numbers per key.
 
 `wire::smartbar` changed with the smartbar: an action's row is now `KIND`, `CODE`, `TYPE`,
 `LABEL` and `TEXT` (the evaluator's `ENABLED` and `KEY_ICON` flags are gone), and the plan's
-`LABEL` is the label shown (the `KEY_LABEL` flag is gone). The plan's `KEY_ICON` column, the key's
-icon token itself, went in phase 6: no Kotlin read it, and `DRAWN` already carries the token drawn.
+`LABEL` is the label shown (the `KEY_LABEL` flag is gone). The plan's `KEY_ICON` column (the key's
+icon token itself) and its `ICON` column (the `SmartbarIcon`) went in phase 6. No Kotlin read either
+of them, and `DRAWN` already carries the token drawn, so a row is now `CODE`, `FLAGS`, `LABEL` and
+`DRAWN`.
 
 ## What Kotlin still does, and why
 

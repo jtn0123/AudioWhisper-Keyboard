@@ -101,8 +101,6 @@ pub mod shown {
             CODE,
             /// The `RenderProtocol` `BAR_` flags and the microphone level.
             FLAGS,
-            /// A `SmartbarIcon`.
-            ICON,
             /// The label it shows: its own, or its key's.
             LABEL,
             /// The icon token the renderer draws (`icons::smartbar_token`): the key's own icon for
