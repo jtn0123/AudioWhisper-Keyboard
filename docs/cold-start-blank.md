@@ -6,6 +6,7 @@ stopped and a field is focused, the keyboard window slides in with no keys, some
 
 1. [Why the window slides in empty](#why-the-window-slides-in-empty)
 2. [A frame its buffers do not fit waits for them](#a-frame-its-buffers-do-not-fit-waits-for-them)
+3. [The layouts are read when the service starts](#the-layouts-are-read-when-the-service-starts)
 
 ## Why the window slides in empty
 
@@ -148,3 +149,50 @@ check them.
 | `held-before-newest` | the held scene is drawn before a newer one |
 | `superseded-scene-kept` | a scene that fits does not drop the one held before it |
 | `width-ignored` | only the heights are compared |
+
+**Measured**, as [before](#before), with this change alone. The second cold start is left out: the
+keyboard showed itself on the field after `ime set`, before recording began, so its slide-in was
+not recorded. The sampler now checks for that and records such a start again.
+
+| Start | Empty | Black | Surfaces | Resizes |
+|---|---|---|---|---|
+| Cold 1 | 0 | 0 | 1 | 1 |
+| Cold 3 | 220 ms | 66 ms (4 frames) | 1 | 1 |
+| Cold 4 | 149 ms | 51 ms (3 frames) | 1 | 1 |
+| Cold 5 | 0 | 0 | 1 | 1 |
+| Warm | 19 ms (1 frame) | 0 | 1 | 0 |
+
+No start logged `post_error` or `resize_error`. Each cold start's first scene still had no keys, so
+each resized its surface once; the window could still slide in before its keys.
+
+## The layouts are read when the service starts
+
+**Before.** The keyboard manager was made by the first thing to ask for it, the input view, built
+in `onCreateInputView` once a field was focused. Only then did it start reading the layouts, so the
+view's first keyboard had no rows (see [above](#why-the-first-scene-has-no-keys)).
+
+**Now.** `FlorisImeService.onCreate` makes it, so the layouts are read from the moment the
+service starts. On these cold starts the system started the keyboard's process, for its service,
+when `ime set` bound it: at least 3.5 s before the field was focused, and 4.4 to 4.7 s before the
+view's surface was acquired. By then the layouts had been read, and every cold start's first scene had its keys. When the
+service starts only as a field is focused, the layouts are still read from `onCreate`, which comes
+before `onCreateInputView`, and A keeps a start without keys to one surface.
+
+**Test.** None on the host: the service runs only on Android, and the app's unit tests have no
+Android runtime. The emulator checks it: with A alone each cold start's first scene had no keys and
+resized its surface once; with B no cold start did.
+
+**Measured**, with A and B:
+
+| Start | Empty | Black | Surfaces | Resizes |
+|---|---|---|---|---|
+| Cold 1 | 82 ms | 0 | 1 | 0 |
+| Cold 2 | 190 ms | 52 ms (3 frames) | 1 | 0 |
+| Cold 3 | 22 ms | 0 | 1 | 0 |
+| Cold 4 | 154 ms | 73 ms (4 frames) | 1 | 0 |
+| Cold 5 | 42 ms | 0 | 1 | 0 |
+| Warm | 18 ms (1 frame) | 0 | 1 | 0 |
+
+The keys no longer wait for a resize, but the window can still show before the surface's first
+frame. From the surface's acquiring to its first frame took 199 to 326 ms on a cold start and 55 ms
+warm. The black frames are still the backdrop's dark base theme.

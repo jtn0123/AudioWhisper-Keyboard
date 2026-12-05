@@ -200,6 +200,10 @@ class FlorisImeService : LifecycleInputMethodService() {
         WindowCompat.setDecorFitsSystemWindows(window.window!!, false)
         dictation = Dictation(this, dictationEditor)
         GifSearch.attach(filesDir)
+        // The keyboard manager reads the layouts off the main thread once it exists. Made here rather than by the
+        // first view, a cold start's layouts are read while the window is set up, and the first keyboard the view
+        // is given has its keys (E72, docs/cold-start-blank.md).
+        keyboardManager().value
         subtypeManager.activeSubtypeFlow.collectIn(lifecycleScope) { subtype ->
             val config = Configuration(resources.configuration)
             if (prefs.localization.displayKeyboardLabelsInSubtypeLanguage.get()) {
