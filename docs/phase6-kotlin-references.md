@@ -674,9 +674,10 @@ Four reader cases survive at both ends, so the goldens lose none:
   is left of a sentence before it looks for a space, so the space is never at index 0. A visible
   area is the product of two `i32` differences, which always fits in an `i64`, so wrapping and
   saturating multiplication agree.
-* `middle-dot-kept` and `start-moves` are gaps in the seeded inputs, which the reference had too
-  ([owed](owed-checks.md#not-device-checks-but-still-owed)). No seeded page has a `·`, and
-  `PlaybackQueueMatchTest` never ends a block ahead of the head.
+* `middle-dot-kept` and `start-moves` were taken for gaps in the seeded inputs, which the
+  reference had too. `start-moves` was one: `PlaybackQueueMatchTest` never ends a block ahead of
+  the head. `middle-dot-kept` was not: the case never compiled, and the script counts that as not
+  caught. Both are settled since ([the mutation gaps, settled](#the-mutation-gaps-settled)).
 
 `edges-mutations.py --part gif` ran into the two-hour limit on a background command at both
 ends. Each stopped run's source was restored, and the cases it had not finished ran again by
@@ -732,8 +733,9 @@ goldens lose none; the references let them through too:
   `undo-with-a-selection`, `second-save-lost`, `undo-not-published` and `second-timer-dropped`;
   the editor pair's `select-in-a-raw-editor`, `backspace-word-without-immediate`,
   `unchanged-refresh-refused`, `late-by-one-more` and `stale-hold-accepted`. Each is a gap in
-  the seeded inputs or an equivalent mutant, not yet told apart; telling them apart is owed
-  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+  the seeded inputs, an equivalent mutant, or a fault only a crate's own tests reach.
+
+All 21 are settled since ([the mutation gaps, settled](#the-mutation-gaps-settled)).
 
 The third branch ran each family's cases the same way, at its cases commit and at its deletion
 commit; main had not moved when the branch was gated. Every case caught at both ends was caught by
@@ -935,14 +937,18 @@ No case the references caught got past the goldens. 14 cases are not counted at 
 * **Equivalent mutants (4):**
   * touch's `letter-swipe-after-a-move`. A pointer's `moved` is set only when a move's swipe is
     handled (`keyboard_touch.rs:186`), and a letter's arm (`keyboard_swipe.rs:34`) takes only an
-    up, so a pointer that starts on a letter never has `moved` set.
+    up, so a pointer that starts on a letter never has `moved` set. **Not strictly:** a layout
+    update between press and lift can put a letter at the pointer's first key's index (still
+    owed, [below](#the-mutation-gaps-settled)).
   * key graph's `mapping-parsed-twice`. The cache only saves the second parse, which gives the
     same mapping.
   * key graph's `empty-slot-asked`. For an empty slot the flags set `BAR_ENABLED` either way, the
     icon is the toggle, the key icon is off and the label empty, so the answer asked for is unread.
   * accessibility's `top-level-domain-read-as-an-action`. Both paths hand the key's label back
     unless it is one of `symbol`'s single characters, and a top-level-domain key's label is a
-    domain such as `.com`, or empty.
+    domain such as `.com`, or empty. **Not so:** the rule takes any label, and a domain key
+    labelled `.` is read as a period by the original and not by the mutant
+    ([below](#the-mutation-gaps-settled)).
 * **Equivalent at the boundary (3):** the change never reaches what the test records.
   * subtypes' `active-asks-a-write`. `SubtypeSession.active()` keeps only the active subtype and
     drops the write flag.
@@ -970,7 +976,8 @@ No case the references caught got past the goldens. 14 cases are not counted at 
   * accessibility's `escape-shortened`. No layout has an escape key (27).
 
 Inputs that reach a seed gap change the seeded answers, so those goldens would then be written
-from the Rust after review.
+from the Rust after review. All 14 but `letter-swipe-after-a-move` are settled since, without a
+golden ([the mutation gaps, settled](#the-mutation-gaps-settled)).
 
 The seventh branch ran its two families at `0ae293355`, its cases commit, where the six copies
 still are, and at `7ca96162e`, its last deletion, where none is. The two commits after those
@@ -1029,13 +1036,118 @@ the head drops the column; no case of either script names it, and every one is c
 
 No case the copies caught got past the goldens. One was not caught at either end:
 
-* the preview ellipsis's `newest-character-dropped`, **an equivalent mutant under the test's
-  measure.** It skips two grapheme clusters before the first candidate, where `start_ellipsis`
-  skips one. `DictationPreviewMatchTest` measures every UTF-16 unit, the ellipsis too, at one
-  advance, so `…` and the text less its first cluster are exactly as wide as the text, which did
-  not fit. That first candidate never fits, and skipping it changes nothing. A measure that gives
-  the ellipsis its own width, as a font does, would reach it, and is owed
-  ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+* the preview ellipsis's `newest-character-dropped`, taken then for an equivalent mutant under
+  the test's measure, which it is not. It skips two grapheme clusters before the first candidate,
+  where `start_ellipsis` skips one. `DictationPreviewMatchTest` measures every UTF-16 unit, the
+  ellipsis too, at one advance, so `…` and the text less its oldest cluster are as wide as the
+  text, which did not fit, only when that cluster is one unit, as in every seeded label. A cluster
+  of two units reaches it ([the mutation gaps, settled](#the-mutation-gaps-settled)).
+
+#### The mutation gaps, settled
+
+`test/mutation-gaps` (2026-12-05, host only) settled the 38 cases the branches above left
+uncounted: the first branch's two reader cases, the second branch's 21, the sixth branch's 14 and
+the eighth branch's one. Each is now caught at an assertion, left to the cargo script whose crate
+tests catch it, or left out as an equivalent mutant, but for one still owed. Every expected value
+is reasoned from the rule: a frozen reference's code in git history, upstream FlorisBoard or
+AOSP, or the rule's own documentation, and each new test says which in a comment. None was
+recorded from the Rust, and no golden is new or changed. No production code changed.
+
+| Family | Case | Verdict | Caught now by |
+|---|---|---|---|
+| reader | `middle-dot-kept` | not a gap but a case that never compiled: dropping U+00B7 left eight entries in a `[u16; 9]`. It now puts a second no-break space where the dot was, and run so at the base, the golden already catches it | `ReaderRulesMatchTest`: `joinedBlocksMatch`'s golden, and the new `everyListBulletIsDroppedFromABlocksStart` |
+| reader | `start-moves` | seed gap | new `PlaybackQueueMatchTest.aBlockIsStartedOnceTheHeadPassesItsBeginning`: a block written from 100 to 500, asked at 200 |
+| preview ellipsis | `newest-character-dropped` | seed gap, not an equivalent mutant | new `DictationPreviewMatchTest.onlyTheOldestClusterGoesWhenThatIsEnough`: oldest clusters of two units, a surrogate pair and an `e` with a combining accent |
+| keyboard | `digits-in-a-query` | seed gap | new `EmojiMatchTest.aQueryHoldsOnlyLetters`: `validateInputQuery`'s `^[A-Za-z]*$` refuses a digit anywhere |
+| input policy | `done-shows-an-arrow`, `no-enter-action-ignored` | seed gaps: about once in 1,024 and once in 170 ENTER draws, of which the golden makes 110 | new `InputPolicyMatchTest` test, "enter shows the editor's action unless it asks for a plain return" |
+| suggest | `trail-trusted-past-a-deletion` | seed gap: the seeded trails never keep a word | new `SuggestRulesMatchTest.aWordTypedWholeSinceADeletionTeachesWhereItWasTapped` |
+| suggest | `ngram-step-at-the-boundary` | seed gap: the dictionary's n-grams never flip an order by a thousandth a step | new `BoundaryGlideMatchTest.anNgramTakesAQuarterAndAHundredthPerStepOffItsGuess` |
+| suggest | `replaced-at-another-start-in-nlp`, `undone-at-another-start-in-nlp` | seed gaps in the trace, which always learns at start 2. `WordLearnerTest` asserted both through the same Rust learner, but no script ran it | `WordLearnerTest`, now the family's `learner` target |
+| nlp | `second-timer-dropped` | the trace never asks for a second save | `TypingEventsTest`, now the family's `events` target |
+| nlp | `arm-only-when-accepted`, `undo-with-a-selection`, `second-save-lost`, `undo-not-published` | only the crate's own tests reach them | `cargo:nlp`, in `typing-plan-mutations.py` |
+| editor pair | `select-in-a-raw-editor` | seed gap | new `EditorBoundaryTest` test, "a raw editor refuses to move the selection and leaves the field alone" |
+| editor pair | `backspace-word-without-immediate` | seed gap: the flow's editor always had the setting on | new `EditorBoundaryTest` test, "a backspace after a glide takes the whole word only when the setting asks" |
+| editor pair | `late-by-one-more` | seed gap | new `EditorBoundaryTest` test, "an update is late only while a later edit of the keyboard's own is still owed" |
+| editor pair | `stale-hold-accepted` | seed gap: no hold result came from two presses back | new `InputDispatchMatchTest` test, "a timer from any earlier press, not only the last, cannot block or repeat a newer one" |
+| touch | `glide-cancels-outside-on-pointer-up-only` | seed gap | new `RendererTouchMatchTest.aMoveBatchWhollyOutsideTheKeyboardEndsTheGlide` |
+| touch | `velocity-ten-samples` | seed gap | new `RendererTouchMatchTest.aLiftsVelocityFitsTheNewestTwentySamples`: twenty samples read past the swipe threshold over all 20 and below it over the last ten |
+| accessibility | `delete-word-read-as-its-label`, `escape-shortened`, `top-level-domain-read-as-an-action` | seed gaps; the third is not the equivalent mutant it was taken for | new `RendererAccessibilityMatchTest.deleteWordEscapeAndDomainKeysAreReadAsTheFrozenRulesReadThem` |
+| key graph | `char-width-child-optional`, `mapping-parsed-twice`, `stand-in-key-goes-on` | only the crate's own tests reach them | `cargo:keygraph`, in `key-graph-mutations.py` |
+| key graph | `empty-slot-asked` | only the render crate's tests reach it | `cargo:smartbar_actions`, in `key-graph-mutations.py` |
+| popups | `grid-initial-index-right` | caught only by a crash | new `PopupMatchTest.aPopupOpensOnThePlaceOverTheKeyAtEitherEdge`, run alone as the `opening` target |
+| layout assembly | `merge-an-empty-layout-missing` | caught only by a crash | new `LayoutAssemblyMatchTest.anEmptyLayoutMergesAsALayoutNotAsAMissingOne`, run alone as the `empty` target |
+| subtypes | `active-asks-a-write` | only the crate's own test reaches it | `cargo:imesubtype`, in `subtype-mutations.py` |
+
+The nine faults only a crate's tests reach leave their `phase6-mutations.py` families with a
+pointer to the script that runs them, as the scripts' own docstrings say; this runner counts JVM
+tests only. Run by name on the branch, each script gives "caught by" its crate for every one, each
+at a test's assertion.
+
+Six equivalent mutants leave their families, each under a "Left out as equivalent" note:
+
+* keyboard's `tld-shows-its-code`. `URI_COMPONENT_TLD` is -255, already below `SPACE`.
+* suggest's `zero-score-scored`: a score of 0 gives 0 by the formula too; `acronym-ahead-of-itself`:
+  the search skips the acronym's own index, so `>=` and `>` agree; and `crlf-read-as-two-lines`:
+  it changes only the count of empty lines, which both stores that read lines drop. Suggest's
+  cargo test `splits_as_read_lines_does` catches the last in `lines()` itself.
+* the editor pair's `unchanged-refresh-refused`. Only `REFRESH` reaches that branch, it edits and
+  queues nothing either way, and its one caller, `refreshComposing`, drops the flag.
+* the key graph's `key-icon-on-every-action`. `smartbar_token` reads its key argument only for
+  `icon::KEY`, the one icon the rule already passes the answered icon for.
+
+The two crashes are not production bugs. With prioritized keys, a wrong initial place indexes
+past the popup grid (`grid.rs:154`), and the release profile aborts on a panic by design; the
+original never leaves the grid. The assembly's seeded test records merges on a tape that compares
+only at powers of two, and before then the hint alignment refuses the empty merge, which the JNI
+throws; the original never refuses an empty layout. Each case now runs against its new test
+alone, so the seeded test's crash cannot take the report with it.
+
+One stays owed: touch's `letter-swipe-after-a-move`. The scene update replaces the keys without
+cancelling a pointer that is down, and the swipe handler reads the pointer's first key by its
+index (`keyboard_swipe.rs:17`). A space or delete swipe that has moved the cursor, followed by a
+layout whose key at that index is a letter, reaches the letter's arm with `moved` set, where the
+original refuses the letter swipe and the mutant fires it. Upstream keeps the pressed key itself
+and would go on with the space or delete swipe, which neither does. Whether a pointer should keep
+its first key's code across an update is a production decision
+([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+
+The whole runs also found a broken case outside the 38: nlp's `candidate-id-lost` has not
+compiled since `fe49b7f86`, whose `idOf` takes a candidate that is not null, so its `if (false)`
+lost the smart cast. Kept as `candidate != null && false`, it is caught by the trace's golden
+(`TypingTraceMatchTest.kt:27`).
+
+Before is `767dc53d3`, the branch's base, with the case modules as the earlier branches left them.
+Keyboard, suggest and the key graph ran whole there; the other families ran the cases at issue by
+name. After is each whole family at `06f7e6c7d`, the last code commit before the nlp case's fix,
+which ran by name at `898fe88e7`. Every run was made before the branch was rebased onto
+`881bc40b8` and then `0359d8c34`, at the same commits under their earlier SHAs. Neither rebase
+changes a file a case edits, and the full gate at the head runs every test these runs use.
+
+| Family | Before, at `767dc53d3` | After |
+|---|---|---|
+| reader | by name, 0 of 2; with `middle-dot-kept` made to compile, it is caught | 31 of 33 |
+| preview ellipsis (`panel_functions`) | by name, 0 of 1 | 39 of 39 |
+| keyboard | 89 of 91, the whole family | 90 of 90 |
+| input policy | by name, 0 of 2 | 39 of 39 |
+| suggest | 39 of 46, the whole family | 43 of 43 |
+| nlp | by name, 0 of 5 | 21 of 22; 22 of 22 with `candidate-id-lost` fixed |
+| editor pair | by name, 0 of 5 | 40 of 40 |
+| touch | by name, 0 of 3 | 16 of 17 |
+| accessibility | by name, 0 of 3 | 12 of 12 |
+| key graph | 68 of 73, the whole family | 68 of 68 |
+| popups | by name, 0 of 1 | 18 of 18 |
+| layout assembly | by name, 0 of 1 | 18 of 18 |
+| subtypes | by name, 0 of 1 | 33 of 33 |
+
+The reader's two survivors after are the first branch's equivalent mutants, `cut-at-a-leading-space`
+and `area-saturates` (above), and touch's is `letter-swipe-after-a-move`. Every case newly caught
+fails at an assertion: in the new test the table above names, in the existing test a family now
+names, or in a golden, for the two cases made to compile. Every restored source passed.
+Two runs took a second pass. At the base, keyboard's `cr-not-a-line-end` met a Gradle daemon
+that disappeared, which the runner counts as a survivor; run again by name at the same commit, it
+was caught, so the base counts 89 of 91, not 88. After, the editor family's run reached its
+two-hour limit with 39 of 40 caught and none missed; the last case, `previous-subtype-is-next`, ran
+by name at the same commit, was caught, and that run's restored source passed.
 
 ### Lines deleted
 
