@@ -1,11 +1,13 @@
 """Spoken labels (RendererAccessibilityMatchTest's label tests): the cases the frozen Compose and
 LatinIME label rules, ReferenceAccessibilityLabels, caught. Shift states, named keys, symbols,
-quick actions and their lit states."""
+quick actions and their lit states, and the
+delete-word, escape and domain keys no bundled layout carries, which a direct test asks about."""
 LABELS = 'lib/rust/crates/render/src/accessibility_labels.rs'
 MODULE = ':app'
 TARGETS = {
     'labels': ['*RendererAccessibilityMatchTest.everyRetainedLayoutAndPopupLabelMatchesComposeAndLatinImeFallback',
-               '*RendererAccessibilityMatchTest.everyComposeQuickActionAndLitStateAndInsertTextMatches'],
+               '*RendererAccessibilityMatchTest.everyComposeQuickActionAndLitStateAndInsertTextMatches',
+               '*RendererAccessibilityMatchTest.deleteWordEscapeAndDomainKeysAreReadAsTheFrozenRulesReadThem'],
 }
 CASES = [
     # Keys: shift states and the keys read by name.

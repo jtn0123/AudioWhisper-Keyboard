@@ -42,6 +42,12 @@ class RendererAccessibilityMatchTest {
         tape.finish()
         println("Accessibility labels: ${files.size} retained JSON files, ${fixtures.size} key/popup leaves, $checks shift cases")
     }
+    @Test fun deleteWordEscapeAndDomainKeysAreReadAsTheFrozenRulesReadThem() {
+        // ReferenceAccessibilityLabels (deleted in b1ef39dce) read a delete-word key "Delete", an escape key
+        // "Escape", and a top-level-domain key by the symbol names, not as an action; no layout has the first two.
+        val codes = intArrayOf(KeyCode.DELETE_WORD, KeyCode.ESCAPE, KeyCode.URI_COMPONENT_TLD)
+        assertEquals(listOf("Delete", "Escape", "Period"), SemanticRules.labels(codes, arrayOf("", "", "."), "unshifted").toList())
+    }
     @Test fun everyComposeQuickActionAndLitStateAndInsertTextMatches() {
         val data = QUICK_ACTIONS.map { it to "" } +
             listOf(0 to "whole text, not its first glyph", 0 to "", -902 to "é🙂")
