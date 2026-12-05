@@ -1,12 +1,14 @@
 """Extended popups and popup sets (PopupMatchTest, RendererPopupMatchTest): the cases the frozen
 Compose popup grid and popup set, ReferencePopupGrid and ReferencePopupSet, caught. The grid's
 rows, anchor and bounds, which element a finger is over, finding an element by index, and the
-order hints and accents take."""
+order hints and accents take. The place a popup opens on is also asked directly, at both edges."""
 GRID = 'lib/rust/crates/popup/src/grid.rs'
 ORDER = 'lib/rust/crates/popup/src/order.rs'
 MODULE = ':app'
 TARGETS = {
     'popups': ['*PopupMatchTest', '*RendererPopupMatchTest'],
+    # Alone, so the seeded test's abort under a wrong initial place cannot take its report with it.
+    'opening': ['*PopupMatchTest.aPopupOpensOnThePlaceOverTheKeyAtEitherEdge'],
 }
 CASES = [
     # The grid: one row or two, where it anchors, its prioritized keys and its bounds.
@@ -19,7 +21,7 @@ CASES = [
     ('grid-space-strictly-more', GRID, 'if available_space >= offset as f32 * base.width() {',
      'if available_space > offset as f32 * base.width() {', 'popups'),
     ('grid-initial-index-right', GRID, '(row0_count - 1)\n            .wrapping_sub(anchor_offset)',
-     'row0_count\n            .wrapping_sub(anchor_offset)', 'popups'),
+     'row0_count\n            .wrapping_sub(anchor_offset)', 'opening'),
     ('grid-second-prioritized-left', GRID,
      '} else if initial >= 1 {\n                set(initial - 1, SECOND_PRIORITIZED);',
      '} else if initial >= 2 {\n                set(initial - 1, SECOND_PRIORITIZED);', 'popups'),

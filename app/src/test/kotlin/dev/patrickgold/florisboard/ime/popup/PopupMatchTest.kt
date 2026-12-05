@@ -1,9 +1,12 @@
 package dev.patrickgold.florisboard.ime.popup
 
 import com.jtn0123.audiowhisper.golden.GoldenTape
+import com.jtn0123.audiowhisper.rust.PopupGrid
+import com.jtn0123.audiowhisper.rust.PopupRect
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The long-press popup's rules in Rust (lib/rust/crates/popup), driven by [PopupComparison]: random
@@ -26,6 +29,25 @@ class PopupMatchTest {
         val rare = OUTCOMES.filter { (comparison.seen[it] ?: 0) < MIN_SEEN }.map { "$it: ${comparison.seen[it]}" }
         assertEquals(emptyList<String>(), rare, "seen ${comparison.seen}")
         assertEquals(emptySet(), comparison.seen.keys - OUTCOMES.toSet(), "outcomes not listed")
+    }
+
+    /**
+     * PopupLayout's rule: a popup opens on the place under the finger, the row 0 place over the key.
+     * The random layouts reach a wrong place only with prioritized keys, where the crate then
+     * indexes past the grid and aborts the JVM; this asks with none, so it fails at an assertion.
+     */
+    @Test
+    fun aPopupOpensOnThePlaceOverTheKeyAtEitherEdge() {
+        for (count in 1..9) for (left in listOf(0f, 120f, 240f, 360f)) {
+            val key = PopupRect(left, 50f, left + 40f, 100f)
+            val layout = PopupGrid.extend(count, 0, key, key, 400f)!!
+            val at = layout.initialIndex
+            val where = "count $count, key at $left"
+            assertTrue(at in 0 until layout.count, "$where: opens on place $at of ${layout.count}")
+            assertEquals(0, layout.row(at), where)
+            // Row 0 runs from the popup's left edge, one key's width a place.
+            assertEquals(left, layout.left + (at - layout.row1Count) * 40f, 0.001f, where)
+        }
     }
 
     private companion object {
