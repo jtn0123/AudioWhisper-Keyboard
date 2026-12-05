@@ -355,11 +355,13 @@ is not one of the inventory's: `ReferenceSnyggPalette`, which the render path ad
 
 ### Goldens
 
-There are 268: 207 under `app/src/test/resources/golden`, 35 under `lib/rust`'s, 25 under
-`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 141,094 bytes for 59,299,269 answers, the
+There are 277: 213 under `app/src/test/resources/golden`, 38 under `lib/rust`'s, 25 under
+`lib/snygg`'s and 1 under `lib/kotlin`'s. They hold 144,434 bytes for 59,301,270 answers, the
 largest file 798 bytes. The first branch wrote 40 (22,298 bytes), the second 73 (42,464 bytes),
 the third 65 (30,694 bytes), the fifth 57 (27,242 bytes for 3,602,330 answers), the sixth 24
-(13,924 bytes for 7,172,036 answers), the seventh 9 (4,416 bytes for 188,358 answers).
+(13,924 bytes for 7,172,036 answers), the seventh 9 (4,416 bytes for 188,358 answers). The
+seed-gap branch wrote 9 more at the third branch's generators (3,340 bytes for 2,001 answers;
+[proof](#proof)).
 The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust after review, 56
 bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
 `backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
@@ -379,10 +381,10 @@ entry whose parent folder the archive does not list, and the extraction now make
 | text keyboard | `a652f64cc` | 3 | 2,074 | 2,854,694 | TextKeyboardMatchTest, LayoutAssemblyMatchTest's two layout tests |
 | glide classifier | `2c76c1088` | 3 | 1,148 | 522 | SwipeIndexTest's three ranking tests |
 | user dictionary | `c050132b4` | 3 | 1,106 | 5,021 | SettingsWordsMatchTest, SettingsWordsTest |
-| app | `153d569da` | 18 | 8,726 | 227,362 | SettingsMigrationMatchTest, SettingsCodecMatchTest, SettingsNumericMatchTest, SettingsDefaultsMatchTest, SettingsStoredFileMatchTest, SettingsUiStoredFileMatchTest, SettingsSubtypeMatchTest, SettingsLanguagesMatchTest, BackupPlanMatchTest, BackupArchiveMatchTest, BackupFilesTest, SettingsBackupFlowTest |
-| lib | `e34b159e2` | 15 | 7,676 | 1,408,237 | UtilityRulesMatchTest, CrashTraceTest, ExtensionMetadataMatchTest, ExtensionArchiveMatchTest, SettingsExtensionImportMatchTest, BackupArchiveMatchTest, BackupFilesTest; lib/kotlin's MimePolicyMatchTest |
-| rust boundary | `c9e59485d` | 27 | 12,371 | 709,341 | lib/rust's ClipboardMatchTest, GlideTrailMatchTest, MediaPresentationMatchTest, NlpPureMatchTest, PanelRulesMatchTest, RendererSmartbarTouchMatchTest, SmartbarMatchTest, NlpMatchTest, NlpHarnessMatchTest |
-| settingsui: drag, scrollbar | `428ce96d1` | 2 | 811 | 643 | SettingsDragMatchTest, SettingsScrollbarMatchTest |
+| app | `153d569da` | 21 | 9,714 | 227,473 | SettingsMigrationMatchTest, SettingsCodecMatchTest, SettingsNumericMatchTest, SettingsDefaultsMatchTest, SettingsStoredFileMatchTest, SettingsUiStoredFileMatchTest, SettingsSubtypeMatchTest, SettingsLanguagesMatchTest, BackupPlanMatchTest, BackupArchiveMatchTest, BackupFilesTest, SettingsBackupFlowTest |
+| lib | `e34b159e2` | 17 | 8,444 | 1,408,575 | UtilityRulesMatchTest, CrashTraceTest, ExtensionMetadataMatchTest, ExtensionArchiveMatchTest, SettingsExtensionImportMatchTest, BackupArchiveMatchTest, BackupFilesTest; lib/kotlin's MimePolicyMatchTest |
+| rust boundary | `c9e59485d` | 30 | 13,554 | 710,731 | lib/rust's ClipboardMatchTest, GlideTrailMatchTest, MediaPresentationMatchTest, NlpPureMatchTest, PanelRulesMatchTest, RendererSmartbarTouchMatchTest, SmartbarMatchTest, NlpMatchTest, NlpHarnessMatchTest |
+| settingsui: drag, scrollbar | `428ce96d1` | 3 | 1,212 | 800 | SettingsDragMatchTest, SettingsScrollbarMatchTest |
 | settingsui: licences | `5876fe9f7` | 3 | 1,110 | 981 | SettingsLicencesMatchTest |
 | theme | `9d6864f36` | 5 | 2,504 | 750,067 | ThemeMatchTest |
 | snygg | `6378593dd` | 25 | 13,494 | 2,732,134 | lib/snygg's SnyggGrammarMatchTest, SnyggStylesheetMatchTest, SnyggValueMatchTest, SnyggValueEdgesMatchTest, SnyggValueCorpusTest, SnyggCompilationMatchTest, SnyggEditorMatchTest, RenderThemeMatchTest, InlineChipMatchTest |
@@ -691,9 +693,8 @@ No case the references caught got past the goldens. 14 cases are not counted at 
 * **Caught, but not by an assertion (1):** app's `time-dot-refused`. Refusing a stored time whose
   ninth character is a dot stops `FlorisPreferenceModelImpl` from being built, so
   `SettingsDefaultsMatchTest` fails in its constructor, with an `IllegalStateException`, at both
-  ends. The script counts only assertion failures.
-* **Gaps in the seeded inputs (13)**, which the references had too
-  ([owed](owed-checks.md#not-device-checks-but-still-owed)):
+  ends. The script counts only assertion failures. An assertion catches it now (below).
+* **Gaps in the seeded inputs (13)**, which the references had too, closed since (below):
   * **app (2).** `history-unknown-field-allowed`: the only seeded history with an unknown field is
     `{"pinned":[],"recent":[],"unknown":1}`, whose empty lists read as the same empty history the
     refusal gives. `vendor-prefix-shortened`: no package offered starts with `dev.patrickgold`
@@ -719,6 +720,51 @@ No case the references caught got past the goldens. 14 cases are not counted at 
     "Batched history" and "up exactly 40 ms" start there, and the long drag and "samples sharing
     a millisecond" end there. The halved maximum, 10,500 px/s, would cap only a fling from the
     end, or the reversal, which reaches the top either way.
+
+**The seed gaps, closed** (`test/seed-gaps`, 2026-12-05). Each of the 13 gaps now has inputs
+that reach it, and `time-dot-refused` is caught by an assertion. Every input is made up.
+
+| Family | Cases | The new inputs (test) |
+|---|---|---|
+| app | `history-unknown-field-allowed` | Histories with an unknown field beside non-empty pinned and recent lists (`SettingsCodecMatchTest.historiesWithAnUnknownFieldAndEntriesMatch`) |
+| app | `vendor-prefix-shortened` | Ten packages around the vendor prefix: under `dev.patrickgold` but outside `dev.patrickgold.florisboard`, and near misses of both, at version codes 64 and 100 (`BackupPlanMatchTest.packagesBesideTheVendorPrefixMatch`) |
+| app | `time-dot-refused` | 24 stored times, Jetpref's form and near misses, read and written back by `SettingsTimeSerializer` alone (`SettingsDefaultsMatchTest.storedTimesKeepJetprefsForm`) |
+| lib | `theme-label-untrimmed` | 12 labels with ASCII or Unicode space around their text, through the theme editor and in a bundled theme's `extension.json` (`ExtensionMetadataMatchTest.labelsWithSpaceAroundTheirTextMatch`) |
+| lib | `relative-path-keeps-slash`, `extra-value-ignored` | Reference facts for 11 paths, most led by a slash, under 12 schemes and authorities; versions alike but for their extra name and value, built and parsed (`UtilityRulesMatchTest.slashLedPathsAndVersionsDifferingInTheirExtraValue`) |
+| rust boundary | `mime-wildcard-without-slash` | 16 types in every pair, `textual/plain` beside `text/*` among them (`ClipboardMatchTest.wildcardsBesideTypesSharingTheirFirstLetters`) |
+| rust boundary | `nlp-uri-is-prose` | All 16 text variations, with no flag, auto-correct and no suggestions, in English and French: the policy, the candidate plan and the typing policy (`NlpMatchTest.everyTextVariationsPolicyMatches`) |
+| rust boundary | `media-min-delay-1ms`, `media-visible-not-touched` | A two-frame animation at 8 delays from 0 to 25 ms, ticked each millisecond; three entries, one shown, then a fourth that evicts one, and every id asked after (`MediaPresentationMatchTest.shortDelaysAndTheEntryAnEvictionTakes`) |
+| settingsui | `history-only-last-sample`, `ring-of-nineteen`, `up-at-40-ms-stops`, `maximum-halved` | 14 gestures, each started a fixed number of scroll steps down a list of 300 made-up user-dictionary words (54,822 px of room), each resting mid-content (`SettingsDragMatchTest.velocityRulesShowMidContent`) |
+
+`time-dot-refused` needed the stored-time rule checked by itself. The model's own defaults are
+read through it, so a rule that refuses them stops the model from being built.
+`SettingsDefaultsMatchTest` now builds the model lazily, so the new test runs even then. Under the
+fault, the test that reads the model still fails in its constructor, and the new one fails at its
+tape.
+
+The answers came from the references, not from the Rust. In a scratch worktree at each family's
+generator commit (`153d569da`, `e34b159e2`, `c9e59485d`, `428ce96d1`), the same test was added
+with the reference's call in place of main's. It recorded the reference's answers on
+`GoldenTape.ofReference` and asserted that Rust gave the same. Each was written once and checked
+twice. Every answer is in a new golden, one per test, named `<tape>-seed-gaps`, so every existing
+golden is byte for byte unchanged. Those generator-side methods are not on main: to write these
+nine again, add them at the generator first. On main, Rust matches every one, so no disagreement
+was found. At the generator the Compose drag and Rust gave exactly the same position after every
+drag and every fling.
+
+| Family | Before: the cases by name at `99f97a8a8` | After: the whole family at `03d86a38a` |
+|---|---|---|
+| app | 0 of 3 | 37 of 37 |
+| lib | 0 of 3 | 47 of 47 |
+| rust boundary | 0 of 4 | 60 of 60 |
+| settingsui: drag, scrollbar | 0 of 4 | 21 of 21 |
+
+Each of the 14 fails its new test at the golden tape: app's in the `codec`, `backup` and
+`defaults` targets, lib's in `extension` and `utility`, the boundary's in `clipboard`, `nlp` and
+`media`, and settingsui's in `drag`. Every case caught before is caught again, and every restored
+source passed. The app and settingsui families ran in one scratch
+worktree at `03d86a38a`, and lib in another, beside the boundary run, so no checkout ran two at
+once.
 
 The fourth branch ran each family's device cases on emulator-5556, at the family's generator
 commit and at its deletion commit, before the branch was rebased onto `f2904bea0`; that rebase
