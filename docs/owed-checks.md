@@ -110,7 +110,6 @@ row says so.
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. On 2026-12-05, with TalkBack's speech read from its verbose log, the field taking focus by a tap was not announced at all (E100). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E94 | `SettingsFieldStartDevice` reads its reference generation at the publish, after the keyboard's own collector was notified, so a request begun in between would fail it falsely. Not seen in 23 walks; the same window in the first version of `SettingsFieldUpdateDevice` failed 2 walks of 11. Read the reference before the field's input starts, and allow for the field event at input start moving it once. | [field-start-selection, what is new](field-start-selection.md#what-is-new) |
-| E95 | Keyboard: a move between two fields with equal content (two empty fields, say) where the content collector on `Dispatchers.Default` misses the `Unspecified` between them skips the new field's content as unchanged; the field event has cleared the strip and nothing asks again. Found by reading the code, not seen. Hold `Dispatchers.Default` busy across such a move on a device, and check the strip. | [field-start-selection, what is new](field-start-selection.md#what-is-new) |
 | E98 | Keyboard: a right-to-left subtype's direction. `ImeRootView.rebuild()` and Compose's `FlorisImeUi` take it from the localized context, which follows the subtype's language only while *Display keyboard labels in subtype language* is on, and the layout's `direction` is read nowhere. With the setting off, an Arabic subtype's symbols `(` key types U+0028, which the Arabic paragraph draws as `)`; on both renderers alike. Take the direction from the subtype's primary locale (not the layout's `direction`: `german2` is marked `rtl`), then type the symbols page's brackets on an Arabic subtype with the setting off and on, on the Rust renderer. | [phase3-theme-subtype, E47 on the device](phase3-theme-subtype.md#non-latin-and-right-to-left-layouts-on-the-device-e47-2026-12-05) |
 | E99 | Keyboard: Shift, Caps lock and mode changes heard under TalkBack. The Rust renderer sends each as `TYPE_WINDOW_STATE_CHANGED` with its text (*Shift enabled* and so on), as LatinIME does; TalkBack 16 received all 7 in the replay and composed empty speech for each, so none was spoken. The input was raw touch, so no key held TalkBack's focus. With explore/lift (E13), check whether the change is heard from the focused Shift key's state; if not, announce it another way. | [stage3b, TalkBack through the settings route](stage3b-results.md#talkback-through-the-settings-route-e13-2026-12-05) |
 | E100 | Settings: a Rust edit field taking the input focus is not announced. `RendererAccessibility` sets `isFocused` but sends no `TYPE_VIEW_FOCUSED` when an edit node takes the focus, and no `TYPE_VIEW_TEXT_CHANGED` or `TYPE_VIEW_TEXT_SELECTION_CHANGED` as its text and cursor change. On emulator-5558 TalkBack said nothing of Select language's search when a tap focused it, where an `EditText` taking focus got an utterance with *Editing*. Send those events for edit nodes, without text from the keyboard's own nodes, then check the announcement and the typed echo on the emulator with TalkBack. | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
@@ -150,7 +149,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 46 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 45 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -333,6 +332,14 @@ These need no device. They are listed so they are not lost.
   step, `SettingsConfigureOrderDevice`, holds both refreshes and the main thread in that window
   and lets them go in any order: without the fix it dropped 12 requests in 72 trials and every
   walk failed; with it, none in 240, on both clocks. Nothing new is owed.
+* E95 is closed by [field-move](field-move.md), on emulator-5556. A move to a field whose content
+  equalled the last field's asked for no suggestions whenever the keyboard's content collector, on
+  `Dispatchers.Default`, missed the cleared content between them: the move clears the content and
+  sets the new field's in one message, and the field event had cleared the strip. It needed no busy
+  device: one free move in 22 missed it. The keyboard now publishes the content with how many
+  times it was cleared. A new step, `SettingsFieldMoveDevice`, failed every walk without that, with
+  no held move showing words, 28 of 28, and passed 6 of 6 with it, 72 moves of 72, on both clocks.
+  Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to
