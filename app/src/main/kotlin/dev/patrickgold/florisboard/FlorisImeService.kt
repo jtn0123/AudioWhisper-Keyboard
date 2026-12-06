@@ -288,8 +288,14 @@ class FlorisImeService : LifecycleInputMethodService() {
         // password, even). Typing and dictating don't restart input.
         dictation?.abandon()
         if (info == null) return
-        val editorInfo = FlorisEditorInfo.wrap(info)
-        editorInstance.handleStartInput(editorInfo)
+        // AudioWhisper: likewise, the editor positions the word learner kept, and tap positions, belong to the
+        // previous field. The reset drops every suggestion request in flight too, so it goes before anything the new
+        // field publishes: a selection update can publish the field's content, which starts its first request on
+        // another thread, before the keyboard's view starts. A reset at the view's start dropped that request, with
+        // nothing to ask again when the view's content was the same (docs/field-start-selection.md). A view shown
+        // again in the same field is no new field.
+        nlpManager.resetLearning()
+        editorInstance.handleStartInput(FlorisEditorInfo.wrap(info))
     }
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)

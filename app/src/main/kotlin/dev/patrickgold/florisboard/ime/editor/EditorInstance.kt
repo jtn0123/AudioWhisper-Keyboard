@@ -95,11 +95,6 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         activeState.keyVariation = KeyVariation.fromInt(plan[EditorKeyboard.KEY_VARIATION])
         activeState.isComposingEnabled = plan[EditorKeyboard.COMPOSING] != 0
         activeState.isIncognitoMode = plan[EditorKeyboard.INCOGNITO] != 0
-        // AudioWhisper: editor positions the word learner kept, and tap positions, belong to the previous field.
-        // The reset drops every suggestion request in flight too, so it goes before the new field's content is
-        // published: that content starts the field's first request, on another thread, and a reset after it could
-        // drop that request with nothing to ask again (docs/settings-device-runs.md).
-        nlpManager.resetLearning()
         super.handleStartInputView(editorInfo, isRestart)
     }
 

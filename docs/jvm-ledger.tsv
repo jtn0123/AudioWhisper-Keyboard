@@ -172,7 +172,7 @@ app/src/main/kotlin/dev/patrickgold/florisboard/ime/dictionary/FlorisUserDiction
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/dictionary/UserDictionary.kt	M	118	Rust word store / ContentResolver / Cursor; filter and locale rules | import and export moved to the native user dictionary screens (compose-removal step 7)
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/AbstractEditorInstance.kt	M	153	InputConnection; composing setup, reconciliation and content publication guards | raised 151 to 153 (A6): config, char and extracted packets built by field name; state read by name
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/EditorContent.kt	P	34	portable EditorContent domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
-app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/EditorInstance.kt	M	313	InputConnection / ClipboardManager; rich-content and editor operation orchestration |
+app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/EditorInstance.kt	M	312	InputConnection / ClipboardManager; rich-content and editor operation orchestration |
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/EditorPlanExecutor.kt	A	90	InputConnection / KeyEvent; ordered native editor effects | raised 89 to 90 (A6): queries and effects read by field name
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/EditorRange.kt	P	26	portable EditorRange domain model/codec/state; consolidate Rust ownership, retain only necessary boundary DTOs |
 app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/FlorisEditorInfo.kt	M	71	EditorInfo / EmojiCompat; field comparisons, compatibility and initial-text projection |
