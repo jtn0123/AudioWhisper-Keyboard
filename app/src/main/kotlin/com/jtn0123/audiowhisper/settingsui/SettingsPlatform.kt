@@ -41,14 +41,21 @@ internal class SettingsPlatform(private val activity: FlorisAppActivity, private
             // The time picker's selected period and the colour field's error.
             colors.tertiaryContainer.toArgb(), colors.onTertiaryContainer.toArgb(), colors.error.toArgb())
     }
-    fun dialogWindowWidth(): Float {
+    /** The dialog theme's minimum window width in whole pixels, as `DecorView.onMeasure` reads it; 0 where it has none. */
+    fun dialogMinWidth(): Float {
         val value = android.util.TypedValue()
-        val attr = if (activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
+        val configuration = activity.resources.configuration
+        val attr = if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
             android.R.attr.windowMinWidthMinor else android.R.attr.windowMinWidthMajor
         if (!android.app.Dialog(activity).context.theme.resolveAttribute(attr, value, true)) return 0f
         val metrics = activity.resources.displayMetrics
-        return if (value.type == android.util.TypedValue.TYPE_FRACTION) value.getFraction(metrics.widthPixels.toFloat(), metrics.widthPixels.toFloat())
-            else android.util.TypedValue.complexToDimension(value.data, metrics)
+        val available = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_DIP, configuration.screenWidthDp.toFloat(), metrics)
+        return (if (value.type == android.util.TypedValue.TYPE_FRACTION) value.getFraction(available, available)
+            else android.util.TypedValue.complexToDimension(value.data, metrics)).toInt().toFloat()
+    }
+    /** The smallest width in dp and the screen size class, which pick the platform's dialog width in Rust. */
+    fun screenClass() = activity.resources.configuration.let {
+        arrayOf(it.smallestScreenWidthDp.toString(), (it.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK).toString())
     }
     fun facts() = arrayOf(InputMethodUtils.isFlorisboardEnabled(activity).toString(), InputMethodUtils.isFlorisboardSelected(activity).toString())
     private val vibrator = activity.systemVibratorOrNull()

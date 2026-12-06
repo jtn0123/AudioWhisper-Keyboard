@@ -1,0 +1,81 @@
+# The settings dialog's window width (E103)
+
+2026-12-06. Branch `fix/e103-dialog-width`, from main df2cfce40.
+
+## The question
+
+At density 2.0 on `emulator-5558` the smallest width is 540 dp. There Compose's dialog window
+was 440 dp wide and Rust's 320 dp, so Rust's dialog was 576 px across where Compose's was 816.
+`dumpsys window` gave Compose's window 440 dp at densities 300 to 360, where the smallest width
+is 480 dp or more, and 320 dp at 380 to 480, where it is less
+([dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves)). E103 asked
+where the 440 dp comes from, for Rust to take the same width, landscape included.
+
+## Where the width comes from
+
+* **Jetpref.** `JetPrefAlertDialog` puts its card in a Compose `Dialog` with the default
+  `DialogProperties`, so `usePlatformDefaultWidth` is true. The card is
+  `padding(all = 16.dp).widthIn(min = 280.dp, max = 560.dp)`, and its content box fills the
+  width. Jetpref sets no window width of its own.
+* **Compose.** In ui 1.12.1, the version of the Compose build compared against, `DialogWrapper`
+  is a `ComponentDialog` on `ContextThemeWrapper(context, R.style.DialogWindowTheme)`. That style
+  sets only `windowClipToOutline` (the ui AAR's `res/values/values.xml`). The dialog's own theme
+  is the context's `dialogTheme`. `DialogLayout.updateProperties` calls
+  `window.setLayout(if (usePlatformDefaultWidth) WRAP_CONTENT else MATCH_PARENT, WRAP_CONTENT)`.
+* **The platform.** `ViewRootImpl.measureHierarchy`, for a window whose width is
+  `WRAP_CONTENT`, reads `com.android.internal.R.dimen.config_prefDialogWidth`, truncates it to
+  whole pixels with `(int) getDimension`, and measures the window at most that wide where the
+  screen is wider. It widens only if the content reports `MEASURED_STATE_TOO_SMALL`, which
+  Compose does not. Jetpref's card fills that width, less 16 dp on each side.
+* **The dimen.** In AOSP `frameworks/base/core/res/res`, `config_prefDialogWidth` is 320 dp in
+  `values/config.xml:187`, 440 dp in `values-large/config.xml:24` and 580 dp in
+  `values-sw600dp/config.xml:30`. `values-xlarge`, `values-sw720dp` and `values-w480dp` have
+  none. A smallest-width qualifier outranks a screen size one, so 580 dp wins from 600 dp.
+* **Large.** A large screen is the Configuration's `screenLayout` size: 480 dp or more on the
+  short side and 640 dp on the long. At 360 dpi the smallest width is exactly 480 dp, and the
+  window was 440 dp.
+* **The theme's minimum.** `DecorView.onMeasure` then widens a window to its theme's
+  `windowMinWidthMinor` or `windowMinWidthMajor`, a fraction taken of `screenWidthDp` in pixels
+  and truncated. `Theme.Material`'s `dialogTheme` is `ThemeOverlay.Material.Dialog`
+  (`themes_material.xml:187`), and neither it nor `ThemeOverlay.Material.BaseDialog` sets one;
+  only `ThemeOverlay.Material.Dialog.Alert` and the `MinWidth` and alert `Theme.Material.Dialog`
+  themes do. The app's theme is a `Theme.Material.NoActionBar`, so
+  `SettingsPlatform.dialogWindowWidth` found no minimum, and Rust fell back to 320 dp at every
+  density. The 95% and 80% that `cmd overlay lookup` gave are the dimens those themes use; no
+  Jetpref dialog's window takes them.
+
+## The fix
+
+* `dialog_window` in `dialog_metrics.rs` takes 580 dp where the smallest width is 600 dp or
+  more, else 440 dp on a large or xlarge screen, else 320 dp. It truncates that to pixels, takes
+  it where the view is wider and the view's width where it is not, and then widens it to the
+  theme's minimum. `dialog.rs` takes the card from it as before, 16 dp in on each side between
+  280 and 560 dp.
+* `Gravity.apply` centres a window in whole pixels, so the card's left edge is now the window's
+  whole-pixel left plus its inset: 157 px at 300 dpi, not 157.5. The time dialog, which wraps
+  its own width, is placed as before.
+* Kotlin sends the Configuration's `smallestScreenWidthDp` and `screenLayout` size, as the last
+  two config fields. Until it has, Rust sizes dialogs as on a normal screen, as before.
+  `SettingsPlatform.dialogMinWidth`, renamed from `dialogWindowWidth`, now measures the theme's
+  minimum as `DecorView` does.
+
+Nothing reads `config_prefDialogWidth` itself. It is an internal resource, reached only through
+`getIdentifier`, which lint discourages. The rule is restated from its three values instead.
+
+## Tests
+
+`settings_ui_dialog_window.rs` opens the audio feedback dialog.
+
+* `the_dialog_window_is_the_platform_s_preferred_dialog_width` checks the card against
+  Compose's node tree on emulator-5558 at 2.0, 2.625, 2.8125, 3.0 and 3.5. At 2.0 it is 132 px
+  in and 816 wide; at 3.5, where 320 dp is wider than the screen, 56 px in and 968 wide. It also
+  checks either side of 480 dp against `dumpsys window`'s widths: 990 px at 2.25, 760 px at
+  2.375 and 825 px at 1.875.
+* `a_smallest_width_of_600_dp_takes_580_dp_and_the_theme_can_widen_it` checks 600 dp against
+  599 dp, xlarge, a small screen, landscape at 2.625 (756 px, 822 px in on a 2400 px view), the
+  theme's minimum and a view narrower than the preferred width.
+
+`the_dialog_title_switch_sits_on_the_whole_pixels_compose_lays_it_out` now gives each density
+emulator-5558's screen class, and at 2.0 expects the switch at Compose's 796 px, not 676.
+
+A normal screen at 2.0 still gives the old 576 px, which is the width E103 found.

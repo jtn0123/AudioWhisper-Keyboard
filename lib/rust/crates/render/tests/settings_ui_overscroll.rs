@@ -280,8 +280,9 @@ fn the_dialog_title_switch_sits_on_the_whole_pixels_compose_lays_it_out() {
     // rounded on its own. At 2.625 the track starts at 718 px and is 137 wide, where 76 dp from
     // the end unrounded gave 718.5 and 136.5; at 2.8125 at 731 and 146, not 731.25 and 146.25.
     // The track centres down the target by `Alignment.Center`'s rounding, 22.5 px to 23.
+    // At 2.0 the screen is large, so the dialog is 440 dp wide (E103).
     let cases = [
-        (2.0, 676.0, 104.0, 96.0, 16.0),
+        (2.0, 796.0, 104.0, 96.0, 16.0),
         (2.625, 718.0, 137.0, 126.0, 21.0),
         (2.8125, 731.0, 146.0, 135.0, 23.0),
         (3.0, 744.0, 156.0, 144.0, 24.0),
@@ -290,6 +291,9 @@ fn the_dialog_title_switch_sits_on_the_whole_pixels_compose_lays_it_out() {
     for (density, left, width, target, down) in cases {
         let (mut a, mut text) = app("settings/keyboard/input-feedback");
         a.config = [1080.0, 2400.0, density, 1.0];
+        // emulator-5558's smallest width and screen size at this density.
+        let smallest = (1080.0 / density).floor();
+        a.screen_class = [smallest, if smallest >= 480.0 { 3.0 } else { 2.0 }];
         a.prefs
             .insert("input_feedback__audio_enabled".into(), "true".into());
         a.scene(&mut text);

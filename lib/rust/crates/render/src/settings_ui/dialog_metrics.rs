@@ -9,6 +9,27 @@ impl App {
     pub(super) fn px(&self, dp: f32) -> f32 {
         (dp * self.config[2]).round()
     }
+    /// The width Android gives the `WRAP_CONTENT` window of a Compose `Dialog` with
+    /// `usePlatformDefaultWidth`, as Jetpref's dialogs ask for. `ViewRootImpl.measureHierarchy`
+    /// measures a window narrower than the screen at `config_prefDialogWidth`, truncated to
+    /// whole pixels: 320 dp, 440 dp on a large screen and 580 dp from a smallest width of
+    /// 600 dp (`values`, `values-large` and `values-sw600dp` `config.xml`, where the smallest
+    /// width outranks the size). Jetpref's card fills it, and `DecorView.onMeasure` then widens
+    /// the window to the dialog theme's minimum width.
+    pub(super) fn dialog_window(&self) -> f32 {
+        let [w, _, d, _] = self.config;
+        let [smallest, size] = self.screen_class;
+        let dp = if smallest >= 600.0 {
+            580.0
+        } else if size >= 3.0 {
+            440.0
+        } else {
+            320.0
+        };
+        let base = (dp * d).trunc();
+        let window = if w > base { base } else { w };
+        window.max(self.dialog_min_width)
+    }
     /// A choice row's text insets inside its 8 dp padding: the 52 dp radio and the 16 dp end,
     /// each rounded to whole pixels as Compose's `roundToPx` does (535 px of text, not 535.5,
     /// in the 288 dp dialog at 2.625).

@@ -14,11 +14,7 @@ impl App {
         let m = self.modal.as_ref().unwrap().clone();
         let r = self.rows()[m.row];
         let [w, h, d, _] = self.config;
-        let window = if self.dialog_window_width > 0.0 {
-            self.dialog_window_width
-        } else {
-            320.0 * d
-        };
+        let window = self.dialog_window();
         let width = if matches!(r.kind, Kind::Time) {
             self.time_width()
         } else {
@@ -27,7 +23,12 @@ impl App {
                 .min(560.0 * d)
                 .min(w - 32.0 * d)
         };
-        let left = (w - width) / 2.0;
+        // `Gravity.apply` centres the window in whole pixels, and the card sits in its middle.
+        let left = if matches!(r.kind, Kind::Time) {
+            (w - width) / 2.0
+        } else {
+            ((w - window) / 2.0).floor() + (window - width) / 2.0
+        };
         // Compose's AlertDialog keeps 16 dp from the window edge on tall screens (measured on device: 42 px at 2.625).
         let padding = if h < 600.0 * d { 8.0 * d } else { 16.0 * d };
         let (button_height, button_widths, footer) = self.button_metrics(width, text);

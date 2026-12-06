@@ -130,7 +130,7 @@ pub fn settings(native: i64, op: i32, values: &[Vec<u16>]) -> Result<Vec<Vec<u16
                     }
                 }
                 if p.len() > 51 {
-                    a.dialog_window_width = float(&p, 51)?;
+                    a.dialog_min_width = float(&p, 51)?;
                 }
                 if p.len() > 52 {
                     colors[12] = field(&p, 52)?
@@ -157,6 +157,10 @@ pub fn settings(native: i64, op: i32, values: &[Vec<u16>]) -> Result<Vec<Vec<u16
                 // 45 sp and 57 sp, the time picker's display sizes, past the sp table.
                 if p.len() > 62 {
                     a.display_pixels = [float(&p, 61)?, float(&p, 62)?];
+                }
+                // The Configuration's smallest width and screen size, which size dialogs.
+                if p.len() > 64 {
+                    a.screen_class = [float(&p, 63)?, float(&p, 64)?];
                 }
                 a.config = c;
                 a.colors = colors;

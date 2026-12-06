@@ -206,12 +206,12 @@ internal class RustSettingsView(context: Context) : FrameLayout(context), Surfac
             colors.take(6).map { it.toUInt().toString() }.toTypedArray() + platform.facts() +
             colors.drop(6).take(6).map { it.toUInt().toString() }.toTypedArray() + (0..32).map {
                 android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, it.toFloat(), metrics).toString()
-            }.toTypedArray() + arrayOf(platform.dialogWindowWidth().toString(), colors[12].toUInt().toString()) + platform.vibratorFacts() +
+            }.toTypedArray() + arrayOf(platform.dialogMinWidth().toString(), colors[12].toUInt().toString()) + platform.vibratorFacts() +
             colors[13].toUInt().toString() + colors.drop(14).map { it.toUInt().toString() }.toTypedArray() +
             // The time picker's displayMedium and displayLarge, past the sp table above.
             arrayOf(45f, 57f).map {
                 android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, it, metrics).toString()
-            }.toTypedArray()
+            }.toTypedArray() + platform.screenClass()
         receive(native.settings(SettingsUiOp.CONFIG, config))
         pushFacts()
     }

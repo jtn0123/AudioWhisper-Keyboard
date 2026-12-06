@@ -139,7 +139,13 @@ pub struct App {
     /// 14 onPrimaryContainer, 15 onBackground, 16 tertiaryContainer, 17 onTertiaryContainer and
     /// 18 error.
     pub colors: [u32; 19],
-    pub dialog_window_width: f32,
+    /// The dialog theme's `windowMinWidthMinor` or `windowMinWidthMajor` in pixels, which
+    /// `DecorView` widens a dialog window to; zero where the theme has none, as this app's.
+    pub dialog_min_width: f32,
+    /// The Configuration's `smallestScreenWidthDp` and its `screenLayout` size, 1 small to
+    /// 4 xlarge, which pick the platform's dialog width; zero until Kotlin sends them, which
+    /// sizes dialogs as on a normal screen.
+    pub screen_class: [f32; 2],
     pub sp_pixels: [f32; 33],
     pub controls: Vec<Control>,
     /// Where the outlined box being painted starts in `controls`; its title moves there.
@@ -230,7 +236,8 @@ impl Default for App {
                 0xff777777, 0xfff8f8f8, 0xff555b66, 0xffc5c5c5, 0xffeeeeee, 0xffeeeeee, 0xff161616,
                 0xff0b2000, 0xff161616, 0xffbcebf0, 0xff002022, 0xffba1a1a,
             ],
-            dialog_window_width: 0.0,
+            dialog_min_width: 0.0,
+            screen_class: [0.0; 2],
             sp_pixels: [0.0; 33],
             controls: vec![],
             box_start: 0,
