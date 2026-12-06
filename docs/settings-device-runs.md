@@ -197,7 +197,9 @@ began 4 ms after its view started, and its `READY` check, 9 ms later, was refuse
 other request followed until the keyboard hid. In the shows that passed, the request was answered.
 
 **The fix** (c764ad1f1): the `FIELD` event goes first, before the content is published. It
-carries no content, so sent earlier it says the same thing.
+carries no content, so sent earlier it says the same thing. It has since moved earlier still, to
+input's start, because a selection update can publish the field's content before the view starts
+(E92, [field-start-selection](field-start-selection.md)).
 
 **The test** is `SettingsFieldStartDevice`, now the first step of `SettingsOtherThemeDevice`
 (`keyboard:field-start`). It opens the theme screen and shows the keyboard on the preview field. A
@@ -270,3 +272,5 @@ emulator was shut down.
   own publish, comes after that one, and the view's publish of the same content starts no new
   request, because the flow passes on only a change. This was found by reading the code, not seen
   on a device. `SettingsFieldStartDevice` could hold the main thread at such an update to find out.
+  **Closed** by [field-start-selection](field-start-selection.md): an update can, and the strip
+  showed its actions every time, with no race needed. The field event now goes at input's start.
