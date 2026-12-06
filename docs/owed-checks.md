@@ -120,8 +120,12 @@ row says so.
 
 These need no device. They are listed so they are not lost.
 
-* A build check that every method and field the settings test APK calls in the app's packages survives R8 in the fixture build, following supertypes (E90). Run 1's `NoSuchMethodError` was found only on the device. ([settings-device-runs, what is new](settings-device-runs.md#what-is-new))
-* `settings-device-baseline.py --verify` and `SettingsDevice` cover three files, so an editor workspace in `no_backup/editor`, a theme extension or an import that a failed step leaves goes unseen (E91). ([settings-device-runs, what is new](settings-device-runs.md#what-is-new))
+* The icons fixture's `IconGoldenDump` reads `R.drawable.ic_file_blank` and
+  `R.drawable.ic_keyboard_keys`, which no app code uses since the Rust icons crate took them over,
+  and R8 removes both fields, so `scripts/icon-golden.sh` should stop on a `NoSuchFieldError`.
+  `:app:checkFixtureReferences` finds it without a device. Keep both in `icons-fixture.pro`, fields
+  and resources, or stop reading them; then run `icon-golden.sh` (E97). ([fixture-references, each
+  fixture](fixture-references.md#each-fixture))
 * A right-to-left line that does not wrap, in a Rust settings field, starts at the field's left edge; a full-width Compose `TextField` may right-align it. Not checked, and nothing types right-to-left text into a settings field today (E47). Wrapped right-to-left paragraphs end at the right edge since settings-owed-2. ([settings-owed-2, wrapped right-to-left paragraphs](settings-owed-2.md#wrapped-right-to-left-paragraphs-end-at-the-right-edge))
 * GIPHY live results need an API key. ([stage2-consolidation, open items](stage2-consolidation.md#open-items))
 * The settings renderer has no route transition and no dialog enter animation. TalkBack's page scroll jumps where Compose animates it. ([stage4-licences, device results](stage4-licences.md#device-results))
@@ -155,6 +159,13 @@ These need no device. They are listed so they are not lost.
   16 now point at today's lines and were each caught in a real run, and the render path points
   typing-plan's two at the Rust that holds them now, so its `STALE` list is gone
   ([rust.md, checks](rust.md#checks)).
+* E90 and E91 are closed by [fixture-references](fixture-references.md). Every fixture build of
+  the test APK now runs `:app:checkFixtureReferences`, which checks that each class, method and
+  field the fixture's own tests call is in the shrunk app, through supertypes; dropping
+  `ThemeInfo`'s keep fails it, and of eight fixtures only icons misses anything (E97).
+  `settings-device-baseline.py --verify` and `SettingsDevice` also compare the editor, importer
+  and theme trees, as counts and digests, and fail on a leftover; their listing runs on a device
+  for the first time at the next settings run.
 * Four not-device items are closed by the Compose-free render path ([phase3-compose-free-path](phase3-compose-free-path.md)): the Material You palette is made in Rust (`crates/palette`, bit-exact with materialkolor on ART and on the desktop JVM); no class of the render package names Compose, which `:app:checkComposeFreeRender` now gates; a theme's `@font` files are drawn; and `typing-plan-mutations.py`'s `key-label-dropped` and `disabled-keys-enabled` match again, pointed at the Rust that holds their logic, and are caught ([the smartbar's cases](phase3-compose-free-path.md#the-check-no-compose-in-the-render-package)).
 * The full-screen landscape clipping of a top-row key's popup and press bubble is closed. The
   plain-View root raises the keyboard's surface above the window's extract view while a finger

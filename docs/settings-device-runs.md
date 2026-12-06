@@ -55,7 +55,8 @@ counts and booleans only.
 
 After run 1, every method and field the test APK calls in the app's own packages was compared with
 what the fixture APK defines (`apkanalyzer dex packages`). No other member the settings tests call
-was missing. The comparison is not a build check yet (E90).
+was missing. The comparison is now a build check that every fixture build of the test APK runs
+([fixture-references](fixture-references.md), E90).
 
 ### The restore check and the strip's state
 
@@ -263,9 +264,14 @@ emulator was shut down.
   two more, `EditorInstance.getActiveContentFlow` and `NlpState.call`, each defined on a superclass.
   So the check has to follow supertypes, as the final comparison above did. The other 69 are from
   the render, icon, GIF, reader, Rust and suggestion tests, and were not looked into.
+  **Closed** by [fixture-references](fixture-references.md): `:app:checkFixtureReferences`
+  finalizes every fixture build of the test APK, and fails when `ThemeInfo`'s keep is dropped.
+  Of the other tests' references, only the icons fixture's two are real misses (E97).
 * **E91** (no device): `settings-device-baseline.py` and `SettingsDevice` cover three files. An
   editor workspace in `no_backup/editor`, a theme extension or an import left by a failed step goes
   unseen by `--verify`. The first mutant's workspace was found only by looking.
+  **Closed** by [fixture-references, E91](fixture-references.md#what-a-failed-step-leaves-e91):
+  both read the editor, importer and theme trees as counts and digests, and fail on a leftover.
 * **E92** (emulator): whether a selection update can reach the keyboard between a field's input
   start and its view start. If one can, it publishes the field's content first, and the request
   that content starts is still dropped: the field event, though it now comes before the view's
