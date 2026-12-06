@@ -154,6 +154,9 @@ scan. Back up touched state and verify exact hash restoration after every wrappe
 restore canonical stores, preferences/subtypes/accessibility/permissions, prototype
 off, Always day + Floris Day, IME ownership and the specified silent-stream/DND state;
 close the owned device with `shutdown: true`. None of this ran in this task.
+It ran on 2026-11-14, in the fresh SSD acceptance below. Since E18 (2026-12-06) it has run
+again on today's code, on emulator-5558, all but the 17 extra records (E122) and `shutdown`,
+the emulator staying booted for other work ([settings-upgrade-device](settings-upgrade-device.md)).
 
 ## Restored mutations
 
