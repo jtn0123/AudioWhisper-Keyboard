@@ -642,3 +642,14 @@ val testDeviceWaits = tasks.register<Exec>("testDeviceWaits") {
         "-p", "test_device_waits.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testDeviceWaits) }
+
+// The probe's call trace (E123): CallRecorder.java writes it on an emulator, but calls.py reads it,
+// so its tests run on made-up traces of method names.
+val testCallTrace = tasks.register<Exec>("testCallTrace") {
+    group = "verification"
+    description = "Tests the reader of the probe's InputConnection call trace (calls.py)."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_calls.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testCallTrace) }

@@ -74,8 +74,8 @@ Five runs stopped with "Editor renderer state differs" on a field's composing sp
 "External fixture must start while composing". The probe saves its digest when the field's text
 or selection changes. A key is a commit and then `setComposingRegion`, and setting the span
 changes neither, so the digest was right only if the commit's posted save ran after the span was
-set. A local probe build that recorded its `InputConnection` calls by name (not committed)
-caught one: on Compose, the url field's last `commitText` and its `setComposingRegion` came
+set. The probe's call recorder (below), which keeps its `InputConnection` calls by name, caught
+one: on Compose, the url field's last `commitText` and its `setComposingRegion` came
 13 ms apart, against 0 to 1 ms on every other key, and the digest saved between them said "not
 composing". The keyboard had composed the word.
 
@@ -83,14 +83,37 @@ The probe now watches the field's text for span changes, through the `EditText`'
 `Editable.Factory`, and saves the digest again whenever the composing span differs from the one
 it last saved.
 
+A gap alone does not stop a run. On Rust, run 3's url field had 15 ms on its first key and
+passed, because each later key saved the digest again. Only a late span on a field's last key
+leaves the saved digest stale.
+
 ## The word delete that did not come back
 
-One run stopped 15 s in, at "Expected exactly one word delete", on Compose. The same local call
-trace has exactly one `deleteSurroundingText`, so the hold sent one delete; how much it removed
+One run stopped 15 s in, at "Expected exactly one word delete", on Compose. Its call trace has
+exactly one `deleteSurroundingText`, so the hold sent one delete; how much it removed
 was not recorded. It did not come back in the 9 runs after it. One guess, unconfirmed: under load the
 keyboard can take the down late, so less than the long-press delay is left before the up, and the
 hold deletes one character as a tap would. E123 keeps it owed until a run records the units
 removed.
+
+## Recording the probe's calls
+
+`CallRecorder.java` keeps the calls that reach the probe's field, in order: each
+`InputConnection` method's name, with fixed suffixes such as `:false` or `:down:delete`, its
+uptime in ms, and whether the field is composing after it. It never keeps text, lengths,
+offsets or key codes. It is off, with no wrapper on the connection, unless the probe starts with
+`--ez recordCalls true`. From the harness, pass `extras=('--ez', 'recordCalls', 'true')` to
+`Device.probe`.
+
+Each EDITS broadcast then also publishes `files/calls.json`, tagged with the broadcast's request
+id. Past a fixed limit the recorder only counts calls as dropped. Copy the file out with
+`run-as`, then read it with
+
+    python3 -I -B scripts/render-benchmark/calls.py calls.json --writes
+
+It refuses any name that is not a method's name, so it cannot print a value. `--writes` leaves
+out the reads, and the last line is the largest gap from a `commitText` to the
+`setComposingRegion` after it. `:app:testCallTrace` runs its tests in the gate.
 
 ## Runs
 

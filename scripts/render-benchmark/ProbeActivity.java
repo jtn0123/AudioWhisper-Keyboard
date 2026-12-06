@@ -38,6 +38,9 @@ public final class ProbeActivity extends Activity {
     private boolean composingSavePending;
     /** When each edit reached the field (E14): uptime ms, UTF-16 units removed and added. Never the text. */
     private final java.util.ArrayList<long[]> edits = new java.util.ArrayList<>();
+    /** E123: the InputConnection calls that reach the field, by name only (CallRecorder). */
+    private final CallRecorder recorder = new CallRecorder(
+        () -> editor == null ? null : editor.getText(), () -> getIntent().getBooleanExtra("recordCalls", false));
     /** Each selection change (E115): uptime ms, start and end offsets. Never the text. */
     private final java.util.ArrayList<long[]> selections = new java.util.ArrayList<>();
     /** RETYPE's field type, while armed, and the selection changes it still waits for (E115). */
@@ -52,6 +55,7 @@ public final class ProbeActivity extends Activity {
                 if ("clear".equals(operation)) {
                     edits.clear();
                     selections.clear();
+                    recorder.clear();
                     retypedAt = -1;
                 } else if (!"publish".equals(operation)) {
                     throw new IllegalArgumentException("Unknown edit trace operation");
@@ -118,9 +122,11 @@ public final class ProbeActivity extends Activity {
                 } else if ("clear".equals(fixture)) {
                     editor.setText("");
                 } else throw new IllegalArgumentException("Unknown fixed editor fixture");
+                recorder.note("fixture");
                 saveDigest(editor.getText());
                 return;
             }
+            recorder.note("reset");
             // The action first: setting the input type restarts input, which reads the action.
             configureAction(intent);
             editor.setInputType(inputType(intent));
@@ -152,6 +158,10 @@ public final class ProbeActivity extends Activity {
         root.addView(reset);
         editor = new EditText(this) {
             @Override public android.view.inputmethod.InputConnection onCreateInputConnection(android.view.inputmethod.EditorInfo info) {
+                android.view.inputmethod.InputConnection connection = connection(info);
+                return connection == null ? null : recorder.wrap(connection);
+            }
+            private android.view.inputmethod.InputConnection connection(android.view.inputmethod.EditorInfo info) {
                 android.view.inputmethod.InputConnection connection = super.onCreateInputConnection(info);
                 if (connection != null && "images".equals(getIntent().getStringExtra("field"))) return images(info, connection);
                 if (connection == null || !"batch".equals(getIntent().getStringExtra("field"))) return connection;
@@ -181,6 +191,7 @@ public final class ProbeActivity extends Activity {
             }
             @Override protected void onSelectionChanged(int start, int end) {
                 super.onSelectionChanged(start, end);
+                recorder.note("selection");
                 long at = android.os.SystemClock.uptimeMillis();
                 if (selections.size() < 8192) selections.add(new long[]{at, start, end});
                 if (retypeField != null && retypeAfterSelections > 0 && --retypeAfterSelections == 0) {
@@ -377,6 +388,7 @@ public final class ProbeActivity extends Activity {
             throw new IllegalStateException("Could not save the edit trace", failure);
         }
         if (!pending.renameTo(new File(getFilesDir(), "edits.json"))) throw new IllegalStateException("Edit trace publish failed");
+        recorder.publish(getFilesDir(), request);
     }
 
     /**
