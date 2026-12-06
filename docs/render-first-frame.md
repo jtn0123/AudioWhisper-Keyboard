@@ -149,5 +149,6 @@ those frames as keys.
   theme, above, were the same late theme. With its fix the condition above was measured again
   and stays.
 * **The emoji glyph check**, 22 to 78 ms of the main thread at every fresh and cold start with
-  no panel open, is reported separately for a decision.
+  no panel open, now runs on a background thread after the window's first draw, and only the
+  open panel reads it ([emoji-scan](emoji-scan.md)).
 * **The main thread's untraced 25 to 45 ms** after the window's first draw.

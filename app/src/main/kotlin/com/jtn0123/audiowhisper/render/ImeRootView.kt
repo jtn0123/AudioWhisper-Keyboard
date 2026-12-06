@@ -86,7 +86,7 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
         keyboard = RustKeyboardView(context).also { addView(it, 1) }
         super.onAttachedToWindow()
         reads.scope = watch.start(reads.sources())
-        emoji.load()
+        emoji.attach(this)
         service.updateSoftInputWindowLayoutParameters()
         // The keyboard's surface reaches above this view for popups; nothing above may clip it.
         generateSequence(parent as? ViewGroup) { it.parent as? ViewGroup }.forEach { it.clipChildren = false }
@@ -225,7 +225,8 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
         val bar = rendererSmartbar(reads, base).let {
             if (search.active) it.copy(config = plan.copyOfRange(P.SIZE, plan.size), animating = false) else it
         }
-        val panels = rendererPanels(reads, plan[P.PANEL].toInt(), emoji.read(), rendererClipboard(reads), gif.read())
+        val kind = plan[P.PANEL].toInt()
+        val panels = rendererPanels(reads, kind, emoji.read(open = kind == 1), rendererClipboard(reads), gif.read())
         val words = preview.isEmpty() && !search.active
         val candidates = hold.words(if (words) reads.nlp.activeCandidatesFlow.value else emptyList(),
             words && reads.nlp.activeCandidatesWordsFlow.value, SystemClock.uptimeMillis())

@@ -1151,3 +1151,18 @@ first frame landing after the window's (E75), not the layouts. It removed most b
 also the slide-in, and changed nothing on cold or warm starts. **Would change if** the render
 thread's first frame came with the window's (E75), leaving the layouts as all that keeps a fresh
 start's window without keys; it would then be measured again.
+
+## The emoji panel's glyph scan runs off the main thread (2026-12-05)
+
+Which emojis the panel offers is decided by checking all 3,772 against EmojiCompat and the
+system font. That check ran on the main thread, in a root rebuild at every fresh and cold start,
+for 15 to 153 ms, though only the open panel reads it ([emoji-scan](emoji-scan.md)). It now runs
+on `Dispatchers.Default`, with a paint of its own, once the window has drawn its first frame and
+the list has loaded. Both checks are safe off the main thread, from their sources. The answers
+for the last three keys (the list, EmojiCompat's instance, the field's metadata version) are kept
+for the process, a `FutureTask` each. A panel opened while the scan runs waits for it, and one
+whose scan has not started runs it, so the panel never shows part of the set. Over 18 fresh and
+12 cold pairs on emulator-5558, the main thread's first frame-callback rebuild was 63 and 33 ms
+shorter at the median, and the keys came no later. **Would change if** a later emoji2 or Android
+made either check unsafe off the main thread. The scan would then run at the open panel's first
+read, still not in a closed panel's rebuilds.
