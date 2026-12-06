@@ -22,13 +22,16 @@ import org.json.JSONObject
  * there first, and nothing asked again: the strip showed its actions, not the field's suggestions.
  *
  * Here the main thread is held at the content's publish until that request has begun, as a busy main thread would
- * be, and the step then waits for the same request's answer. The generation the request must come after is read
- * before the field's input starts (E94, docs/field-start-reference.md): the keyboard's own collector is told of the
- * content before this step's, so by the publish its request may have begun, or been answered. The field event at
- * input start moves the generation too, but begins no request and leaves no candidates, so the hold counts only a
- * later generation that is pending, or answered with candidates. The receipt holds booleans, counts, the hold's length
- * and how many times the generation moved before the request; a failure names the session's states from the reference
- * on, from [SettingsNlpTrace].
+ * be, and the step then waits for that request's answer, or a later request's (E94, docs/field-start-reference.md).
+ * The generation the request must come after is read before the field's input starts: the keyboard's own collector
+ * is told of the content before this step's, so by the publish its request may have begun, or been answered. The
+ * field event at input start moves the generation too, but begins no request and leaves no candidates, so the hold
+ * counts only a later generation that is pending, or answered with candidates. The keyboard's collector can also ask
+ * late, after the view's start has read the field, then ask again when told of the publish, which drops the first
+ * request for an equal second (E112): not the loss this step looks for, a request dropped with nothing asked again,
+ * which leaves the strip without candidates. The receipt holds booleans, counts, the hold's length and how many times
+ * the generation moved before the request; a failure names the session's states from the reference on, from
+ * [SettingsNlpTrace].
  */
 internal class SettingsFieldStartDevice(
     private val h: SettingsHarness,
@@ -54,20 +57,21 @@ internal class SettingsFieldStartDevice(
             hold.before = generation()
             val trace = SettingsNlpTrace().apply { start() }
             hold.armed = true
-            val count = traced(trace) {
+            val (answeredAt, count) = traced(trace) {
                 show()
                 h.waitFor("the field's content was not published") { hold.done }
                 expect(hold.begun, "no suggestion request began while the field's content was held (${hold.heldMs} ms)")
-                var count = 0
+                var answer: Pair<ULong, Int>? = null
                 h.waitFor("the field's first request was never answered (${hold.heldMs} ms, step ${hold.steps()})") {
-                    count = answered(hold.generation)
-                    count > 0
+                    answer = answer()?.takeIf { it.first >= hold.generation.toULong() }
+                    answer != null
                 }
-                count
+                checkNotNull(answer)
             }
             hide()
             result.put("field_start", JSONObject().put("held_ms", hold.heldMs).put("answered", true)
-                .put("candidates", count).put("answered_when_held", hold.answeredFirst).put("steps", hold.steps()))
+                .put("candidates", count).put("answered_when_held", hold.answeredFirst).put("steps", hold.steps())
+                .put("later", answeredAt != hold.generation.toULong()))
         } finally {
             scope.cancel()
             setPrefs(suggestions, strip)
@@ -98,13 +102,15 @@ internal class SettingsFieldStartDevice(
     private fun generation() = NlpState.call(NlpOp.SNAPSHOT)[NlpSnapshot.GENERATION]
 
     /**
-     * How many candidates the session shows for the request of [generation], once it was answered and the strip shows
-     * them, else 0. A request dropped since moved the session to a later generation, so it never counts.
+     * The session's generation and how many candidates the strip shows for it, once its request is answered and the
+     * strip shows them, else null. A request dropped with nothing asked since leaves a generation with none.
      */
-    private fun answered(generation: String): Int {
+    private fun answer(): Pair<ULong, Int>? {
         val snapshot = NlpState.call(NlpOp.SNAPSHOT)
-        val same = snapshot[NlpSnapshot.GENERATION] == generation && !pending(generation)
-        return if (same && snapshot[NlpSnapshot.EXPANDED] == "0") snapshot[NlpSnapshot.COUNT].toInt() else 0
+        val generation = snapshot[NlpSnapshot.GENERATION]
+        val count = snapshot[NlpSnapshot.COUNT].toInt()
+        val shown = count > 0 && snapshot[NlpSnapshot.EXPANDED] == "0" && !pending(generation)
+        return if (shown) generation.toULong() to count else null
     }
 
     /** Whether the request of [generation] has begun and is not yet answered. */
@@ -131,7 +137,7 @@ internal class SettingsFieldStartDevice(
             val start = SystemClock.uptimeMillis()
             while (!begun && SystemClock.uptimeMillis() - start < HOLD_LIMIT_MS) {
                 val now = generation()
-                answeredFirst = now != before && answered(now) > 0
+                answeredFirst = now != before && answer()?.first == now.toULong()
                 begun = now != before && (pending(now) || answeredFirst)
                 if (begun) generation = now else SystemClock.sleep(1)
             }
