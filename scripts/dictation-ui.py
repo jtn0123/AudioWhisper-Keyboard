@@ -57,9 +57,14 @@ try:
     print('Captured four UI states on the '+reference+' APK')
 finally:
     state('reset')
+    # The receiver's last state stays in its file; the loop removes it only before each state.
+    d.shell('run-as',api['PKG'],'rm','-f','files/dictation-ui.json','files/dictation-ui.json.tmp')
     if held:d.shell('run-as',api['PKG'],'mv',model+'.fixture-held',model)
     d.shell('pm','grant',api['PKG'],permission)
     panels['restore_preferences'](d,d.output/'original-preferences.json',list(chrome['KEYS']))
     d.restore_accessibility(original)
     assert permission+': granted=true' in d.shell('dumpsys','package',api['PKG'])
     assert d.shell('run-as',api['PKG'],'stat','-c','%s',model).strip()=='652282309'
+    # Checked last, so a file left behind never stops the model, grant and settings going back.
+    left=subprocess.run(['adb','-s',d.serial,'shell','run-as',api['PKG'],'test','-e','files/dictation-ui.json'])
+    assert left.returncode!=0,'files/dictation-ui.json left behind'

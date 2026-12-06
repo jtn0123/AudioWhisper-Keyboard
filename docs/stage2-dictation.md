@@ -526,9 +526,10 @@ last reading equals the first on every part.
   `AndroidRuntime` line was seen. A literal scan is not empty after agent-device has run; the crash
   lines are the ones that matter.
 * **A file left behind.** `dictation-ui.py` removes the receiver's `files/dictation-ui.json` before
-  each state, but its final `reset` writes it again and nothing removes it. Only the receiver,
-  which the normal APK leaves out, reads it. It was removed by hand, and the baseline verified
-  after.
+  each state, but nothing removed the last state's. (The final `reset` does not write it.) Only
+  the receiver, which the normal APK leaves out, reads it. It was removed by hand, and the
+  baseline verified after. The script now removes it itself once the run ends, and checks that it
+  is gone.
 
 The stalled guest's other owed checks are closed elsewhere. Its logcat scan and shutdown were
 E16's, closed by [stage2-tts](stage2-tts.md#final-hold-readback-2026-12-06). Its WAVs, Silero copy
