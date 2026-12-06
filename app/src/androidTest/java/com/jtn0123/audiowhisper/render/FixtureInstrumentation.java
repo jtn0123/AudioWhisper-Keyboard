@@ -179,6 +179,8 @@ public final class FixtureInstrumentation extends Instrumentation {
                         Files.write(pending.toPath(), json.getBytes(StandardCharsets.UTF_8));
                         if (!pending.renameTo(new File(context.getFilesDir(), "nlp-state-fixture.json"))) throw new IllegalStateException("NLP fixture publish failed");
                     } catch (Exception failure) { throw new IllegalStateException("NLP state fixture failed", failure); }
+                } else if ("inline-chips".equals(op)) {
+                    InlineChipsProbe.write(context);
                 } else if ("invalid-finalize".equals(op)) {
                     try {
                         boolean accepted = invalidFinalize();

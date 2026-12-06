@@ -363,6 +363,43 @@ fix `build/view-root/swap4-before/`, `build/view-root/device-sheet-before/` (the
 it), `build/view-root/swap5/` and `build/view-root/device-final/` (portrait, the sheet fresh
 and swapped, and the image theme day and night, on the final build).
 
+### Inline autofill on the device (E52, 2026-12-06)
+
+The emulator has no autofill service that offers inline suggestions, so E52 adds one that only a
+fixture build has: `FixtureAutofillService` in `app/src/autofillFixture/`, compiled into the debug
+build only with `-PautofillFixture=true`. It answers the render probe's new login form
+(`ProbeLoginActivity`, a username and a password field) and no other app, with eight synthetic
+accounts, one chip each, so the row holds more than it shows. Account *n*'s chip fills the
+username with a fixed prefix and *n* characters more, and the password with another and 2*n*
+more, so the fields' lengths, which the form writes to `files/login.json`, name the chip tapped.
+A chip's content is the service's surface and is not in the keyboard's accessibility tree, so the
+renderer fixture's `inline-chips` op (`InlineChipsProbe`) writes each chip's place, size and the
+part in sight. The check read counts and pixel differences from it; every swipe and press went
+through agent-device.
+
+**What it found.** On the plain-View root the row held all eight chips, each 0 px wide, and none
+showed. `InlineSuggestion.inflate` gives each view layout params of the size the service drew;
+`ImeInlineChips` re-parented the views with `WRAP_CONTENT`, which measures the chip's surface,
+which has no size of its own, as 0 wide. The row now keeps the size each view arrives with
+(`ImeRootInline.kt`, 49 to 50 counted lines).
+
+**After the fix**, on emulator-5558, muted, with the fixture as the device's autofill service:
+
+| | Plain-View root | Compose root |
+|---|---|---|
+| Chips in the row | 8, each 412 × 112 px | 8, each 412 × 112 px |
+| In sight | 2, in order, one row, no overlap | 2, likewise |
+| Against the other root | | 0 px apart, for every chip and every part in sight |
+| A drag left, twice, then right | first chip in sight 1, 3, 7, then 5 | 1, 3, 5, then 1 |
+| A chip tapped | accounts 5 and 2: both fields' lengths matched, and the row emptied | account 1: matched |
+| Chips at the first show | 8 on 3 of 3 opens | 8 on 2 of 4 opens; 0 on the others until a field took focus again (E101) |
+
+The drags' different ends are the fling's: one drag moved the row by two chips or four. Compose's
+root is main's code, so its empty first show may be main's too; that was not tried and is owed
+(E101). The phone's own password manager is still owed (P35). Afterwards the autofill and
+credential-service settings were put back, each matched by its hash, main's build at 7f62b0f2c
+reinstalled, and the settings baseline restored and verified.
+
 ## Intended differences
 
 * **Full-screen landscape: a top-row key's popup and press bubble are whole.** Main's Compose
@@ -432,9 +469,9 @@ items this list held are done, and `RustKeyPreview.kt` is deleted: Rust holds ev
 draws and Kotlin sends a token or nothing; the root, the theme and the palette name no Compose
 type (Rust makes the Material You palette); and the renderer draws a theme's own `@font` files.
 `:app:checkComposeFreeRender` fails the gate if a class in `com.jtn0123.audiowhisper.render`
-names `androidx.compose` again. Left:
+names `androidx.compose` again. Live inline autofill was seen on 2026-12-06 with a fixture
+service, which found the chips drawn 0 px wide, now fixed
+([inline autofill on the device](#inline-autofill-on-the-device-e52-2026-12-06)); the phone's
+own password manager is still owed (P35). Left:
 
-* **Live inline autofill** is hosted (`ImeInlineChips` takes Android's views into the row Rust
-  plans) but was not seen with a real autofill service: the emulator has none offering inline
-  suggestions (E52 and P35).
 * What step K now needs is in [compose-removal step K](compose-removal.md#k-the-compose-keyboard).

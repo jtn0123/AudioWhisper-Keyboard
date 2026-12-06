@@ -272,8 +272,9 @@ Stage 5 packages 1–3, one event family at a time:
   root's six files alone are 666.
 * **Not done.** Icons were still Compose `ImageVector`s, flattened to paths, and theme fonts were
   not drawn, as on main; the Compose-free render path, below, did both. Live inline autofill was
-  not seen on a device.
-* **Owed.** P35, E52 and E53.
+  not seen on a device; E52 saw it on 2026-12-06 and fixed the chips' width
+  ([phase 3, inline autofill on the device](phase3-view-root.md#inline-autofill-on-the-device-e52-2026-12-06)).
+* **Owed.** P35 and E53; E52 is closed.
 
 **After item 4: the Compose-free render path (2026-11-23)**
 ([phase 3: the Compose-free render path](phase3-compose-free-path.md)).

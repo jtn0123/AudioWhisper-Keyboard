@@ -31,7 +31,10 @@ internal class ImeInlineChips(context: Context) : HorizontalScrollView(context) 
             row.removeAllViews()
             for (view in views) {
                 (view.parent as? ViewGroup)?.removeView(view)
-                row.addView(view, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                // Android sizes each chip to what the service drew. WRAP_CONTENT would measure its
+                // surface, which has no size of its own, as 0 wide, and no chip would show (E52).
+                val size = view.layoutParams
+                row.addView(view, LinearLayout.LayoutParams(size?.width ?: LayoutParams.WRAP_CONTENT, size?.height ?: LayoutParams.WRAP_CONTENT))
             }
             shown = views
             scrollTo(0, 0)

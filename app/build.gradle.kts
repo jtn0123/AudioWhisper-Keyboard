@@ -296,6 +296,16 @@ if (providers.gradleProperty("iconsFixture").orNull == "true") {
     android.sourceSets.getByName("debug") { res.directories.add("src/iconsFixture/res") }
 }
 
+// A source set absent from normal APKs: an autofill service that answers the render probe's login
+// form with inline chips, so the keyboard's inline autofill row can be seen on the emulator (E52).
+if (providers.gradleProperty("autofillFixture").orNull == "true") {
+    android.sourceSets.getByName("debug") {
+        kotlin.directories.add("src/autofillFixture/kotlin")
+        manifest.srcFile("src/autofillFixture/AndroidManifest.xml")
+        res.directories.add("src/autofillFixture/res")
+    }
+}
+
 dependencies {
     // Enforced so the BOM's stable Compose versions win over transitive pre-releases: material-kolor 5
     // asks for material3 1.5.0-alpha22, and every material3 API it calls already exists in the BOM's 1.4.0.

@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service android:name="com.jtn0123.audiowhisper.autofill.FixtureAutofillService"
+            android:exported="true" android:label="AudioWhisper fixture autofill"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
+            <meta-data android:name="android.autofill" android:resource="@xml/fixture_autofill_service" />
+        </service>
+    </application>
+</manifest>

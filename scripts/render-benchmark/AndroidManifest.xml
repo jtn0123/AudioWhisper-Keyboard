@@ -13,5 +13,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- E52: a login form for the fixture autofill service, opened by agent-device's open with its activity flag. -->
+        <activity android:name=".ProbeLoginActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>
