@@ -1,14 +1,9 @@
 package com.jtn0123.audiowhisper.settingsui
 
-import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.inputmethod.BaseInputConnection
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
-import android.view.inputmethod.InputConnectionWrapper
-import android.widget.EditText
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.nlp.NlpState
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
@@ -61,11 +56,11 @@ internal class SettingsFieldSelectionDevice(private val h: SettingsHarness, priv
      */
     private fun attempt(early: Boolean, act: () -> Unit): String {
         var ran = false
-        f.open(TEXT) { Field(it) }
+        f.open(TEXT) { SettingsReadField(it) }
         val before = f.generation()
         f.select(WORD_END)
         f.answeredAfter(before, "the move's suggestion request never finished")
-        val field = f.field as Field
+        val field = f.field as SettingsReadField
         if (early) field.onRead = { Handler(Looper.getMainLooper()).postAtFrontOfQueue { act(); ran = true } }
         f.show()
         if (!early) h.main { act(); ran = true }
@@ -100,21 +95,6 @@ internal class SettingsFieldSelectionDevice(private val h: SettingsHarness, priv
         val candidate = NlpState.candidates.value.firstOrNull() ?: return ""
         keyboard.commitCandidate(candidate)
         return candidate.text.toString()
-    }
-
-    /** A field that tells [onRead], once, when the keyboard reads the text after its cursor. */
-    private class Field(context: Context) : EditText(context) {
-        @Volatile var onRead: (() -> Unit)? = null
-
-        override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
-            val connection = super.onCreateInputConnection(outAttrs) ?: return null
-            return object : InputConnectionWrapper(connection, false) {
-                override fun getTextAfterCursor(n: Int, flags: Int): CharSequence? {
-                    onRead?.also { onRead = null }?.invoke()
-                    return super.getTextAfterCursor(n, flags)
-                }
-            }
-        }
     }
 
     private companion object {

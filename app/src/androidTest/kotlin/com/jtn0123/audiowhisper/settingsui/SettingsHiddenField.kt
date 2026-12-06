@@ -2,11 +2,15 @@ package com.jtn0123.audiowhisper.settingsui
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputConnectionWrapper
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -46,13 +50,24 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
     }
 
     /**
-     * A field made by [make] holding [text], cursor at its end, focused with the keyboard hidden, input started; and,
-     * with [pair], [other] below it, made the same way.
+     * A field made by [make] holding [text], [selection] selected (by default the cursor at its end), focused with the
+     * keyboard hidden, input started; and, with [pair], [other] below it, made the same way.
      */
-    fun open(text: String, pair: Boolean = false, make: (Activity) -> EditText = { EditText(it) }) {
+    fun open(
+        text: String,
+        pair: Boolean = false,
+        selection: Pair<Int, Int> = text.length to text.length,
+        make: (Activity) -> EditText = { EditText(it) },
+    ) {
         h.main {
             val activity = checkNotNull(h.activity)
-            val made = { make(activity).apply { id = View.generateViewId(); setText(text); setSelection(text.length) } }
+            val made = {
+                make(activity).apply {
+                    id = View.generateViewId()
+                    setText(text)
+                    setSelection(selection.first, selection.second)
+                }
+            }
             field = made()
             val content = if (!pair) field else LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -101,8 +116,9 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
         check(condition) { step }
     }
 
-    fun select(at: Int) {
-        h.main { field.setSelection(at) }
+    /** Selects from [start] to [end]: by default, puts the cursor at [start]. */
+    fun select(start: Int, end: Int = start) {
+        h.main { field.setSelection(start, end) }
         h.instrumentation.waitForIdleSync()
     }
 
@@ -186,4 +202,22 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
 
     private fun pending(generation: String) =
         NlpState.call(NlpOp.READY, generation, Long.MAX_VALUE.toString())[0] == WireFlag.TRUE
+}
+
+/**
+ * A field that tells [onRead], once, when the keyboard reads the text after its cursor: once the field has
+ * settled, only the start of the keyboard's view does.
+ */
+internal class SettingsReadField(context: Context) : EditText(context) {
+    @Volatile var onRead: (() -> Unit)? = null
+
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+        val connection = super.onCreateInputConnection(outAttrs) ?: return null
+        return object : InputConnectionWrapper(connection, false) {
+            override fun getTextAfterCursor(n: Int, flags: Int): CharSequence? {
+                onRead?.also { onRead = null }?.invoke()
+                return super.getTextAfterCursor(n, flags)
+            }
+        }
+    }
 }
