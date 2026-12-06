@@ -109,12 +109,10 @@ row says so.
 | E55 | A strip tap on a kept row, on a device. The fix (`fe49b7f86`) takes a tap on the objects of an earlier, equal list by its place, and the host proves it, but none of the six paths tried on emulator-5556 kept the row: a build with main's lookup committed every tap too. The row is kept only when a second suggestion pass for the same word completes while the first list is still shown; `KeyboardManager` starts a pass at every editor change. Find an editor change that keeps the word and its list (the trace reaches one in 3% of its shows), tap the strip after it on main's build (refused) and this one (goes in), compared by hashes. | [phase6-kotlin-references, what was found](phase6-kotlin-references.md#what-moved-and-what-was-found) |
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. On 2026-12-05, with TalkBack's speech read from its verbose log, the field taking focus by a tap was not announced at all (E100). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
-| E94 | `SettingsFieldStartDevice` reads its reference generation at the publish, after the keyboard's own collector was notified, so a request begun in between would fail it falsely. Not seen in 23 walks; the same window in the first version of `SettingsFieldUpdateDevice` failed 2 walks of 11. Read the reference before the field's input starts, and allow for the field event at input start moving it once. | [field-start-selection, what is new](field-start-selection.md#what-is-new) |
 | E98 | Keyboard: a right-to-left subtype's direction. `ImeRootView.rebuild()` and Compose's `FlorisImeUi` take it from the localized context, which follows the subtype's language only while *Display keyboard labels in subtype language* is on, and the layout's `direction` is read nowhere. With the setting off, an Arabic subtype's symbols `(` key types U+0028, which the Arabic paragraph draws as `)`; on both renderers alike. Take the direction from the subtype's primary locale (not the layout's `direction`: `german2` is marked `rtl`), then type the symbols page's brackets on an Arabic subtype with the setting off and on, on the Rust renderer. | [phase3-theme-subtype, E47 on the device](phase3-theme-subtype.md#non-latin-and-right-to-left-layouts-on-the-device-e47-2026-12-05) |
 | E99 | Keyboard: Shift, Caps lock and mode changes heard under TalkBack. The Rust renderer sends each as `TYPE_WINDOW_STATE_CHANGED` with its text (*Shift enabled* and so on), as LatinIME does; TalkBack 16 received all 7 in the replay and composed empty speech for each, so none was spoken. The input was raw touch, so no key held TalkBack's focus. With explore/lift (E13), check whether the change is heard from the focused Shift key's state; if not, announce it another way. | [stage3b, TalkBack through the settings route](stage3b-results.md#talkback-through-the-settings-route-e13-2026-12-05) |
 | E100 | Settings: a Rust edit field taking the input focus is not announced. `RendererAccessibility` sets `isFocused` but sends no `TYPE_VIEW_FOCUSED` when an edit node takes the focus, and no `TYPE_VIEW_TEXT_CHANGED` or `TYPE_VIEW_TEXT_SELECTION_CHANGED` as its text and cursor change. On emulator-5558 TalkBack said nothing of Select language's search when a tap focused it, where an `EditText` taking focus got an utterance with *Editing*. Send those events for edit nodes, without text from the keyboard's own nodes, then check the announcement and the typed echo on the emulator with TalkBack. | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E110 | Keyboard: `FlorisImeService.onStartInputView` gives `InputRules.control` (`CONTROL_START`) the selection `EditorInfo` gave at input start, which sets whether text is selected. A selection made or cleared between input start and view start leaves that wrong until the field's next update, which may not come at the view's start. Found by reading, not seen. Select text with the keyboard hidden, show it, and check the keyboard's selection state before any update. | [field-start-cursor, what is new](field-start-cursor.md#what-is-new) |
-| E111 | `SettingsFieldStartDevice` failed once in 23 walks with "the field's content was not published": the keyboard showed on the theme preview, and its collector saw no content in 12 s. Its receipt listed no input-method window. Not reproduced. Find whether the keyboard never showed or showed without publishing. | [field-start-cursor, other failures](field-start-cursor.md#other-failures-in-the-runs) |
 
 ## Not device checks, but still owed
 
@@ -149,7 +147,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 45 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 43 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -340,6 +338,17 @@ These need no device. They are listed so they are not lost.
   times it was cleared. A new step, `SettingsFieldMoveDevice`, failed every walk without that, with
   no held move showing words, 28 of 28, and passed 6 of 6 with it, 72 moves of 72, on both clocks.
   Nothing new is owed.
+* E94, E111 and E112 are closed by [field-start-reference](field-start-reference.md), on
+  emulator-5556. `SettingsFieldStartDevice` read the generation its request must move past at the
+  publish, after the keyboard's collector was told of the content. A probe that let the keyboard's
+  request begin first failed it in 3 walks of 3, at the check that a request began. E111 was that
+  failure: its receipt named the wait before the check, which had passed. The step now reads its
+  reference before input starts and counts a later request, pending or answered: 8 of 8 under the
+  same probe. E112, found while reading: a collector that asks late, after the view's start, asks
+  twice, and the second request replaces the first, which the hold could take. A probe failed the
+  step in 4 of 6 walks that way, and the committed step in 3 of 7. The step now takes a later
+  request's answer too, and passed 6 of 6 under that probe. With the field event sent again after
+  the publish, the bug it was written for, it still failed 3 of 3. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to
