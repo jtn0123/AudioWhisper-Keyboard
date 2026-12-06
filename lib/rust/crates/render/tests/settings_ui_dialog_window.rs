@@ -5,8 +5,8 @@
 //! side, and `Gravity.apply` centres the window in whole pixels.
 use render::{settings_ui::App, text::Text};
 
-/// The left edge and width of the audio feedback dialog's surface on a `w` by 2400 view, with the Configuration's smallest
-/// width and screen size, and the theme's minimum window width.
+/// The left edge and width of the audio feedback dialog's surface on a `w` by 2400 view, with
+/// the Configuration's smallest width and screen size, and the theme's minimum window width.
 fn dialog(w: f32, density: f32, class: [f32; 2], min: f32) -> (f32, f32) {
     let mut a = App {
         config: [w, 2400.0, density, 1.0],

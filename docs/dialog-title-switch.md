@@ -85,6 +85,8 @@ the rims of the shapes, all inside the edge band.
   reads a platform dialog theme's `windowMinWidthMinor`; where Compose's 440 dp comes from was
   not found. `cmd overlay lookup` gives `dialog_min_width_minor` as 95% below 480 dp and 80%
   from 480 dp, and `dialog_fixed_width_minor` as 320 dp on both sides.
+  Closed by [dialog-window-width](dialog-window-width.md): the width is the platform's
+  `config_prefDialogWidth`, and Rust now takes it.
 * **E104.** At 2.8125 Rust's dialog is 2.3 to 2.8 px shorter than Compose's, by two columns'
   edges, and is centred on the same middle. Its top is 1.1 to 1.4 px lower, and everything in it
   moves with it. At 2.625, 3.0 and 3.5 the tops and bottoms match. The likely cause is the

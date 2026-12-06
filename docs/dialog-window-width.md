@@ -79,3 +79,55 @@ Nothing reads `config_prefDialogWidth` itself. It is an internal resource, reach
 emulator-5558's screen class, and at 2.0 expects the switch at Compose's 796 px, not 676.
 
 A normal screen at 2.0 still gives the old 576 px, which is the width E103 found.
+
+## On the device
+
+2026-12-06, on emulator-5558, a 1080 by 2400 screen. Rust ran from f3c9c4726, installed with
+`scripts/install-dev.sh`. It was compared against a disposable Compose build of 2fd9dba4f under
+its own application id, seeded with the baseline's prefs through `run-as`. `wm density` set each
+density, and `settings put system` turned the screen for landscape, with `accelerometer_rotation`
+and `user_rotation` saved first and put back after. Each picture was cut at Compose's card, 12 px
+out on every side, and compared pixel by pixel. As in
+[dialog-title-switch](dialog-title-switch.md), the edge band is the anti-aliased rim of each
+shape.
+
+| dpi | Screen | Window | Card left, width | Pixels that differ by more than 3 outside the edge band |
+|---|---|---|---|---|
+| 320 | portrait, 540 dp, large | 440 dp | 132, 816 in both | 0 of 456,960, none by more than 1; 123,529 before the fix |
+| 320 | landscape, 540 dp, large | 440 dp | 858, 816 in both | 0 of 456,960, and none outside the band differs at all |
+| 420 | landscape, 411 dp, normal | 320 dp | 888, 756 in both | 0 of 624,780, none by more than 1 |
+
+* At 320 dpi in portrait, the cards' top and bottom edges agree within 0.01 px. Before the fix,
+  Rust's card ran from 251.5 to 827.5 against Compose's 131.5 to 947.5. In landscape at 320 dpi
+  they also agree within 0.01 px.
+* At 420 dpi in landscape, Rust's card is 0.66 px shorter, 0.33 px at each edge. That is the
+  per-dp rounding that E104 is about, not the width.
+* The title switch's node is the same box in both at all three: 104 by 96 px at 320 dpi and 137
+  by 126 at 420.
+* The scroll node is the one node that differs. It differed before the fix too, at 420 dpi in
+  portrait, where the widths already matched. Compose's is Jetpref's content box, 8 dp in from
+  the card on each side, and Rust's spans the card. This is not a difference in the window's
+  width.
+* A rebuilt Compose picture at 320 dpi matched the one taken for E7 pixel for pixel, so the
+  reference had not moved.
+* In portrait at 360 dpi, where the smallest width is exactly 480 dp, Rust's card is 81 px in
+  and 918 px wide, from a 990 px window. That matches `dumpsys window`'s width for Compose there.
+  At 420 dpi it is 162 px in and 756 px wide, as before.
+
+The session finished with the baseline restored and verified and the settings hashes equal to
+the start's. Resetting the density had left an empty `display_density_forced`, and it was
+deleted. The learned and kept dictionaries matched their start hashes, with no folders set
+aside. The default IME was ours, one accessibility service was enabled (ours, not TalkBack), the
+emulator stayed muted, and the crash buffer had no entry from the app.
+
+adb was used for what agent-device cannot do:
+
+* `ime set`;
+* `wm density` and its reset;
+* `settings put` and `get system` for the rotation;
+* `dumpsys window displays` for the rotation;
+* `settings delete secure display_density_forced`;
+* the reference app's install, `run-as` seed and uninstall, and `pm list packages`;
+* the settings, prefs and dictionary hashes' `settings` and `run-as` reads;
+* the stream volumes;
+* the crash buffer.
