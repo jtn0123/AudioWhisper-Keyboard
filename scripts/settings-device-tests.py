@@ -34,7 +34,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
-                                         'entry', 'extensions'])
+                                         'entry', 'extensions', 'import'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -97,6 +97,9 @@ def main():
         if args.mode in ('all', 'text'):
             # The vocabulary field: its edits saved, its text restored, its EditorInfo.
             d.save('vocabulary-field.json', run('text')['vocabulary'])
+        if args.mode in ('all', 'import'):
+            # CacheManager's read, then Export through Android's picker and back in through Files (E37).
+            d.save('import.json', run('import')['import'])
         if args.mode in ('all', 'death'):
             fixture()
             for name in ('settings-death-ready', 'settings-death-result.json', 'settings-death-expected.json'):
@@ -162,7 +165,8 @@ def main():
         for name in ('settings-death-ready', 'settings-death-result.json', 'settings-death-expected.json', 'settings-death-arm',
                      'settings-device-ui.json', 'settings-device-text.json', 'settings-device-crash.json',
                      'settings-device-other-theme.json', 'settings-device-entry.json',
-                     'settings-device-extensions.json', 'settings-device-failure.json',
+                     'settings-device-extensions.json', 'settings-device-import.json',
+                     'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)
     print('Settings action sequences and exact file restoration passed')

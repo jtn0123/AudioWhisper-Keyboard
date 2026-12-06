@@ -77,6 +77,7 @@ class SettingsInstrumentation : Instrumentation() {
                     SettingsTypographyDevice(h).run(report)
                     SettingsTypographyFixture(h).run(report)
                 }
+                "import" -> SettingsImportDevice(h).run(report)
                 "text" -> SettingsEditorDevice(h).run(report)
                 "entry" -> SettingsEntryDevice(h).run(report)
                 "extensions" -> SettingsExtensionsDevice(h).run(report)
