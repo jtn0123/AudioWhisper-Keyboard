@@ -84,7 +84,10 @@ abstract class AbstractEditorInstance(context: Context) {
     open fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
         if (isRestart) reset()
         activeInfo = editorInfo
-        val selection = editorInfo.initialSelection
+        // The field's selection now. EditorInfo's is the one input started with: stale after a move since (E93).
+        val now = FlorisImeService.currentInputConnection()?.getSurroundingText(0, 0, 0)?.takeIf { it.offset >= 0 }
+        val selection = now?.let { EditorRange.normalized(it.offset + it.selectionStart, it.offset + it.selectionEnd) }
+            ?: editorInfo.initialSelection
         executeEditor(EditorOp.START, selection.start.toString(), selection.end.toString(), WireFlag.TRUE)
         publish()
     }
