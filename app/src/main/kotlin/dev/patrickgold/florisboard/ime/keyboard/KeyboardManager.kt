@@ -162,7 +162,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         activeEvaluatorGuard.withLock {
             action()
             val editorInfo = editorInstance.activeInfo
-            val state = activeState.snapshot()
+            // AudioWhisper: this runs on another thread than the batch edits that change the state (E123).
+            val state = activeState.dispatched()
             val active = subtypeManager.active
             val subtype = active.subtype
             val mode = state.keyboardMode

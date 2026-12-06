@@ -191,6 +191,14 @@ class ObservableKeyboardState private constructor(
      */
     val flow: StateFlow<KeyboardState> = dispatchFlow.asStateFlow()
 
+    /**
+     * A copy of the state observers were last given ([flow]), never a batch edit's half-done state. Read this, not
+     * the live state, from another thread: a field start edits the state in a batch on the main thread, so the live
+     * state can be read unshifted before the start re-evaluates shift, and a batch that ends on the state dispatched
+     * before it dispatches nothing that would correct the reader (E123).
+     */
+    fun dispatched(): KeyboardState = flow.value.snapshot()
+
     @Composable
     fun collectAsState(): State<KeyboardState> = flow.collectAsState()
 
