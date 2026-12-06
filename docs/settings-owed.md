@@ -114,6 +114,55 @@ not see ([stage3b](stage3b-results.md#talkback-through-the-settings-route-e13-20
 user's explore and double tap was not run. TalkBack's editing options need its menu gesture, and
 Switch Access was not tried; both stay with E71.
 
+**Switch Access, 2026-12-06 (E71).** On `emulator-5558` at main `7f62b0f2c`, Switch Access 1.16,
+which the emulator already had as its own package, was turned on through Settings with
+agent-device. Its setup guide was run with two switches and linear scanning. It took
+agent-device's `hardware-button media-next` as *Next* and `media-play-pause` as *Select*. In use,
+neither did anything:
+
+* in the guide's Tic-Tac-Toe test, three *Next* presses drew no highlight and a *Select* marked no
+  square;
+* on Select language, three *Next* presses and a *Select* left the search field unfocused and the
+  keyboard hidden.
+
+Android's input dump shows why. All eight media key events it held were marked injected and none
+filtered, though the accessibility input filter was on. Only events from an input device pass
+through that filter. An injected event, which is what `adb shell input` and agent-device send,
+skips it and goes to the focused window. So Switch Access never sees agent-device's keys. The guide
+could take them only because its own screen receives a key as any window does. The public SDK has
+no way around this: the `UiAutomation` stubs in the API 34 and 36 `android.jar` have no method that
+injects into the filter. Whether Switch Access can focus the field and type into it stays with
+E71.
+
+**What a person needs.** A switch that is an input device:
+
+* on the phone, a USB or Bluetooth keyboard or switch;
+* on the emulator, its window with a hardware keyboard. `emulator-5558` runs with `-no-window` and
+  `hw.keyboard=no`, so it has neither. The emulator console's key events would also work, but the
+  device rules here bar them.
+
+Assign two keys as *Next* and *Select*, with linear scanning. Then:
+
+1. Open Languages & Layouts, then Add subtype. Cancel the presets and open Primary language.
+2. Scan to Select language's search and press *Select*. If Switch Access offers a menu, note its
+   actions and pick the one that focuses the field.
+3. Expect the field to take the input focus and the keyboard to show.
+4. Scan the keyboard's rows to a letter and press *Select*. Expect the field to hold one
+   character and the list to filter on it.
+
+One trap: on Switch Access's assignment screens, agent-device's `back` is a key press too, and the
+screen assigned it as a switch. Leave those screens by the on-screen arrow.
+
+**Afterwards:**
+
+* The switches were cleared in Switch Access's settings, and it was turned off and unbound. Its
+  own data, which can't be read here, may still record that the guide ran.
+* The run had rewritten three secure settings: the enabled services, the subtype history and
+  agent-device's helper key. Each was put back by hash.
+* Switch Access had added `accessibility_soft_keyboard_mode`; it was deleted.
+* All 372 settings then matched their hashes from before the run.
+* The private baseline verified, our keyboard was the default, and no crash was logged.
+
 ## Restoring runs off the main thread, in its turn among the writes
 
 **Before.** `BackupWork.apply` ran `BackupIO.restore` on the main thread, as Compose did:

@@ -144,7 +144,8 @@ So the field is now announced as editing, as the `EditText` control was in E71's
 
 * the field reached by exploring and a double tap, which needs real touch (E13);
 * TalkBack's editing options, which need its menu gesture;
-* Switch Access.
+* Switch Access, which agent-device's injected keys cannot drive
+  ([settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)).
 
 **Afterwards:**
 
