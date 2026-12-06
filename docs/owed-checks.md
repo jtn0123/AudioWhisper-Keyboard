@@ -150,7 +150,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 44 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 46 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
