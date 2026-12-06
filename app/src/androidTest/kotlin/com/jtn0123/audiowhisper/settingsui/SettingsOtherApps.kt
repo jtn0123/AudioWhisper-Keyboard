@@ -41,16 +41,40 @@ internal fun SettingsHarness.tap(node: AccessibilityNodeInfo) {
 
 /** Taps the screen at ([x], [y]) as a finger would, whatever is there: outside a dialog, for one. */
 internal fun SettingsHarness.tapAt(x: Float, y: Float) {
+    val down = SystemClock.uptimeMillis()
+    finger(down, MotionEvent.ACTION_DOWN, x, y)
+    SystemClock.sleep(TAP_MS)
+    finger(down, MotionEvent.ACTION_UP, x, y)
+}
+
+/**
+ * Drags a finger at [x] from [fromY] to [toY], then holds it still before lifting it, so that a list moves by the
+ * distance dragged and does not fling on.
+ */
+internal fun SettingsHarness.dragAt(x: Float, fromY: Float, toY: Float) {
+    val down = SystemClock.uptimeMillis()
+    finger(down, MotionEvent.ACTION_DOWN, x, fromY)
+    for (step in 1..DRAG_STEPS) {
+        SystemClock.sleep(FRAME_MS)
+        finger(down, MotionEvent.ACTION_MOVE, x, fromY + (toY - fromY) * step / DRAG_STEPS)
+    }
+    SystemClock.sleep(HOLD_MS)
+    finger(down, MotionEvent.ACTION_MOVE, x, toY)
+    finger(down, MotionEvent.ACTION_UP, x, toY)
+}
+
+/** One touch event of a finger that went down at [down], at ([x], [y]). */
+private fun SettingsHarness.finger(down: Long, action: Int, x: Float, y: Float) {
     val finger = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
     val point = MotionEvent.PointerCoords().also { it.x = x; it.y = y; it.pressure = 1f }
-    val down = SystemClock.uptimeMillis()
-    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-        if (action == MotionEvent.ACTION_UP) SystemClock.sleep(TAP_MS)
-        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, arrayOf(finger), arrayOf(point),
-            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
-        check(automation.injectInputEvent(event, true)) { "the tap was refused" }
-        event.recycle()
-    }
+    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, arrayOf(finger), arrayOf(point),
+        0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+    check(automation.injectInputEvent(event, true)) { "the touch was refused" }
+    event.recycle()
 }
 
 private const val TAP_MS = 60L
+private const val DRAG_STEPS = 12
+private const val FRAME_MS = 16L
+/** Long enough that no move is left for a fling to be measured from. */
+private const val HOLD_MS = 300L

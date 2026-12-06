@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo as Node
+import android.view.accessibility.AccessibilityWindowInfo
 import com.jtn0123.audiowhisper.rust.NlpOp
 import com.jtn0123.audiowhisper.rust.NlpSnapshot
 import com.jtn0123.audiowhisper.rust.WireFlag
@@ -40,9 +41,10 @@ internal class SettingsKeyboardCapture(private val h: SettingsHarness) {
      * The keyboard's own pixels, once its keys are drawn and two screenshots 150 ms apart agree:
      * the band at the bottom of the app's window that the keyboard's inset covers. (The
      * keyboard's window, and its input area, reach over the whole app, whose blinking cursor
-     * would count as a change.)
+     * would count as a change.) [drawnShades] is how many shades make it a drawn keyboard: a theme of flat colours,
+     * Floris Day, draws its keys in fewer (about 350), so a caller that checks its labels itself passes 0.
      */
-    fun keyboardPixels(capture: Int): IntArray {
+    fun keyboardPixels(capture: Int, drawnShades: Int = DRAWN_SHADES): IntArray {
         var last: IntArray? = null
         val shades = mutableListOf<Int>()
         repeat(30) {
@@ -64,7 +66,7 @@ internal class SettingsKeyboardCapture(private val h: SettingsHarness) {
                 // Drawn keys, not the blank window shown before the first frame: anti-aliased key
                 // labels give a drawn keyboard several hundred shades (about 870 here), a blank
                 // one only its background and the navigation icons' (about 250).
-                val drawn = pixels.distinct().size.also(shades::add) >= 500
+                val drawn = pixels.distinct().size.also(shades::add) >= drawnShades
                 if (drawn && last?.contentEquals(pixels) == true) return pixels
                 last = pixels
             }
@@ -85,6 +87,46 @@ internal class SettingsKeyboardCapture(private val h: SettingsHarness) {
             hidden
         }
     }
+    /**
+     * Where the keyboard draws its letter keys' labels, as its own accessibility nodes place the keys: the middle half
+     * of each, clear of its corners, its hint and the gaps around it. Top to bottom, then left to right. Keys only:
+     * the strip's words are buttons, and a word can be one letter too.
+     */
+    fun labelAreas(): List<Rect> {
+        h.automation.clearCache()
+        val root = h.automation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.root
+        val out = mutableListOf<Rect>()
+        fun walk(n: Node?) {
+            if (n == null) return
+            val label = n.text?.toString().orEmpty()
+            if (n.className?.toString() == KEY && label.length == 1 && label[0].isLetter()) {
+                val key = Rect().also(n::getBoundsInScreen)
+                out += Rect(key).apply { inset(key.width() / 4, key.height() / 4) }
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(root)
+        return out.sortedWith(compareBy({ it.top }, { it.left }))
+    }
+    /** The screen's pixels inside [areas], area after area, from one screenshot. */
+    fun pixels(areas: List<Rect>): IntArray {
+        val shot = checkNotNull(h.automation.takeScreenshot())
+        val soft = if (shot.config == Bitmap.Config.HARDWARE) shot.copy(Bitmap.Config.ARGB_8888, false) else shot
+        val off = areas.filterNot { it.left >= 0 && it.top >= 0 && it.right <= soft.width && it.bottom <= soft.height }
+        if (off.isNotEmpty()) {
+            h.lastStep = "key areas off the ${soft.width}x${soft.height} screen: ${off.joinToString()}"
+            error(h.lastStep)
+        }
+        val out = IntArray(areas.sumOf { it.width() * it.height() })
+        var at = 0
+        for (r in areas) {
+            soft.getPixels(out, at, r.width(), r.left, r.top, r.width(), r.height())
+            at += r.width() * r.height()
+        }
+        if (soft !== shot) soft.recycle()
+        shot.recycle()
+        return out
+    }
     fun difference(a: IntArray, b: IntArray): Double {
         check(a.size == b.size) { "the keyboard changed size" }
         return a.indices.count { a[it] != b[it] }.toDouble() / a.size
@@ -92,4 +134,10 @@ internal class SettingsKeyboardCapture(private val h: SettingsHarness) {
 
     private fun imeShown() = h.awaitIme("the keyboard did not show", multiLine = false)
     private fun host() = h.views(RustSettingsView::class.java).single()
+
+    private companion object {
+        const val DRAWN_SHADES = 500
+        /** The class the keyboard gives a key's node. */
+        const val KEY = "android.inputmethodservice.Keyboard\$Key"
+    }
 }
