@@ -92,6 +92,8 @@ class SettingsInstrumentation : Instrumentation() {
                 }
                 "ui" -> runUi(h, report)
                 "prepare-death" -> SettingsEditorDevice(h).prepareDeath(report)
+                "editor" -> SettingsExtEditorDevice(h).run(report)
+                "editor-clean" -> SettingsExtEditorDevice(h).clean(report)
                 else -> error("unknown device suite")
             }
             if (stage == "text") {

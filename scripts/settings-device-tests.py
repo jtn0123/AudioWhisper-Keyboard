@@ -30,11 +30,78 @@ def known_defects(report):
     return sorted(found.values(), key=lambda e: (e['name'], e['for']))
 
 
+EDITOR = 'Manage meta data'
+# What the editor says when its take-up failed, by a name for a failure: the extension could not be opened, or
+# its copy is gone.
+EDITOR_LOST = {'damaged': 'This extension could not be opened for editing. Its file may be damaged.',
+               'gone': 'The editing copy of this extension is gone, as when Android closed the app. '
+                       'Open the extension again.'}
+# The app the settings go behind, so that they stop and keep their state.
+OTHER_APP = 'com.android.settings'
+
+
+def editor_death(d):
+    """E42's second half: the extension the instrumentation made is opened with Edit, the settings go behind
+    another app, and the app's process is ended. The stock keyboard is selected first, so that ours does not
+    start the process again and make its managers. The launcher's icon must bring the editor back on the
+    workspace it had, and Cancel must close that workspace. Booleans only."""
+    steps = {}
+
+    def step(name, check, why=lambda: ''):
+        try:
+            d.wait(check, 'editor-death:' + name, timeout=30)
+        except RuntimeError:
+            raise RuntimeError('editor-death:' + name + why()) from None
+        steps[name] = True
+
+    def told():
+        # Which failure the editor names, for a failure's message.
+        shown = screen()
+        return ''.join('_told_' + name for name, text in EDITOR_LOST.items() if text in shown)
+
+    def workspaces():
+        return d.as_app('ls no_backup/editor 2>/dev/null || true').split()
+
+    def screen():
+        return {d.label(node) for node in d.app_nodes()}
+
+    def stopped():
+        records = d.adb('shell', 'dumpsys', 'activity', 'activities').decode().split('* Hist')
+        activity = MODULE.PKG + '/dev.patrickgold.florisboard.app.FlorisAppActivity'
+        ours = [r for r in records if activity in r.split('\n', 1)[0]]
+        return len(ours) == 1 and 'state=STOPPED' in ours[0]
+
+    d.stock_ime()
+    try:
+        d.launch('ext/list/EXT_THEME')
+        d.press('Edit', scroll=True)
+        step('editor_open', lambda: EDITOR in screen())
+        before = workspaces()
+        d.ui('open', OTHER_APP, '--no-test-ime')
+        step('stopped', stopped)
+        pid = d.pid()
+        d.adb('shell', 'am', 'kill', MODULE.PKG)
+        if pid and d.pid() == pid:
+            d.adb('shell', 'run-as', MODULE.PKG, 'kill', '-9', pid)
+        step('process_ended', lambda: not d.pid())
+        d.ui('open', MODULE.PKG, '--no-test-ime')
+        step('editor_back', lambda: (shown := screen()) and EDITOR in shown and not shown & set(EDITOR_LOST.values()),
+             told)
+        step('same_workspace', lambda: len(before) == 1 and workspaces() == before)
+        d.press('Cancel')
+        step('cancel_closed', lambda: 'Theme extensions' in screen() and not workspaces())
+    finally:
+        d.ui('close')
+        d.adb('shell', 'am', 'force-stop', OTHER_APP)
+        d.restore_ime()
+    return steps
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
-                                         'entry', 'extensions', 'import'])
+                                         'entry', 'extensions', 'import', 'editor'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -131,6 +198,15 @@ def main():
                 assert result['passed'] and result['restored_bundle']
             finally:
                 d.ui('close')
+        if args.mode in ('all', 'editor'):
+            # Save's archive written beside its parts, then an edit taken up after the process ended (E42).
+            try:
+                report = run('editor')['editor']
+                report.update(editor_death(d))
+            finally:
+                left = run('editor-clean')['editor_clean']['workspaces_left']
+            assert left == 0, 'The editor left a workspace'
+            d.save('editor.json', report)
         if args.mode in ('all', 'other-theme'):
             # Other and Theme on both clocks: the device's own 12- or 24-hour setting, then the
             # other one, which is put back afterwards (it is not in the device baseline).
@@ -166,6 +242,7 @@ def main():
                      'settings-device-ui.json', 'settings-device-text.json', 'settings-device-crash.json',
                      'settings-device-other-theme.json', 'settings-device-entry.json',
                      'settings-device-extensions.json', 'settings-device-import.json',
+                     'settings-device-editor.json', 'settings-device-editor-clean.json', 'settings-editor-made',
                      'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)
