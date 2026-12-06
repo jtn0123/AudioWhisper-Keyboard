@@ -1,6 +1,7 @@
 package com.jtn0123.audiowhisper.settingsui
 
 import android.app.Instrumentation
+import android.app.UiAutomation
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.Bundle
@@ -19,9 +20,12 @@ import java.lang.ref.WeakReference
 import java.lang.reflect.Modifier
 import java.security.MessageDigest
 
-/** UiAutomation transport. Never persists node text from an editable node. */
+/**
+ * UiAutomation transport. Never persists node text from an editable node. It leaves the device's accessibility
+ * services running, so that a walk run with TalkBack on is heard as it goes (E114); with none on, nothing changes.
+ */
 internal class SettingsHarness(val instrumentation: Instrumentation, explore: Boolean = true) {
-    val automation = instrumentation.uiAutomation.apply {
+    val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).apply {
         serviceInfo = serviceInfo.apply { flags = (if (explore) flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE else flags and android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE.inv()) or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
             android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
     }

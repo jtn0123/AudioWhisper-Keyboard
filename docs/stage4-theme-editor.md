@@ -1212,6 +1212,8 @@ code: `ExtensionEditScreen`, `AppPrefs` and `EnumDisplayEntries` changed only th
 * **E114:** the value dropdowns have no accessible name. *Add property*'s list of values and a
   colour value's dropdown are made with an empty title, and a dropdown's title is its node's
   name ([theme-editor-files-device](theme-editor-files-device.md#what-the-device-showed)).
+  (Fixed since: both, and a typed value's field, are named *Value*, and TalkBack reads it,
+  [theme-editor-value-names](theme-editor-value-names.md).)
 
 ## What remains
 

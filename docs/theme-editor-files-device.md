@@ -91,7 +91,8 @@ Four helpers are new:
   it as the sheet's one unnamed button. The editor makes the dropdown with an empty title
   (`property_paint.rs`), and a dropdown's title is its node's name. A colour value's dropdown is
   made the same way (`value_color.rs`), so a screen reader has no name to read for either
-  (E114).
+  (E114). (Fixed since: both are named *Value*, and the test finds them by it,
+  [theme-editor-value-names](theme-editor-value-names.md).)
 * **The measures did not vary.** In every passing run the font changed 13.9% of the label
   areas' pixels, and the image covered 14.5% of the extension's keyboard band and none of Floris
   Day's.
@@ -174,7 +175,8 @@ going home let Android bind the keyboard, and the next `--restore` passed.
   property editor on the phone. One UI's picker differs from the emulator's.
 * **A person's own documents app.** `FixturePicker` stands in for one. The test goes through
   Android's own pickers to reach it, and only the last answer comes from the test package.
-* **The value list read aloud.** It has no name to read (E114).
+* **The value list read aloud.** It has no name to read (E114). (Heard since: TalkBack reads it
+  as *Value*, [theme-editor-value-names](theme-editor-value-names.md#heard-on-the-device).)
 
 ## What is new
 

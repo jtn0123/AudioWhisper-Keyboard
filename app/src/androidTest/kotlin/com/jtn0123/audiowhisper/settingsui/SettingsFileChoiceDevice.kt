@@ -48,6 +48,7 @@ internal class SettingsFileChoiceDevice(private val h: SettingsHarness) {
     private val prefs by FlorisPreferenceStore
     private val forms = SettingsThemeEditorForms(h)
     private val keyboard = SettingsKeyboardCapture(h)
+    private val talkBack = SettingsTalkBack(h)
     private val steps = JSONObject()
     private val measures = JSONObject()
     /** Where [FixturePicker]'s documents are: the file provider's `backup`, cache/backup-and-restore. */
@@ -168,10 +169,13 @@ internal class SettingsFileChoiceDevice(private val h: SettingsHarness) {
         forms.toTop(RULE)
         forms.addProperty(forms.onRow(forms.sets()[1], ADD_PROPERTY), WEIGHT, WEIGHT, BOLD)
         forms.addProperty(forms.onRow(forms.toTop(KEY), ADD_PROPERTY), FAMILY_PROPERTY, CUSTOM, FAMILY)
-        forms.addProperty(forms.onRow(forms.toTop(WINDOW), ADD_PROPERTY), BACKGROUND, URI, "flex:/images/${image.name}")
         // Each list of values was found by its name; a static colour's dropdown is too, and opens the picker (E114).
+        // With TalkBack asked for, it is on for these two sheets, once each button is on screen.
+        val background = forms.onRow(forms.toTop(WINDOW), ADD_PROPERTY)
+        talkBack.around { forms.addProperty(background, BACKGROUND, URI, "flex:/images/${image.name}") }
         step("value_named", true)
-        step("colour_named", forms.colourValue(forms.onRow(forms.toTop(KEY), ADD_PROPERTY), FOREGROUND))
+        val foreground = forms.onRow(forms.toTop(KEY), ADD_PROPERTY)
+        step("colour_named", talkBack.around { forms.colourValue(foreground, FOREGROUND) })
         h.click(SAVE)
         forms.on(APP, BUNDLED)
         see("saved_sets") { bold(stylesheet()) == listOf(false, true) }

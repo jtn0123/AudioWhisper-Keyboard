@@ -2,6 +2,9 @@ package com.jtn0123.audiowhisper.settingsui
 
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo as Node
 import kotlin.math.abs
 
@@ -13,6 +16,7 @@ import kotlin.math.abs
 internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
     private val runner get() = h.instrumentation as SettingsInstrumentation
     private val density = h.instrumentation.targetContext.resources.displayMetrics.density
+    private val accessibility = h.instrumentation.targetContext.getSystemService(AccessibilityManager::class.java)
 
     /** [label] on a Rust screen in [activity], the resumed one: the extension editor's, or the theme editor's own. */
     fun on(activity: String, label: String) = h.waitFor("$label is not on $activity") {
@@ -54,6 +58,22 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
     /** Clicks [node], a button of the editor's. */
     fun press(node: Node) = check(node.performAction(Node.ACTION_CLICK)) { "${h.label(node)} refused" }
 
+    /**
+     * Clicks [node] as TalkBack reaches it: its accessibility focus moved there first, which TalkBack reads it by, as
+     * a swipe or a touch would move it, and then the click its double tap sends (E114). With TalkBack on, the click
+     * waits as a person's double tap does, until TalkBack has read the node: TalkBack reads a node a little after its
+     * focus, so a click at once would have it read whatever the screen the click opens has put in its place.
+     */
+    private fun explore(node: Node) {
+        node.performAction(Node.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
+        Log.i(HEARD, "focus ${h.label(node)}")
+        check(node.performAction(Node.ACTION_ACCESSIBILITY_FOCUS)) { "${h.label(node)} refused the focus" }
+        h.waitFor("${h.label(node)} did not take the focus") { node.refresh() && node.isAccessibilityFocused }
+        if (accessibility.isTouchExplorationEnabled) SystemClock.sleep(READ_MS)
+        press(node)
+        Log.i(HEARD, "clicked ${h.label(node)}")
+    }
+
     /** *Add rule*'s sheet: an `@font` rule named [name], added. */
     fun addFontRule(name: String) {
         h.click(ADD_RULE)
@@ -77,7 +97,7 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
         choose(VALUE, kind)
         // No title shows over the list of values, but it has a name (E114).
         h.waitFor("the value's list did not show by its name") { valued() != null }
-        press(checkNotNull(valued()))
+        explore(checkNotNull(valued()))
         pick(value)
         h.click(ADD)
         h.waitFor("the property was not added") { closed(PROPERTY) }
@@ -94,7 +114,7 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
         choose(PROPERTY, name)
         choose(VALUE, SOLID)
         h.waitFor("the colour did not show by its name") { valued() != null }
-        press(checkNotNull(valued()))
+        explore(checkNotNull(valued()))
         h.waitFor("the colour picker did not open") { h.find(OK) != null }
         h.click(OK)
         h.waitFor("the colour picker did not close") { h.find(OK) == null && h.find(ADD) != null }
@@ -152,6 +172,13 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
         const val VALUE = "Property value"
         /** The name of the value's dropdown, colour or field, under [VALUE]'s title. */
         const val VALUE_NAME = "Value"
+        /** The log tag of [explore]'s marks, which a TalkBack run reads its log against. */
+        const val HEARD = "SettingsHeard"
+        /**
+         * How long TalkBack is given to read a node before its click. It starts within a tenth of a second, but reads
+         * the node's state before its name, and a colour's took it longer than 1.5 s.
+         */
+        const val READ_MS = 4000L
         const val SOLID = "Solid color"
         const val OK = "OK"
         /** How far below the list's top a rule is brought, and the most it may sit below that. */

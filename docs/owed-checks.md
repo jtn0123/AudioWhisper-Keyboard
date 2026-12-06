@@ -93,7 +93,6 @@ row says so.
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root. With E52's fixture autofill service on emulator-5558, the Compose root showed none of the eight chips on 2 of 4 opens of the probe's login form, until a field took focus again; the plain-View root showed all eight on 3 of 3. The Compose root is main's code, so main's build may do the same: open the form on main's build and on this one's Compose root, ten times each, and count the chips at the first show. If main misses too, find whether the keyboard asks for inline suggestions after the service has answered. | [phase3-view-root, inline autofill on the device](phase3-view-root.md#inline-autofill-on-the-device-e52-2026-12-06) |
 | E103 | A Rust settings dialog is narrower than Compose's where the smallest width is 480 dp or more. At density 2.0 on emulator-5558 (540 dp) Compose's dialog window is 440 dp wide and Rust's 320 dp, so the dialog is 576 px across against 816. `dumpsys window` gave Compose 440 dp at densities 300 to 360 and 320 dp at 380 to 480; Rust has 320 dp at all of them. `SettingsPlatform.dialogWindowWidth` reads a platform dialog theme's `windowMinWidthMinor`; find where Compose's 440 dp comes from, take the same width, and check landscape too. | [dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves) |
 | E104 | At density 2.8125 a Rust settings dialog is 2.3 to 2.8 px shorter than Compose's, centred on the same middle, so its top and everything in it sit 1.1 to 1.4 px lower; at 2.625, 3.0 and 3.5 the edges match. The likely cause is the dialog's paddings in fractional dps where Compose rounds each one to whole pixels; find it, fix it and compare the audio dialog again at 2.8125. | [dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves) |
-| E114 | The Rust theme editor's value dropdowns have no accessible name: *Add property*'s list of the chosen kind's values, and a colour value's dropdown. Each is made with an empty title (`property_paint.rs`, `value_color.rs`), and a dropdown's title is its node's name, so the node has no text and no description; E32's device test found the list as the sheet's one unnamed button. Give both a name, then check on the emulator with TalkBack that each is read with its name and that a value can be chosen from the list. | [theme-editor-files-device, what the device showed](theme-editor-files-device.md#what-the-device-showed) |
 
 ## Not device checks, but still owed
 
@@ -127,7 +126,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 24 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 23 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -430,6 +429,13 @@ These need no device. They are listed so they are not lost.
   "1 hour" on the dial each time it opens a time dialog. With the hour plural's `one` reading
   "hours", the 24-hour walk stopped at that wait. The step had also passed, unrecorded, in E20's
   four runs of 2026-12-05. Nothing new is owed.
+* E114 is closed by [theme-editor-value-names](theme-editor-value-names.md), on emulator-5556.
+  The theme editor's value dropdowns, its typed value's field and the property search line had no
+  name; the value is now named *Value* and a field with no title by its hint. `file-choice` finds
+  the list of values and a colour's dropdown by name, 34 of 34 steps in 3 runs, and a break of the
+  name stopped it there. With TalkBack on for those two sheets, it spoke *Value* and *Button* for
+  each before the click, and the image and the colour were chosen, in 3 runs of 3. E71's row is
+  unchanged: this image has TalkBack, so the heard check ran here. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

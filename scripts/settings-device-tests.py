@@ -145,7 +145,10 @@ def main():
             # The library has to fail before the app starts: the instrumentation takes this file as the ask.
             d.adb('shell', 'run-as', MODULE.PKG, 'touch', 'files/settings-load-failure')
         name = f'rust-{label or mode}'
-        result = subprocess.run(['adb', '-s', d.serial, 'shell', 'am', 'instrument', '-w', '-e', 'mode', mode, COMPONENT], check=True, capture_output=True, timeout=1200).stdout
+        # SETTINGS_TALKBACK=1 asks the walk to turn TalkBack on around the steps it hears (file-choice's E114 sheets).
+        heard = ['-e', 'talkback', '1'] if os.environ.get('SETTINGS_TALKBACK') == '1' else []
+        command = ['adb', '-s', d.serial, 'shell', 'am', 'instrument', '-w', '-e', 'mode', mode, *heard, COMPONENT]
+        result = subprocess.run(command, check=True, capture_output=True, timeout=1200).stdout
         (d.output / f'{name}.log').write_bytes(result)
         if b'PASS ' + mode.encode() not in result:
             detail = d.adb('exec-out', 'run-as', MODULE.PKG, 'cat', 'files/settings-device-failure.json')

@@ -16,7 +16,9 @@ import java.security.MessageDigest
 
 /** Opt-in device suite; does not participate in the JVM gate or select any IME. */
 class SettingsInstrumentation : Instrumentation() {
-    private lateinit var options: Bundle
+    /** The runner's `-e` arguments: `mode`, and `talkback` when it asks for TalkBack ([SettingsTalkBack]). */
+    lateinit var options: Bundle
+        private set
     @Volatile var resumedActivity: dev.patrickgold.florisboard.app.FlorisAppActivity? = null
     override fun callActivityOnResume(activity: Activity) { super.callActivityOnResume(activity); if (activity is dev.patrickgold.florisboard.app.FlorisAppActivity) resumedActivity = activity }
     /** How many settings activities were created: setup's test sees one recreated behind Android's dialog. */
