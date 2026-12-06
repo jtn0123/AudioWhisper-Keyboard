@@ -120,6 +120,20 @@ class StatusBarTests(unittest.TestCase):
         cut = steps.index('overlay')
         self.assertEqual(['overlay', 'bars', 'bars', 'font', 'bars', 'bars', 'font', 'bars', 'bars'], steps[cut:])
 
+    def test_bars_that_never_hold_still_are_reported_by_source(self):
+        # E102: a status bar that flips between two heights at every read, and a held navigation bar.
+        device, heights, clock = FakeDevice(), iter([132, 126] * 20), [0.0]
+        device.adb = lambda *args: ('InsetsSource id=7 type=statusBars frame=[0,0][1080,%d] visible=true\n'
+                                    'InsetsSource id=9 type=navigationBars frame=[0,2337][1080,2400]\n' % next(heights))
+        with mock.patch('time.sleep', lambda s: clock.__setitem__(0, clock[0] + s)), \
+                mock.patch('time.monotonic', lambda: clock[0]):
+            with self.assertRaises(RuntimeError) as raised:
+                diff['settle'](device)
+        tall, short = 'id=7 frame=[0,0][1080,132]', 'id=7 frame=[0,0][1080,126]'
+        self.assertEqual('System bars did not settle in 20 s: 11 reads 2 s apart; statusBars moved '
+                         + ' -> '.join([tall, short] * 5 + [tall])
+                         + '; navigationBars held id=9 frame=[0,2337][1080,2400]', str(raised.exception))
+
 
 if __name__ == '__main__':
     unittest.main()

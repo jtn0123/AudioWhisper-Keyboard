@@ -140,17 +140,30 @@ def remeasure(device, font_scale):
 def settle(device, timeout=20):
     """Waits until the system bars' frames hold still for two seconds. SystemUI resizes them a
     while after a rotation or an overlay change, later on a loaded host than a fixed wait allowed,
-    and either root that reads them first keeps the old height."""
-    bars = re.compile(r'InsetsSource[^\n]*type=(?:statusBars|navigationBars) frame=\[[-\d,\]\[]+')
+    and either root that reads them first keeps the old height. If they never hold still, the error
+    says how each bar's sources moved across the reads (E102)."""
+    bars = re.compile(r'InsetsSource[^\n]*?(id=\w+ type=(?:statusBars|navigationBars) frame=\[[-\d,\]\[]+)')
     read = lambda: sorted(set(bars.findall(device.adb('shell', 'dumpsys', 'window'))))
-    last, deadline = read(), time.monotonic() + timeout
+    reads, deadline = [read()], time.monotonic() + timeout
     while time.monotonic() < deadline:
         time.sleep(2)
-        now = read()
-        if now == last:
+        reads.append(read())
+        if reads[-1] == reads[-2]:
             return
-        last = now
-    raise RuntimeError('System bars did not settle')
+    raise RuntimeError(f'System bars did not settle in {timeout} s: {moved(reads)}')
+
+
+def moved(reads):
+    """Each bar's sources (id and frame) at each read, a run of equal reads written once."""
+    parts = []
+    for kind in ('statusBars', 'navigationBars'):
+        runs = []
+        for found in reads:
+            sources = ' + '.join(s.replace(' type=' + kind, '') for s in found if ' type=' + kind + ' ' in s) or 'none'
+            if not runs or runs[-1] != sources:
+                runs.append(sources)
+        parts.append(kind + (' held ' + runs[0] if len(runs) == 1 else ' moved ' + ' -> '.join(runs)))
+    return f'{len(reads)} reads 2 s apart; ' + '; '.join(parts)
 
 
 def window(device):

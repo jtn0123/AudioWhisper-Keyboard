@@ -134,4 +134,6 @@ Each is the value a correct status bar gives: 132 px without the emulated cutout
 
 Once, on 2026-11-23, a `compose-free-device.py` run stopped on "System bars did not settle": the
 bars' frames had not held still for 2 s within 20. That is a different failure from this one,
-where the bars held still at a stale height, and it has not come back. It is owed as E102.
+where the bars held still at a stale height, and it has not come back. It was owed as E102, and
+[bars-settle](bars-settle.md) closes it: 80 settles under load all held within 4.65 s, and
+`settle` now says which bar kept moving if it ever gives up.

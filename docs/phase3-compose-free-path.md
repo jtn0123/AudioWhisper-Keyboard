@@ -472,4 +472,5 @@ The JVM tests gain `PaletteMatchTest`, `ReferenceSnyggPalette` (main's palette, 
     host and are not a pass.
   * **E53:** this item hit it twice: a keyboard top 1 px off for 30 poses in one run, and the
     system bars not settling in another (see the note of 2026-11-23). Since 2026-12-06 the first
-    is explained ([status-bar-lag](status-bar-lag.md)) and the second is owed as E102.
+    is explained ([status-bar-lag](status-bar-lag.md)) and the second, owed as E102, is closed by
+    [bars-settle](bars-settle.md).
