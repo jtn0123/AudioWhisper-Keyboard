@@ -127,7 +127,7 @@ def main():
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
                                          'entry', 'extensions', 'import', 'editor', 'editor-add', 'setup',
-                                         'file-choice'])
+                                         'file-choice', 'label-fit'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -252,6 +252,11 @@ def main():
             # keyboard, and two source sets' order saved (E32).
             report = run('file-choice')
             d.save('file-choice.json', {**report['file_choice'], 'measures': report['file_choice_measures']})
+        if args.mode in ('all', 'label-fit'):
+            # Labels too big for their boxes: the space key's Hebrew and CJK names and a long-press popup's choices,
+            # in a theme extension of the test's own (E31).
+            report = run('label-fit')
+            d.save('label-fit.json', {**report['label_fit'], 'measures': report['label_fit_measures']})
         if args.mode in ('all', 'other-theme'):
             # Other and Theme on both clocks: the device's own 12- or 24-hour setting, then the
             # other one, which is put back afterwards (it is not in the device baseline).
@@ -291,6 +296,7 @@ def main():
                      'settings-device-editor-add.json',
                      'settings-device-setup-rotate.json', 'settings-device-setup-dark.json',
                      'settings-device-setup-dismiss.json', 'settings-device-file-choice.json',
+                     'settings-device-label-fit.json',
                      'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)

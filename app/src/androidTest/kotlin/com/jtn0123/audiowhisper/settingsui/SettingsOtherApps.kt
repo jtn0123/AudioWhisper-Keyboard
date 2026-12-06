@@ -63,6 +63,20 @@ internal fun SettingsHarness.dragAt(x: Float, fromY: Float, toY: Float) {
     finger(down, MotionEvent.ACTION_UP, x, toY)
 }
 
+/**
+ * Holds a finger down at ([x], [y]) while [block] runs, then cancels the touch: a long press that leaves its popup
+ * open for [block] to read, and chooses nothing.
+ */
+internal fun <T> SettingsHarness.holdAt(x: Float, y: Float, block: () -> T): T {
+    val down = SystemClock.uptimeMillis()
+    finger(down, MotionEvent.ACTION_DOWN, x, y)
+    try {
+        return block()
+    } finally {
+        finger(down, MotionEvent.ACTION_CANCEL, x, y)
+    }
+}
+
 /** One touch event of a finger that went down at [down], at ([x], [y]). */
 private fun SettingsHarness.finger(down: Long, action: Int, x: Float, y: Float) {
     val finger = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
