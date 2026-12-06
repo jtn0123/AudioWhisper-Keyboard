@@ -62,9 +62,29 @@ Three runs stopped early, and each passed when run again unchanged:
 Neither of the last two changed a digest. E123 found and fixed their causes
 ([editor-early-stops](editor-early-stops.md)).
 
-The 17 extra records (`acceptance-extras.py`) did not run. They compare against the records
-accepted on 2026-11-14, which are kept only in the main checkout's ignored `build/`, and this work
-does not touch that checkout. They are owed as E122.
+The 17 extra records (`acceptance-extras.py`) did not run with E18. They compare against the
+records accepted on 2026-11-14, which are kept only in the main checkout's ignored `build/`. E122
+ran them later that day on emulator-5558, muted, under the Gradle lock, with a
+`-PrendererFixture=true` build and a hash-checked copy of those records:
+
+* 11 are equal: `chrome/comparison.json`, both clipboard `workflow.json`, all 6 controller records,
+  and on Rust `five-emoji-digest.json` and `recents-verdict.json`.
+* The 4 Compose `panels` records did not run. `panels.py` waits for the Smartbar's Emoji button
+  before it starts, and 985137ca4 (2026-11-16) moved emoji to a key beside the space bar. No node
+  in Compose's tree has a text or description containing "moji" now. Rust's emoji key is labelled
+  Emoji, so its wait passes.
+* Rust's `arrangement.json` and `editing-digest.json` did not run. `panels.py` stopped at "Expected
+  fixed panel target missing": the overflow panel's actions changed after 2026-11-14 (no media
+  action; clipboard mode and incognito are new), and its scrolled-down capture no longer shows
+  Copy, which the script taps.
+
+`acceptance-extras.py` stops at its first failing phase. So the 9 records after `panels` ran
+through a scratch runner that cut the `panels` loop out of its `main()`, and Rust's `panels`
+phase ran alone the same way. Both used a device baseline without the six preferences 5558 had
+set since 2026-11-14 (the utility key action, the subtypes, emoji history, popups, the settings
+theme and forced incognito), and with 2026-11-14's Smartbar animation value. Compose's wait saw no
+Emoji node with or without them. The 6 `panels` records need `panels.py` brought up to today's
+keyboard and a new accepted baseline, so E122 keeps them owed.
 
 ## Backup and utilities
 
@@ -160,5 +180,6 @@ adb was used for what agent-device cannot do:
 
 ## What is not here
 
-* **The 17 extra records.** E122 owes them, against the accepted records or a new baseline.
+* **6 of the 17 extra records.** E122 owes the `panels` records, which need `panels.py` updated
+  and a new baseline ([Part A](#part-a)).
 * **The phone.** Nothing here ran on it.
