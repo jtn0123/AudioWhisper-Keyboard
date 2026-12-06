@@ -12,7 +12,8 @@ rides out those failures and lets every other failure through as it came.
 4. [Host tests](#host-tests)
 5. [Breaks](#breaks)
 6. [On the device](#on-the-device)
-7. [What it does not cover](#what-it-does-not-cover)
+7. [The parse error, reproduced](#the-parse-error-reproduced)
+8. [What it does not cover](#what-it-does-not-cover)
 
 ## What failed
 
@@ -31,9 +32,10 @@ agent-device 0.21.41 states each of these failures in its own words, which the h
 exactly:
 
 * **The parse error.** `Android automation helper output could not be parsed`, or the snapshot
-  helper's same message. agent-device raises it when its on-device helper exited cleanly but wrote
-  output it could not read. A helper that exits with an error says *failed before returning
-  parseable output* instead, which the helper does not match.
+  helper's same message. agent-device raises it when its on-device helper, run once, ends with
+  `am instrument` exiting 0 but no result it can read, as when the helper's process dies
+  mid-command ([reproduced](#the-parse-error-reproduced)). A helper that exits with an error says
+  *failed before returning parseable output* instead, which the helper does not match.
 * **A system dialog.** `Android system dialog is blocking <command>: Application Not Responding:
   com.android.systemui`. Only System UI's dialog is waited out. The keyboard not responding is the
   keyboard's fault, and its dialog is left for the check to fail on. The dialog of the app the
@@ -170,7 +172,8 @@ was open on another app, since it answers its own app's dialog itself.
   `dumpsys accessibility` until the session closed. With one held, `services()` still bound the
   probe's accessibility service in 0.3 s, so the close-and-wait-again path was not needed. Its
   host tests are what cover it.
-* **The parse error** did not happen. Its retry is covered by its host tests.
+* **The parse error** did not happen. Its retry is covered by its host tests, and the error
+  was reproduced later ([the parse error, reproduced](#the-parse-error-reproduced)).
 
 **One real run through the helper.** `cpu-trials.py --rust-only --trials 1` ran on emulator-5556
 at 11:14, on this branch's debug build, at host load averages of 24 to 40. `run.sh` put the helper
@@ -186,11 +189,46 @@ in place of agent-device, so every touch and read went through it.
   drawn. agent-device failed no command, so the helper retried nothing and wrote no
   `device-events.jsonl`. The load makes its timings meaningless, and none are given.
 
+## The parse error, reproduced
+
+emulator-5556, 2026-12-06, agent-device 0.21.41 through the bound command with `--debug --json`,
+at a host load average of about 18. The command was an 8 s `longpress` on the probe's empty field.
+3 s in, `am force-stop` of agent-device's helper package killed its process, standing in for
+whatever ended the helper on 2026-11-22. The raw output stayed in files. Only lengths, line kinds,
+agent-device's own messages and booleans were printed. The script was a scratch one and is not
+kept.
+
+agent-device sends a gesture to its helper's persistent session when one is alive. Otherwise it
+runs the helper once, as `am instrument -w -e mode gesture`. The parse error belongs to that
+second path: agent-device raises it when `am instrument` exits 0 but no `INSTRUMENTATION_RESULT`
+carries the helper's protocol.
+
+| The helper killed | agent-device's error | What the helper printed |
+|---|---|---|
+| Run once, with no session alive | `Android automation helper output could not be parsed`, 3.1 s in | 73 characters on stdout in 2 lines: `INSTRUMENTATION_RESULT: shortMsg=` with a 16-character value, Android's `Process crashed.`, then `INSTRUMENTATION_CODE: 0`. Nothing on stderr |
+| In the persistent session | `Android automation helper session returned wrong protocol`, 2.9 s in | No instrumentation output; agent-device then stopped the session |
+
+So the message means the helper's process died before it answered. Android ends a dead process's
+instrumentation with result code 0 and *Process crashed.*, `am instrument` exits 0, and
+agent-device finds no result to read. What ended the helper on 2026-11-22 is not shown: the
+low-memory killer, or anything else that kills the process, prints the same. In AOSP, an
+instrumentation that crashes reports its exception as `shortMsg` and adds a `longMsg` line, so the
+next failure's shape would tell a crash from a kill. It was not a second command of the same
+session: the daemon runs one request a session at a time, and a `snapshot` sent 3 s into a
+gesture ran after it, and both passed.
+
+**The finger stays down.** After the one-shot kill, the next three gestures failed at once with
+`injectInputEvent returned false`. A restarted probe cleared it, and three 8 s long presses then
+passed. `cpu-trials.py` restarts the probe before it runs a stopped trial again, so it recovers;
+any other script fails on its next gesture.
+
 ## What it does not cover
 
-* **The parse error's cause.** It is agent-device's, and was not reproduced with `--debug` (E30).
-  A trial it stops is now run again, but a script that is not `cpu-trials.py` still fails on a
-  screen-changing command that may have been dispatched.
+* **What ended the helper on 2026-11-22** (E30). The parse error is
+  [reproduced](#the-parse-error-reproduced), but what killed the helper then was not seen. A trial
+  it stops is now run again, but a script that is not `cpu-trials.py` still fails on a
+  screen-changing command that may have been dispatched, and on its next gesture while the dead
+  helper's finger is down.
 * **A screen-changing command System UI's dialog refused.** agent-device says each may have
   reached the device, so the helper waits the dialog out and returns the failure. `cpu-trials.py`
   runs the trial again; any other script fails, and the next run starts clean.
