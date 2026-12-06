@@ -126,5 +126,52 @@ class ExtrasHarnessTests(unittest.TestCase):
         self.assertEqual({}, verdicts['failed'])
 
 
+class AppFiles:
+    """The app's files as run-as sees them: a path to its contents, and the shell commands on them."""
+
+    def __init__(self, files):
+        self.files = dict(files)
+        self.saved = {}
+
+    def shell(self, *args):
+        if args[0] != 'run-as':
+            return ''
+        command, *paths = args[2:]
+        if command == 'sha256sum':
+            return f'{hash(self.files[paths[0]]) & 0xffff:x}  {paths[0]}'
+        if command == 'cp':
+            self.files[paths[1]] = self.files[paths[0]]
+        elif command == 'rm':
+            self.files = {path: data for path, data in self.files.items()
+                          if path != paths[-1] and not path.startswith(paths[-1] + '/')}
+        return ''
+
+    def save(self, name, data):
+        self.saved[name] = data
+
+
+class HistoryBaselineTests(unittest.TestCase):
+    """The replay's clipboard history comes back as it was, from Room's files or the store that holds it now."""
+
+    def replay(self, files, changes):
+        device = AppFiles(files)
+        module = extras['room_baseline'].__wrapped__.__globals__
+        with mock.patch.dict(module, exists=lambda d, path: path in d.files):
+            with extras['room_baseline'](device, 'rust'):
+                device.files.update(changes)
+        return device
+
+    def test_the_store_is_restored_when_the_replay_adds_a_clip(self):
+        device = self.replay({'no_backup/clipboard.store': 'empty history'},
+                             {'no_backup/clipboard.store': 'one clip taken from the system clipboard'})
+        self.assertEqual({'no_backup/clipboard.store': 'empty history'}, device.files)
+        self.assertTrue(device.saved['room-restoration.json']['identical'])
+
+    def test_files_the_replay_creates_are_removed(self):
+        device = self.replay({}, {'no_backup/clipboard.store': 'a new store', 'databases/clipboard_history': 'room'})
+        self.assertEqual({}, device.files)
+        self.assertIn('no_backup/clipboard.store', device.saved['room-restoration.json']['before'])
+
+
 if __name__ == '__main__':
     unittest.main()

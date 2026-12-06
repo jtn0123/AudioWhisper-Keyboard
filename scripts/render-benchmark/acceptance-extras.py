@@ -37,32 +37,35 @@ def exists(d, path):
                           capture_output=True).returncode == 0
 
 
+# Clipboard history's files: Room's from before phase 5, and the store that has held it since. The
+# replay restores the system clipboard it saved, which the keyboard takes into its history.
+HISTORY = tuple('databases/clipboard_history' + suffix for suffix in ('', '-wal', '-shm')) + (
+    'no_backup/clipboard.store',)
+
+
 @contextmanager
 def room_baseline(d, renderer):
     """Keep this fresh device's empty baseline on-device, never export database contents."""
     held = 'files/acceptance-room-held-' + renderer
-    names = ['clipboard_history' + suffix for suffix in ('', '-wal', '-shm')]
     d.shell('am', 'force-stop', PKG)
     d.shell('run-as', PKG, 'mkdir', '-p', held)
     before = {}
-    for name in names:
-        path = 'databases/' + name
-        before[name] = d.shell('run-as', PKG, 'sha256sum', path).split()[0] if exists(d, path) else None
-        if before[name]:
-            d.shell('run-as', PKG, 'cp', path, held + '/' + name)
+    for path in HISTORY:
+        before[path] = d.shell('run-as', PKG, 'sha256sum', path).split()[0] if exists(d, path) else None
+        if before[path]:
+            d.shell('run-as', PKG, 'cp', path, held + '/' + path.replace('/', '-'))
     d.shell('ime', 'set', PKG + '/dev.patrickgold.florisboard.FlorisImeService')
     try:
         yield
     finally:
         d.shell('am', 'force-stop', PKG)
         after = {}
-        for name in names:
-            path = 'databases/' + name
-            if before[name]:
-                d.shell('run-as', PKG, 'cp', held + '/' + name, path)
+        for path in HISTORY:
+            if before[path]:
+                d.shell('run-as', PKG, 'cp', held + '/' + path.replace('/', '-'), path)
             else:
                 d.shell('run-as', PKG, 'rm', '-f', path)
-            after[name] = d.shell('run-as', PKG, 'sha256sum', path).split()[0] if exists(d, path) else None
+            after[path] = d.shell('run-as', PKG, 'sha256sum', path).split()[0] if exists(d, path) else None
         d.save('room-restoration.json', {'before': before, 'after': after, 'identical': before == after})
         assert before == after, 'Room baseline hashes differ'
         d.shell('run-as', PKG, 'rm', '-r', held)
