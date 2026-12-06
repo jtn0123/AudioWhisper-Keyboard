@@ -1,15 +1,18 @@
-# The emoji glyph scan, off the main thread
+# The emoji glyph scan and its list, off the main thread
 
-2026-12-05. Branch `perf/emoji-scan-off-main`. The emoji panel's glyph scan ran on the main thread
-in the root's rebuilds at every fresh and cold start, with no panel open
-([render-first-frame](render-first-frame.md#what-is-left)). It now runs on a background thread
-after the window's first frame, and only the open panel reads it.
+2026-12-05. Branches `perf/emoji-scan-off-main` and, for the list, `perf/emoji-list-off-main`. The
+emoji panel's glyph scan ran on the main thread in the root's rebuilds at every fresh and cold
+start, with no panel open ([render-first-frame](render-first-frame.md#what-is-left)). It now runs
+on a background thread after the window's first frame, and only the open panel reads it. So does
+the load of the list it scans, which was most of the main thread's untraced time after the
+window's first draw ([below](#the-lists-load)).
 
 1. [What it was](#what-it-was)
 2. [Whether it may leave the main thread](#whether-it-may-leave-the-main-thread)
 3. [The change](#the-change)
 4. [Before and after](#before-and-after)
-5. [What is left](#what-is-left)
+5. [The list's load](#the-lists-load)
+6. [What is left](#what-is-left)
 
 ## What it was
 
@@ -57,11 +60,11 @@ Both checks are safe on another thread, from their sources:
   replaces emojis, not whether one is supported, so a flip no longer rescans.
 * **Its answers** are kept in `ScanMemo` for the last three keys used, for the process: one
   `FutureTask` per key. A new root, after a rotation say, or a field back on a version seen
-  before, finds its answer done. The loaded list is kept for the process too, so a new root's
-  panel starts with it rather than empty.
-* **It runs on `Dispatchers.Default`** once the window has drawn its first frame (the root's
-  first pre-draw, then a post, so after that traversal) and the list has loaded, whichever comes
-  last, and again whenever a rebuild finds a new key.
+  before, finds its answer done. The list is kept for the process too
+  ([below](#the-lists-load)), so a new root's panel finds it read.
+* **It runs on `Dispatchers.Default`** once the list has loaded, which starts once the window
+  has drawn its first frame (the root's first pre-draw, then a post, so after that traversal),
+  and again whenever a rebuild finds a new key.
 * **Only the open panel reads it.** A rebuild with the panel closed carries the last panel's
   emojis, which nothing binds, and does none of the panel's work. When the panel opens, the
   answer for the current key is taken: if it is done it is used; if the background thread is
@@ -108,12 +111,70 @@ waited 3,462 ms, until the scan finished, and got all 3,772 emojis. Opened again
 root, it read the kept answer in 13 µs. The other path, a panel that needs an answer whose scan
 has not started, runs the scan itself; `ScanMemoTest` covers both, and that only one scan runs.
 
+## The list's load
+
+The main thread's untraced 25 to 45 ms after the window's first draw
+([render-first-frame](render-first-frame.md#what-is-left)) was mostly the list's load. A temporary
+debug build of main traced every main-looper message as a section named by its class names only,
+with markers at the root's attach and first draw, the frame callbacks and the load's steps. Over
+13 starts on emulator-5558, 8 fresh and 5 cold, `EmojiSource` loaded `root.txt` on the main thread
+in every one: launched in the root's scope at the attach, it waited behind the first traversal and
+ran just after the frame that first drew the window. It took 10.5 to 49.5 ms on fresh starts,
+median 30.5, and 12.7 to 27.7 on cold ones, median 14.8: the Rust parse 10.8 to 17.1, making the
+3,772 `Emoji` objects 3.2 to 13.5, and the asset read under 1. The keyboard's next frame then
+started 18 to 33 ms late. The rest of that window was the system's `restartInput`, 9 to 15 ms in 3
+of the 13 starts; up to four of the root's watchers starting, 0.5 to 3 ms each; and 3 to 15 ms in
+pieces under 5.5 ms that no section covered.
+
+Like the scan, only the open panel needs the list. It is now read and parsed on
+`Dispatchers.Default` once the window has drawn its first frame, kept for the process in a
+`ScanMemo` of one, and the scan starts when it is done. A panel that opens before then waits for
+it, or reads it itself if it has not started. The suggestions read their own language's list on a
+background thread already, so they share none of this. The old Compose view, behind the renderer
+prototype setting, still loads the list through `EmojiData.get`'s own cache, so a process that
+switched views would parse it once for each.
+
+Loading it from the attach, which was built first, was measured and not kept. The parse then
+shared the four CPUs with the attach and the first traversal: over 10 fresh and 6 cold pairs the
+window's first draw came 51 and 25 ms later at the median, and the keys 30 and 37 ms later, sooner
+in 4 of 10 and 2 of 6.
+
+Loading it after the first draw was alternated with the scan's change alone on emulator-5558, as
+above, in two rounds. Medians over 20 fresh pairs and 12 cold, in ms:
+
+| | Scan alone | With the list | Pairs, with − without | With the list sooner or shorter |
+|---|---|---|---|---|
+| Fresh: keys on screen | 1,087 (886–1,991) | 972 (802–1,803) | −67 | 14 of 20 |
+| Fresh: keys after the window's first draw | 289 | 276 | +12 | 9 of 20 |
+| Fresh: the first frame callback after the first draw | 191 | 158 | −33 | 15 of 20 |
+| Fresh: the first 15 rebuilds, their length | 110 | 131 | +8 | 9 of 20 |
+| Cold: keys on screen | 335 (239–993) | 282 (242–411) | −11 | 8 of 12 |
+| Cold: keys after the window's first draw | 200 | 189 | −10 | 9 of 12 |
+| Cold: the first frame callback after the first draw | 148 | 115 | −46 | 10 of 12 |
+| Cold: the first 15 rebuilds, their length | 42 | 41 | +12 | 5 of 12 |
+
+* **The main thread** no longer loads the list, which took it 41 ms (25 to 73) on fresh starts and
+  27 (14 to 44) on cold ones in the build without the change. The keyboard's first frame callback
+  after the window's first draw came 33 ms sooner on fresh starts and 46 on cold ones (sign test
+  p 0.04 for each).
+* **The keys** came no later. On fresh starts they were 67 ms sooner in 14 of 20 (p 0.12), but the
+  window's first draw, which the change does not touch, was itself 95 ms sooner there at the
+  median; counted from it they were 12 ms later, in 11 of 20 (p 0.82). Cold keys were 11 ms
+  sooner, in 8 of 12, and 10 sooner counted from the first draw, in 9 of 12 (p 0.15).
+* **The rebuilds** were a little longer, 8 ms on fresh starts and 12 on cold ones at the median,
+  shorter in 9 of 20 and 5 of 12, within noise. The parse runs beside them on a background
+  thread, 71 ms (30 to 149) fresh and 27 (19 to 53) cold.
+
+**A panel opened during the load** was checked as the scan was, with the background load held for
+4 s. On a fresh process the panel opened 767 ms after the load started. Its read waited 3,266 ms
+for it, then scanned on the main thread, in 20 ms, since the background scan had not started, and
+got all 3,772 emojis. The next rebuild read the kept answer in 23 µs.
+
 ## What is left
 
-* **The list's load.** `EmojiData.get` reads and parses `root.txt` in the root's scope, which runs
-  on the main thread, once per process. It was not measured here. It may be part of the main
-  thread's untraced time after the window's first draw
-  ([render-first-frame](render-first-frame.md#what-is-left)), which is measured next.
+* **The rest of the window after the first draw**: the system's `restartInput` in some starts,
+  with this keyboard's `onStartInput` and `onStartInputView` inside it untraced, the root's
+  watchers starting, and pieces under 5.5 ms. None was over 15 ms.
 * **EmojiCompat on Android 15 and later** decides nothing, as above, unless the app opts in to
   updatable system fonts. Whether it should is a separate question. The scan already covers
   that case: it keys on EmojiCompat's instance and metadata version, and both checks are safe off

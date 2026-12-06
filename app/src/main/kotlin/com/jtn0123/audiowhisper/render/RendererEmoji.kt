@@ -1,6 +1,7 @@
 package com.jtn0123.audiowhisper.render
 
 import android.app.KeyguardManager
+import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.View
@@ -15,6 +16,8 @@ import java.util.concurrent.FutureTask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.florisboard.lib.android.readText
 
 internal data class RendererEmoji(val emojis: List<Emoji>, val config: IntArray, val groups: IntArray,
     val history: IntArray, val labels: Array<String>) {
@@ -68,8 +71,18 @@ private data class ScanKey(val data: EmojiData, val compat: EmojiCompat?, val ve
 /** Kept for the process, so a new root, or a field back on an earlier version, finds its answer done. */
 private val scans = ScanMemo<ScanKey, Supported>(3)
 
-/** The emoji list once a root has loaded it, which the next root starts with. */
-private var loadedData: EmojiData? = null
+/** The panel's emoji list. */
+private const val LIST = "ime/media/emoji/root.txt"
+
+/** The list, kept for the process once read. */
+private val lists = ScanMemo<String, EmojiData>(1)
+
+/**
+ * The panel's list, read and parsed once per process: 10 to 50 ms of a fresh or cold start, so a
+ * root starts it on a background thread once its window has drawn its first frame. A panel open
+ * before then waits for it, or reads it itself if it has not started.
+ */
+private fun list(app: Context): EmojiData = lists.get(LIST) { EmojiData.parse(app.assets.readText(LIST)) }
 
 /**
  * The emojis [key] draws, by category: those EmojiCompat supports or the system font has a glyph
@@ -87,35 +100,36 @@ private fun scan(key: ScanKey): Supported {
 
 /**
  * Android glyph support, font metadata and preferences only. Rust selects bases/variants/pages.
- * Which emojis the device draws is scanned on a background thread once the window has drawn its
- * first frame, and read only while the emoji panel is open. A panel that opens before then waits
- * for the scan, or runs it if it has not started, so it never shows part of the set.
+ * Once the window has drawn its first frame, the list is read on a background thread, and then
+ * which emojis the device draws is scanned on one. Only the open emoji panel reads either. A panel
+ * that opens before one is done waits for it, or makes it if it has not started, so it never shows
+ * part of the set, or none of it.
  */
 internal class EmojiSource(private val r: RootReads, private val loaded: () -> Unit) {
-    private var data = loadedData ?: EmojiData.Fallback
-    private var drawn = false
+    private var data = EmojiData.Fallback
     private var emojis: Pair<Any, MutableList<Emoji>>? = null
     private var last = RendererEmoji.NONE
 
-    /** Loads the emoji list, and lets the scan start once [root] has drawn its first frame. */
+    /** Once [root] has drawn its first frame, loads the emoji list off the main thread, then starts the scan. */
     fun attach(root: View) {
-        r.scope.launch { data = EmojiData.get(r.service, "ime/media/emoji/root.txt").also { loadedData = it }; prefetch(); loaded() }
-        root.doOnPreDraw { root.post { drawn = true; prefetch() } }
+        val app = r.service.applicationContext
+        root.doOnPreDraw { root.post { r.scope.launch { data = withContext(Dispatchers.Default) { list(app) }; prefetch(); loaded() } } }
     }
 
     private fun key() = ScanKey(data, FlorisEmojiCompat.instance.value, r.editor.activeInfo.emojiCompatMetadataVersion)
 
-    /** Starts the scan for what decides the set now, once the window has drawn and the list is loaded. */
+    /** Starts the scan for what decides the set now, once the list is loaded, which is after the window's first draw. */
     private fun prefetch() {
-        if (drawn && data !== EmojiData.Fallback) key().let { key -> scans.start(key, Dispatchers.Default.asExecutor()) { scan(key) } }
+        if (data !== EmojiData.Fallback) key().let { key -> scans.start(key, Dispatchers.Default.asExecutor()) { scan(key) } }
     }
 
     /** The panel's emojis while it is [open]. Closed, the last read, which nothing binds. */
     fun read(open: Boolean): RendererEmoji {
         if (!open) return last.also { prefetch() }
+        if (data === EmojiData.Fallback) data = list(r.service.applicationContext)
         val prefs = r.prefs.emoji
         val key = key()
-        val supported = if (data === EmojiData.Fallback) emptyList() else scans.get(key) { scan(key) }
+        val supported = scans.get(key) { scan(key) }
         // Stable opaque ids preserve a frozen recents page even when a history limit
         // drops an unsupported glyph that remains visible until the next category entry.
         val emojis = emojis?.takeIf { it.first === supported }?.second

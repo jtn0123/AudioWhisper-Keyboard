@@ -1166,3 +1166,18 @@ whose scan has not started runs it, so the panel never shows part of the set. Ov
 shorter at the median, and the keys came no later. **Would change if** a later emoji2 or Android
 made either check unsafe off the main thread. The scan would then run at the open panel's first
 read, still not in a closed panel's rebuilds.
+
+## The emoji panel's list loads off the main thread after the first draw (2026-12-05)
+
+The main thread's untraced time after the window's first draw was mostly the emoji panel's list:
+`root.txt` read, parsed in Rust and made into 3,772 `Emoji` objects, 10 to 50 ms at every fresh and
+cold start, though only the open panel needs it ([emoji-scan](emoji-scan.md#the-lists-load)). It
+now loads on `Dispatchers.Default` once the window has drawn its first frame, kept for the process
+in a `ScanMemo`, and an open panel that needs it first waits for it or reads it. Loading it from
+the attach was built first and not kept: the parse then shared the CPUs with the attach and the
+first traversal, and over 10 fresh and 6 cold pairs on emulator-5558 the window drew 51 and 25 ms
+later and the keys came 30 and 37 ms later. After the first draw, over 20 fresh and 12 cold pairs,
+the keyboard's first frame callback after that draw came 33 and 46 ms sooner and the keys no
+later. **Would change if** the rebuilds beside the background parse, 8 and 12 ms longer at the
+median here and within noise, grew past noise on a device with fewer cores. The list would then
+load at the open panel's first read.

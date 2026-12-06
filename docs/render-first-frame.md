@@ -151,4 +151,8 @@ those frames as keys.
 * **The emoji glyph check**, 22 to 78 ms of the main thread at every fresh and cold start with
   no panel open, now runs on a background thread after the window's first draw, and only the
   open panel reads it ([emoji-scan](emoji-scan.md)).
-* **The main thread's untraced 25 to 45 ms** after the window's first draw.
+* **The main thread's untraced 25 to 45 ms** after the window's first draw was mostly the emoji
+  panel's list, read and parsed there at every fresh and cold start, 10 to 50 ms. It now loads on
+  a background thread after the first draw, and the keyboard's first frame callback after that
+  draw comes 33 to 46 ms sooner at the median
+  ([emoji-scan](emoji-scan.md#the-lists-load)). What is left there is under 15 ms each.
