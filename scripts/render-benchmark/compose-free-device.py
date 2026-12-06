@@ -216,8 +216,9 @@ def material_you(device, raw, out, results):
 def fonts(device, raw, out, results):
     """The plain fixture theme before and after each font case: the fixture face must change the
     keys; a broken or missing face must leave them exactly as the plain theme draws them. A case is
-    compared with a plain shot whose window has the same frame and keyboard top, since the top can
-    move by a pixel between poses while SystemUI resizes its bars (E53); with none, it fails."""
+    compared with a plain shot whose window has the same frame and keyboard top, since the top
+    moved by a pixel when SystemUI's status bar lagged a cutout change (E53, which `put_system`
+    now corrects); with none, it fails."""
     for name in ('plain', *FONT_CASES, 'plain-after'):
         ident = name.removesuffix('-after').replace('-', '_')
         attempt(name, results, lambda: (dev['pose'](device, raw, {'prefs': theme('day', f'{EXT}:{ident}')}),

@@ -253,7 +253,8 @@ fa093cb28, 1eaee84b6 and e0318b6a3; the full record is in
   * The first branch run had the keyboard's top at 1429 instead of 1430 for 30 poses in a row
     (E53), so its font cases did not line up with the plain shot. The script now compares a case
     only with a plain shot whose window has the same frame and top, and fails a case that has
-    none.
+    none. Since E53 (2026-12-06), the likely cause is a status bar left at a stale height by an
+    earlier restore, which the harness now corrects ([status-bar-lag](status-bar-lag.md)).
 
 ## The check: no Compose in the render package
 
@@ -470,4 +471,5 @@ The JVM tests gain `PaletteMatchTest`, `ReferenceSnyggPalette` (main's palette, 
   * **E28 and P4:** the 2 ms p95, on a quiet host and on the phone. These trials ran on a loaded
     host and are not a pass.
   * **E53:** this item hit it twice: a keyboard top 1 px off for 30 poses in one run, and the
-    system bars not settling in another (see the note of 2026-11-23).
+    system bars not settling in another (see the note of 2026-11-23). Since 2026-12-06 the first
+    is explained ([status-bar-lag](status-bar-lag.md)) and the second is owed as E102.

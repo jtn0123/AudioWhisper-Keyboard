@@ -100,8 +100,13 @@ def system(device):
             'cutout': '[x] ' + CUTOUT in overlays}
 
 
+def put_setting(device, namespace, key, value):
+    device.adb('shell', 'settings', *(['delete', namespace, key] if value == 'null' else ['put', namespace, key, value]))
+
+
 def put_system(device, state):
-    put = lambda ns, key, value: device.adb('shell', 'settings', *(['delete', ns, key] if value == 'null' else ['put', ns, key, value]))
+    put = lambda ns, key, value: put_setting(device, ns, key, value)
+    cutout = '[x] ' + CUTOUT in device.adb('shell', 'cmd', 'overlay', 'list')
     # Writing user_rotation's own value again rotates nothing; the window manager's lock does.
     device.adb('shell', 'wm', 'user-rotation', 'lock', state['user_rotation'])
     put('system', 'accelerometer_rotation', state['accelerometer_rotation'])
@@ -114,6 +119,21 @@ def put_system(device, state):
     put('system', 'font_scale', state['font_scale'])
     device.adb('shell', 'cmd', 'overlay', 'enable-exclusive', '--category', NAV[state['nav']])
     device.adb('shell', 'cmd', 'overlay', 'enable' if state['cutout'] else 'disable', CUTOUT)
+    settle(device)
+    if state['cutout'] != cutout:
+        remeasure(device, state['font_scale'])
+
+
+def remeasure(device, font_scale):
+    """SystemUI sizes its status bar from the display's cutout whenever the configuration changes.
+    A cutout overlay changes the configuration before the display's new cutout reaches SystemUI, so
+    the bar often keeps the old cutout's height (132 or 126 px on aw_keyboard) until something else
+    changes the configuration, while the window manager's decor already has the new one. Both roots
+    read the bar, so the keyboard's top moved by a pixel or two with the pose before (E53). A font
+    scale away and back, each after the bars settle, makes SystemUI measure again."""
+    put_setting(device, 'system', 'font_scale', '1.15' if font_scale != '1.15' else '1.0')
+    settle(device)
+    put_setting(device, 'system', 'font_scale', font_scale)
     settle(device)
 
 

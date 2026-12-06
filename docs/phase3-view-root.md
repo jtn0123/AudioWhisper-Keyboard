@@ -242,6 +242,11 @@ not print, so only the second and third compare it.
   previous configuration's change; `settle()` waits for the bars' frames to hold still, which
   removed some 1 px cases but not these.
 
+  Since E53 (2026-12-06): it was not a resize read too early. After a cutout change with nothing
+  else changing, SystemUI's status bar kept the old cutout's height, 126 or 132 px, for as long
+  as anyone watched. `put_system` now nudges the font scale after a cutout change, and ten
+  captures gave one value for every configuration ([status-bar-lag](status-bar-lag.md)).
+
 ### Digests and probes
 
 All on emulator-5558 with the Rust renderer, settings restored after each.

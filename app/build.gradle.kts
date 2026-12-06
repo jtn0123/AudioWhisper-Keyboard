@@ -576,3 +576,14 @@ val testRepeatTiming = tasks.register<Exec>("testRepeatTiming") {
         "-p", "test_*_timing.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testRepeatTiming) }
+
+// The seeded differential's system poses (E53): scripts/render-benchmark/view-root-diff.py needs an emulator, but
+// its tests run put_system against a fake device whose SystemUI lags a cutout change, so the gate runs them.
+val testViewRootSystem = tasks.register<Exec>("testViewRootSystem") {
+    group = "verification"
+    description = "Runs the unit tests of the seeded differential's system poses."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_view_root_system.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testViewRootSystem) }
