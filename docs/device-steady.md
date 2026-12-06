@@ -13,7 +13,8 @@ rides out those failures and lets every other failure through as it came.
 5. [Breaks](#breaks)
 6. [On the device](#on-the-device)
 7. [The parse error, reproduced](#the-parse-error-reproduced)
-8. [What it does not cover](#what-it-does-not-cover)
+8. [The helper's output, recorded](#the-helpers-output-recorded)
+9. [What it does not cover](#what-it-does-not-cover)
 
 ## What failed
 
@@ -85,14 +86,17 @@ Each retry, each failure not retried, each dialog waited out and each trial run 
 `device-events.jsonl` in the run's output folder, and to standard error, as an event name such as
 `retry:helper_output_unparsed`, `no-retry:system_ui_anr`, `wait:system_ui_anr`,
 `retry:force_stop_timeout`, `retry:ui_automation_held` or `retry:trial`. A command's arguments and
-output are never written: a `fill` carries the text typed.
+output are never written: a `fill` carries the text typed. A parse error's event also holds
+`helper_shape`, the helper's output in counts and names
+([recorded](#the-helpers-output-recorded)).
 
 ## Where it is used
 
 Run as a program, the helper takes the place of agent-device. It reads the real command from
-`AGENT_DEVICE`, which must be the `device_open` command and not the helper itself, and passes the
-arguments, output and exit code through. Loaded with `runpy`, it gives `agent()`, `adb()`,
-`stretch()` and `record()`.
+`AGENT_DEVICE`, which must be the `device_open` command and not the helper itself. It passes the
+arguments through with `--debug` added ([recorded](#the-helpers-output-recorded)), and the output
+and exit code as agent-device prints them without it. Loaded with `runpy`, it gives `agent()`,
+`adb()`, `stretch()` and `record()`.
 
 | Script | How |
 |---|---|
@@ -111,7 +115,7 @@ helper's path, with `AGENT_DEVICE` set to the `device_open` command.
 
 ## Host tests
 
-`scripts/render-benchmark/test_device_steady.py` has 32 tests. They run agent-device's failures
+`scripts/render-benchmark/test_device_steady.py` has 45 tests. They run agent-device's failures
 as synthetic error text, `dumpsys window` as synthetic window lists, and the host's load as a
 patched `os.getloadavg`, so no device or agent-device is needed. `:app:testDeviceSteady` runs them
 under `test`. `test_agent_transport.py`'s 4 tests of `agent-ui.py`, which no task ran before, now
@@ -124,6 +128,8 @@ run under `test` too, as `:app:testAgentTransport`.
 | `Load` | 5 | a host at one job a core or less keeps each timeout; above that, timeouts stretch by the load a core, up to 8 times; no timeout stays none; agent-device gets the stretched timeout |
 | `Adb` | 5 | a force-stop that timed out runs once more, in either form; twice, it raises; any other timeout raises at once; adb gets the stretched timeout and the caller's arguments |
 | `Report` | 2 | the report holds event names and none of the command; `report()` points this process and its children at the run's folder |
+| `HelperShape` | 5 | a killed helper's event holds its two keys, its lines and its length, and no value; a crashed one's adds `longMsg`'s key, and no value or argument reaches the report; the snapshot helper's parsed instrumentation gives its plain-word names only; a caller's `--json` is left as it is and its error gives the shape; a parse error with no details records `null` |
+| `DebugTakenOff` | 8 | `--debug` goes before a bare `--`; a failure with details and a log tail reaches the caller as without `--debug`, and so does a log tail with no details; a failure with no body keeps its one summary; the log tail's *Not dispatched.* is not read as the command's dispatch; a body quoting braces is kept; a success loses only the diagnostics lines; a caller's own `--debug` output is left as it is |
 | `Command` | 2 | run as agent-device, it passes output and exit code through; `AGENT_DEVICE` naming the helper is refused |
 | `UiAutomationHeld` | 2 | a held connection is closed and the bind waited for again; without one, the unbound service fails |
 | `TrialRunAgain` | 3 | a trial agent-device stopped runs again in a new folder; one the keyboard failed does not, nor one that failed after agent-device had recovered |
@@ -218,17 +224,92 @@ session: the daemon runs one request a session at a time, and a `snapshot` sent 
 gesture ran after it, and both passed.
 
 **The finger stays down.** After the one-shot kill, the next three gestures failed at once with
-`injectInputEvent returned false`. A restarted probe cleared it, and three 8 s long presses then
-passed. `cpu-trials.py` restarts the probe before it runs a stopped trial again, so it recovers;
-any other script fails on its next gesture.
+`injectInputEvent returned false`. `a11y_device.py`'s `Device.probe()`, which force-stops the
+probe and starts it again, cleared it, and three 8 s long presses then passed. The killed gesture
+may have reached the device, so the helper does not run it again; the next gesture is the
+script's. These scripts do not restart the probe before it:
+
+| Script | Its next gesture |
+|---|---|
+| `rebuild-timing.py`, and `switch-cost.py` and `switch-trace.py` through it | The next run's first tap. They need the probe's field focused and never restart it |
+| `run.sh`, and `gestures.py` run on its own | The next run's first gesture. They take the probe as they find it; `cpu-trials.py` and `input-glide.py` restart it before running them |
+| `panels.py`'s `edit()` | A scroll, in the same run: a failed tap on *Reorder actions* is taken for the item being out of view, up to 5 times |
+| `clipboard-gif.py`'s `open_clipboard()` | A tap on the overflow menu, in the same run, for the same reason |
+| The settings runners, through `settings_ui_device.py` | The next run's first gesture. They drive the keyboard's settings, not the probe, and force-stop the keyboard's package as they set up; whether that clears the finger was not tried |
+
+Every other script ends its run at the failed gesture and calls `Device.probe()` before the next
+run's first gesture, and `cpu-trials.py` calls it before it runs a stopped trial again. Nothing
+was built for the stuck finger.
+
+## The helper's output, recorded
+
+2026-12-06. agent-device prints a failure's details, the helper's standard output and error among
+them, only with `--debug` or in `--json`'s error; its diagnostics log does not hold them. So the
+helper adds `--debug` to every agent-device call that has neither, before a bare `--`, and takes
+off again what `--debug` adds to standard error: a `[agent-device][diag]` line for each step, and
+after a failure's body its details, as indented JSON, and its log tail. A caller's own `--debug`
+or `--json` is left as it is; `--json`'s error carries the details without `--debug`.
+
+On a parse error, the event in `device-events.jsonl` holds `helper_shape`:
+
+| Field | Holds |
+|---|---|
+| `stdout`, `stderr` | each stream's line count, its length in characters, and its `keys`: each `INSTRUMENTATION_*` line's name, with the key of a `key=value` line, such as `INSTRUMENTATION_RESULT:shortMsg` |
+| `instrumentation` | for the snapshot helper, whose details hold no standard output: the plain-word names in agent-device's parsed instrumentation |
+
+It holds no value and none of the command's arguments, and is `null` when agent-device gave no
+details. A killed helper's keys are `INSTRUMENTATION_CODE` and `INSTRUMENTATION_RESULT:shortMsg`.
+In AOSP a crash adds `INSTRUMENTATION_RESULT:longMsg`, so the next parse error's report tells a
+crash from a kill.
+
+With the `device_open` command, whose daemon is remote, `--debug` adds to standard error alone.
+Under `--debug` agent-device copies a local daemon's log into standard output, so `AGENT_DEVICE`
+must stay the `device_open` command, as it already must.
+
+**On the device.** emulator-5556, 2026-12-06, at host load averages of about 24 to 28. Ten
+`appstate` calls each way gave the same standard output, with a median of 0.30 s with `--debug`
+and without. Then through `agent()`:
+
+| Case | Result |
+|---|---|
+| A `press` | Standard output and error the same as a plain run's |
+| A `press` of a ref that does not exist | The same 3 lines of standard error as a plain run's, but for the request's log path |
+| `type` of 3 characters into the empty field | 3 units arrived: `--debug` was not typed |
+| An 8 s one-shot `longpress`, the helper force-stopped 3 s in | 3 lines of standard error, the parse error's summary first and last, and none of `--debug`'s lines. The event `no-retry:helper_output_unparsed`, with `stdout` 2 lines, 73 characters, keys `INSTRUMENTATION_CODE` and `INSTRUMENTATION_RESULT:shortMsg`, and `stderr` empty |
+
+The probe was restarted after the kill. Only counts, booleans, event names and the shape were
+printed, and the scratch script is not kept.
+
+**Breaks.** Each was made in the staged helper, the 45 tests were run, and `git checkout --`
+restored the file. All 14 were caught, and the tree matched the index afterwards. The first version
+of the helper had the `details-in-the-tail` fault, and its test caught it.
+
+| Break | Fault | Failures | Errors |
+|---|---|---:|---:|
+| `no-debug` | `--debug` not added | 5 | 0 |
+| `debug-after-double-dash` | `--debug` put after a bare `--`, where it is the command's own argument | 1 | 0 |
+| `json-debugged` | `--debug` added to a caller's `--json` | 1 | 0 |
+| `no-strip` | `--debug`'s lines left in standard error | 5 | 1 |
+| `callers-debug-stripped` | a caller's own `--debug` output taken off | 1 | 0 |
+| `diag-kept` | the diagnostics lines left | 6 | 3 |
+| `summary-always-closes` | a closing summary added to a failure with no body | 1 | 0 |
+| `details-in-the-tail` | a `{` and `}` in the log tail taken for the details | 3 | 1 |
+| `tail-kept` | the log tail left when there are no details | 1 | 0 |
+| `values-in-report` | whole `INSTRUMENTATION_*` lines, values included, in the report | 2 | 0 |
+| `instrumentation-values` | the parsed instrumentation's values in the report | 1 | 0 |
+| `any-instrumentation-key` | a parsed instrumentation name that is not a plain word in the report | 1 | 0 |
+| `no-shape` | no shape in a `no-retry` event | 2 | 0 |
+| `shape-on-retry-dropped` | no shape in a `retry` event | 2 | 5 |
 
 ## What it does not cover
 
 * **What ended the helper on 2026-11-22** (E30). The parse error is
-  [reproduced](#the-parse-error-reproduced), but what killed the helper then was not seen. A trial
-  it stops is now run again, but a script that is not `cpu-trials.py` still fails on a
-  screen-changing command that may have been dispatched, and on its next gesture while the dead
-  helper's finger is down.
+  [reproduced](#the-parse-error-reproduced), but what killed the helper then was not seen. The
+  next one's event will hold the helper's output shape
+  ([recorded](#the-helpers-output-recorded)). A trial it stops is now run again, but a script that
+  is not `cpu-trials.py` still fails on a screen-changing command that may have been dispatched,
+  and on its next gesture while the dead helper's finger is down
+  ([the scripts](#the-parse-error-reproduced)).
 * **A screen-changing command System UI's dialog refused.** agent-device says each may have
   reached the device, so the helper waits the dialog out and returns the failure. `cpu-trials.py`
   runs the trial again; any other script fails, and the next run starts clean.

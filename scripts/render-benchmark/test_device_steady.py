@@ -19,6 +19,7 @@ UNPARSED = 'Android automation helper output could not be parsed'
 SYSTEM_UI = 'Android system dialog is blocking longpress: Application Not Responding: com.android.systemui (package android).'
 KEYBOARD = 'Android system dialog is blocking press: Application Not Responding: com.jtn0123.audiowhisper.keyboard.'
 OK = subprocess.CompletedProcess([], 0, 'done\n', '')
+D = '--debug'
 SYSTEM_UI_WINDOW = 'Application Not Responding: com.android.systemui'
 DUMPSYS = ['-s', 'emulator-5556', 'shell', 'dumpsys', 'window', 'windows']
 
@@ -30,10 +31,33 @@ def windows(*titles):
     return subprocess.CompletedProcess([], 0, '\n'.join(lines) + '\n', '')
 
 
+def summary(message, dispatch=''):
+    return 'Error (COMMAND_FAILED): ' + message + (' ' + dispatch if dispatch else '') + ' Next step: retry.\n'
+
+
 def failure(message, dispatch=''):
     """agent-device's summary: printed first and last on stderr, with the dispatch when known."""
-    line = 'Error (COMMAND_FAILED): ' + message + (' ' + dispatch if dispatch else '') + ' Next step: retry.'
-    return subprocess.CompletedProcess([], 1, '', line + '\nLog: diagnostics.json\n' + line + '\n')
+    line = summary(message, dispatch)
+    return subprocess.CompletedProcess([], 1, '', line + 'Log: diagnostics.json\n' + line)
+
+
+# A killed helper's output as E30 reproduced it, and a crashed one's as AOSP reports it.
+KILLED = 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0'
+CRASHED = ('INSTRUMENTATION_RESULT: shortMsg=java.lang.IllegalStateException\n'
+           'INSTRUMENTATION_RESULT: longMsg=private words at a private place\nINSTRUMENTATION_CODE: 0\n')
+DIAG = '[agent-device][diag] {"command":"longpress","phase":"daemon_request","level":"info"}\n'
+
+
+def debugged(message, dispatch='', details=None, tail=(), body='Log: diagnostics.json\n'):
+    """agent-device's standard error with --debug: diagnostics lines, the summary, the body, the
+    details as indented JSON and the log's tail, and the summary again."""
+    line = summary(message, dispatch)
+    text = DIAG + line + body
+    if details is not None:
+        text += json.dumps(details, indent=2) + '\n'
+    if tail:
+        text += '\n[remote diagnostics]\n' + ''.join(row + '\n' for row in tail)
+    return subprocess.CompletedProcess([], 1, '', text + DIAG + line)
 
 
 class Steady(unittest.TestCase):
@@ -66,19 +90,19 @@ class Retries(Steady):
     def test_a_read_that_could_not_be_parsed_runs_once_more(self):
         result, calls = self.agent(('snapshot',), failure(UNPARSED), OK)
         self.assertEqual(0, result.returncode)
-        self.assertEqual([['snapshot'], ['snapshot']], calls)
-        self.assertEqual([{'event': 'retry:helper_output_unparsed'}], self.events())
+        self.assertEqual([['snapshot', D], ['snapshot', D]], calls)
+        self.assertEqual([{'event': 'retry:helper_output_unparsed', 'helper_shape': None}], self.events())
 
     def test_a_press_not_dispatched_runs_once_more(self):
         result, calls = self.agent(('press', 1, 2), failure(UNPARSED, 'Not dispatched.'), OK)
         self.assertEqual(0, result.returncode)
-        self.assertEqual([['press', '1', '2']] * 2, calls)
+        self.assertEqual([['press', '1', '2', D]] * 2, calls)
 
     def test_a_press_that_may_have_reached_the_device_is_not_run_again(self):
         result, calls = self.agent(('press', 1, 2), failure(UNPARSED, 'May have reached the device.'))
         self.assertEqual(1, result.returncode)
-        self.assertEqual([['press', '1', '2']], calls)
-        self.assertEqual([{'event': 'no-retry:helper_output_unparsed'}], self.events())
+        self.assertEqual([['press', '1', '2', D]], calls)
+        self.assertEqual([{'event': 'no-retry:helper_output_unparsed', 'helper_shape': None}], self.events())
 
     def test_a_press_with_no_word_of_its_dispatch_is_not_run_again(self):
         _, calls = self.agent(('press', 1, 2), failure(UNPARSED))
@@ -108,7 +132,8 @@ class SystemUiNotResponding(Steady):
         result, calls = self.agent(('longpress', 3, 4, 500), failure(SYSTEM_UI, 'Not dispatched.'),
                                    windows(SYSTEM_UI_WINDOW), windows(), OK)
         self.assertEqual(0, result.returncode)
-        self.assertEqual([['longpress', '3', '4', '500'], DUMPSYS, DUMPSYS, ['longpress', '3', '4', '500']], calls)
+        self.assertEqual([['longpress', '3', '4', '500', D], DUMPSYS, DUMPSYS, ['longpress', '3', '4', '500', D]],
+                         calls)
         self.assertEqual(['wait:system_ui_anr', 'retry:system_ui_anr'], [e['event'] for e in self.events()])
 
     def test_a_command_that_may_have_reached_the_device_is_waited_out_but_not_run_again(self):
@@ -220,11 +245,100 @@ class Report(Steady):
         self.agent(('type', 'private words'), failure(UNPARSED, 'Not dispatched.'), OK)
         text = self.report.read_text()
         self.assertNotIn('private', text)
-        self.assertEqual([['event']], [list(json.loads(line)) for line in text.splitlines()])
+        self.assertEqual([['event', 'helper_shape']], [list(json.loads(line)) for line in text.splitlines()])
 
     def test_report_points_this_process_and_its_children_at_the_runs_folder(self):
         steady['report'](self.report.parent / 'run')
         self.assertEqual(str((self.report.parent / 'run' / 'device-events.jsonl').resolve()), os.environ['AW_DEVICE_EVENTS'])
+
+
+class HelperShape(Steady):
+    """E30: a parse error's report holds the helper's output in counts and names, never a value;
+    agent-device prints it only with --debug or --json."""
+
+    def test_the_report_tells_a_killed_helper_by_its_keys_and_nothing_of_their_values(self):
+        details = {'stdout': KILLED, 'stderr': '', 'exitCode': 0, 'dispatched': 'unknown'}
+        self.agent(('longpress', 1, 2, 8000), debugged(UNPARSED, 'May have reached the device.', details))
+        self.assertEqual([{'event': 'no-retry:helper_output_unparsed', 'helper_shape': {
+            'stdout': {'lines': 2, 'length': 73, 'keys': ['INSTRUMENTATION_CODE', 'INSTRUMENTATION_RESULT:shortMsg']},
+            'stderr': {'lines': 0, 'length': 0, 'keys': []}}}], self.events())
+        self.assertNotIn('crashed', self.report.read_text())
+
+    def test_a_crashed_helper_adds_its_long_message_key_and_no_value_reaches_the_report(self):
+        details = {'stdout': CRASHED, 'stderr': 'private words\n'}
+        self.agent(('fill', 'private words'), debugged(UNPARSED, 'Not dispatched.', details), OK)
+        shape = self.events()[0]['helper_shape']
+        self.assertEqual(['INSTRUMENTATION_CODE', 'INSTRUMENTATION_RESULT:longMsg', 'INSTRUMENTATION_RESULT:shortMsg'],
+                         shape['stdout']['keys'])
+        self.assertEqual({'lines': 1, 'length': 14, 'keys': []}, shape['stderr'])
+        for value in ('private', 'IllegalState', 'java'):
+            self.assertNotIn(value, self.report.read_text())
+
+    def test_the_snapshot_helpers_parsed_instrumentation_gives_its_names_only(self):
+        details = {'stderr': '', 'exitCode': 0, 'instrumentation': {'resultCode': 0, 'shortMsg': 'Process crashed.',
+                                                                    'private words': 1}}
+        self.agent(('snapshot',), debugged(UNPARSED.replace('automation', 'snapshot'), '', details), OK)
+        shape = self.events()[0]['helper_shape']
+        self.assertEqual(['resultCode', 'shortMsg'], shape['instrumentation'])
+        self.assertNotIn('crashed', self.report.read_text())
+
+    def test_a_callers_json_is_left_as_it_is_and_its_error_gives_the_shape(self):
+        error = {'success': False, 'error': {'message': UNPARSED, 'details': {'stdout': KILLED}}}
+        output = subprocess.CompletedProcess([], 1, json.dumps(error), '')
+        result, calls = self.agent(('snapshot', '--json'), output, OK)
+        self.assertEqual((0, [['snapshot', '--json']] * 2), (result.returncode, calls))
+        self.assertEqual(2, self.events()[0]['helper_shape']['stdout']['lines'])
+
+    def test_a_parse_error_without_details_records_none(self):
+        self.agent(('snapshot',), failure(UNPARSED), OK)
+        self.assertEqual([None], [event['helper_shape'] for event in self.events()])
+
+
+class DebugTakenOff(Steady):
+    """What --debug adds to standard error is taken off: callers see what agent-device prints
+    without it."""
+
+    def test_debug_goes_before_a_bare_double_dash(self):
+        _, calls = self.agent(('type', '--', '--json'), OK)
+        self.assertEqual([['type', D, '--', '--json']], calls)
+
+    def test_a_failure_reaches_the_caller_as_without_debug(self):
+        tail = ['{', '"phase": "daemon_request"', '}', 'Not dispatched.']
+        result, _ = self.agent(('press', 1, 2), debugged('Element not found', 'Not dispatched.', {'ref': 'e1'}, tail))
+        self.assertEqual(failure('Element not found', 'Not dispatched.').stderr, result.stderr)
+
+    def test_a_log_tail_with_no_details_is_taken_off(self):
+        result, _ = self.agent(('press', 1, 2), debugged('Element not found', '', None, ['{', '}']))
+        self.assertEqual(failure('Element not found').stderr, result.stderr)
+
+    def test_a_failure_with_no_body_keeps_its_one_summary(self):
+        line = summary('Element not found')
+        result, _ = self.agent(('press', 1, 2), subprocess.CompletedProcess([], 1, '', line + '{\n}\n' + line))
+        self.assertEqual(line, result.stderr)
+
+    def test_the_log_tail_is_not_read_as_the_dispatch(self):
+        # The tail is an earlier command's log: its Not dispatched. is not this press's.
+        result, calls = self.agent(('press', 1, 2), debugged(UNPARSED, 'May have reached the device.', {},
+                                                             ['Not dispatched.']))
+        self.assertEqual((1, 1), (result.returncode, len(calls)))
+        self.assertEqual(failure(UNPARSED, 'May have reached the device.').stderr, result.stderr)
+
+    def test_a_body_quoting_braces_is_kept(self):
+        body = 'Message: the helper said\n{\nnothing\n}\nLog: diagnostics.json\n'
+        result, _ = self.agent(('press', 1, 2), debugged('Element not found', '', {'ref': 'e1'}, ['x'], body))
+        self.assertEqual(summary('Element not found') + body + summary('Element not found'), result.stderr)
+
+    def test_success_loses_only_the_diagnostics_lines(self):
+        result, _ = self.agent(('press', 1, 2), subprocess.CompletedProcess([], 0, 'done\n', DIAG + 'note\n' + DIAG))
+        self.assertEqual(('done\n', 'note\n'), (result.stdout, result.stderr))
+
+    def test_a_callers_own_debug_output_is_left_as_it_is(self):
+        output = debugged(UNPARSED, 'Not dispatched.', {'stdout': KILLED})
+        text = output.stderr
+        result, calls = self.agent(('press', 1, 2, D), output, OK)
+        self.assertEqual([['press', '1', '2', D]] * 2, calls)
+        self.assertEqual(2, self.events()[0]['helper_shape']['stdout']['lines'])
+        self.assertEqual(text, output.stderr)
 
 
 class Command(Steady):
