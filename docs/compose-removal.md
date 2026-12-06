@@ -395,8 +395,9 @@ its phone checks pass.
   counted lines (main had 420 and 33,483). The shipped (`personal`) APK is 558,015 bytes smaller,
   its dex 9.5%; settings' cold start was 42 ms faster at the median on the emulator, within the
   runs' spread. Step 12 is done, with every entry point checked on `emulator-5556`. Its phone
-  checks are still owed: P6's TalkBack session and P27; so is E43, an instrumented test of the
-  activity's intents ([owed checks](owed-checks.md)).
+  checks are still owed: P6's TalkBack session and P27 ([owed checks](owed-checks.md)). E43, an
+  instrumented test of the activity's intents, was owed too and is closed
+  ([settings-entry-device](settings-entry-device.md)).
 
 ### K. The Compose keyboard
 

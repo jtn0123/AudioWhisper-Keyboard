@@ -101,7 +101,6 @@ row says so.
 | E39 | The "teh" autocorrect check depends on the device's learned state: once "teh" has been kept as typed (a backspace after the correction keeps it), "teh" and a space type "teh ". The checks moved `kept-as-typed.txt` and `learned-words.txt` aside first. The device checks should start from a known dictionary state, or say which one they ran with. | [phase3-key-graph, what is owed](phase3-key-graph.md#what-is-owed) |
 | E40 | Under host load from other jobs, device steps fail in ways that look like the keyboard's faults but are not. At load averages of 30 to 78, `adb shell am force-stop` timed out at 30 s in a device-prep script and passed on a retry with 150 s; at 110 it timed out at 150 s too and passed on a retry a minute later. `device_screenshot` failed twice with "The device hub could not complete the request"; each time `device_list` showed the device booted and still open, and the next screenshot worked. At about 80, a tap on the language key in the rebuild timings landed as a long press and opened Android's keyboard picker, which blocked agent-device's next tap. Check whether the scripts' timeouts should scale with load, why the hub failed, and whether the timing scripts should refuse to start above a load threshold. | [phase3-key-graph, what is owed](phase3-key-graph.md#what-is-owed) |
 | E42 | No instrumented test drives the extension editor's Kotlin: `SettingsExtEditor` and `ExtensionEditorWork` need a `Context`, and the JVM tests have no Robolectric. Checked only by hand on the device: the workspace in `noBackupFilesDir` taken up after the process ended, with the extension and theme managers made on the main thread before the take-up reads them on the file thread; the archive written beside its place and moved there; a path that leaves the workspace refused; and a picked document's type checked again. | [stage4-extensions, owed](stage4-extensions.md#owed) |
-| E43 | No instrumented test sends the settings intents to `FlorisAppActivity` on a device. `SettingsEntryTest` drives the renderer through the same two calls on the JVM and checks the manifest, but the activity's `onCreate` and `onNewIntent` were checked only by hand on `emulator-5556`: the launcher, the keyboard's settings action, setup's return, the dictation and unknown links, a `.flex` opened and shared, rotation and the process ending. | [stage4-compose-host, owed](stage4-compose-host.md#owed) |
 | E45 | Android's Auto Backup with the stores. `files/user-dictionary.store` is in Auto Backup, as `databases/floris_user_dictionary` was; the clipboard store stays out, as its databases did. Not run: back up with `bmgr backupnow` and restore with `bmgr restore`, both ways. A backup made by main's build must import into this build at its first start; one made by this build must restore the store as it was; and one made by this build restored onto main's build leaves main's dictionary empty until this build is installed again (the known limit in [decisions](decisions.md#the-keyboards-stored-data-is-a-rust-file-format-and-room-leaves-the-build-2026-11-22)). | [phase5-stores, owed](phase5-stores.md#owed) |
 | E49 | Read-aloud's follow-along while a list scrolls, on the emulator. The probe screen has no long list, and another app's screen text cannot be inspected under the privacy rules, so the scroll-on and scroll-back paths ran only in the host traces. Add a synthetic long list to the probe, read it from the screen and from the top, muted, and compare the blocks read by count and hash. | [phase5-edges, owed](phase5-edges.md#owed) |
 | E52 | Live inline autofill with the plain-View root. `ImeInlineChips` takes Android's inline suggestion views into the row Rust plans, but the emulator has no autofill service offering inline suggestions, so no chip was seen. Install a test autofill service that answers inline requests, then show, scroll and tap its chips in a login form on both roots, compared by counts and positions only. | [phase3-view-root, what remains](phase3-view-root.md#what-remains) |
@@ -137,7 +136,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 39 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 38 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -350,6 +349,13 @@ These need no device. They are listed so they are not lost.
   none. The view's start now takes it from the field's selection, read once for the editor's start
   too. A new step, `SettingsFieldSelectedDevice`, failed in both walks it ran in without that, 0 of
   4 attempts right, and passed in all 6 with it, on both clocks. Nothing new is owed.
+* E43 is closed by [settings-entry-device](settings-entry-device.md), on emulator-5556.
+  `SettingsEntryDevice`, the instrumentation's `entry` mode, sends the launcher's intent, the
+  keyboard's settings action, setup's return, the dictation and unknown links and a `.flex` opened
+  and shared to `FlorisAppActivity` through Android: to a new activity, to the open one and around
+  a rotation, 24 cases and the importer's cleanup. It passed 3 runs of 3. Broken, `onNewIntent`
+  failed 11 cases, `onCreate` 22, and routing a recreated activity's intent again 6. The process
+  ending is the `death` mode's. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

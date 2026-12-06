@@ -273,9 +273,11 @@ Driving notes:
   finds wanting is fixed in Rust. The not-found page joins its list.
 * **P27.** This step on the phone: every check above ran on the emulator only. One UI's keyboard
   and spell-checker settings name the launcher alias, and nothing here opened them.
-* **E43.** No instrumented test sends the settings intents to `FlorisAppActivity` on a device.
+* ~~**E43.** No instrumented test sends the settings intents to `FlorisAppActivity` on a device.
   `SettingsEntryTest` drives the renderer through the same two calls on the JVM, and checks the
-  manifest, but `onNewIntent` and `onCreate` are checked only by the hand-run check above.
+  manifest, but `onNewIntent` and `onCreate` are checked only by the hand-run check above.~~
+  Closed in d6ed7f320: `SettingsEntryDevice` sends them through Android
+  ([settings-entry-device](settings-entry-device.md)).
 * ~~`scripts/install-dev.sh` names each device's backup after `ro.serialno`, so emulators share
   one backup.~~ Fixed in 48b2e0018: an emulator's backup is named by its AVD
   (`.device-backup/avd-<name>`), since the adb serial changes with the port; phones keep their
