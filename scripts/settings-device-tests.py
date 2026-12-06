@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -97,11 +98,35 @@ def editor_death(d):
     return steps
 
 
+NOTIFY = 'android.permission.POST_NOTIFICATIONS'
+# The flags a person's answer sets. Setup's runs clear them, so Android asks as on a first run.
+ANSWER_FLAGS = {'USER_SET': 'user-set', 'USER_FIXED': 'user-fixed'}
+
+
+def notifications(d):
+    """The app's notification permission: granted, and its flags. Kept to put back, never printed."""
+    lines = [line.strip() for line in d.adb('shell', 'dumpsys', 'package', MODULE.PKG).decode().splitlines()
+             if line.strip().startswith(NOTIFY + ':')]
+    assert len(lines) == 1, 'The notification permission is not listed once'
+    found = re.fullmatch(re.escape(NOTIFY) + r': granted=(true|false)(?:, flags=\[ ?(.*?) ?\])?', lines[0])
+    assert found, 'The notification permission did not parse'
+    return found.group(1) == 'true', frozenset(f for f in (found.group(2) or '').split('|') if f)
+
+
+def put_notifications(d, granted, flags):
+    """Grants or revokes the permission, and sets the answer's flags among [flags]. Ends the app's process."""
+    d.adb('shell', 'pm', 'grant' if granted else 'revoke', MODULE.PKG, NOTIFY)
+    d.adb('shell', 'pm', 'clear-permission-flags', MODULE.PKG, NOTIFY, *ANSWER_FLAGS.values())
+    kept = [name for flag, name in ANSWER_FLAGS.items() if flag in flags]
+    if kept:
+        d.adb('shell', 'pm', 'set-permission-flags', MODULE.PKG, NOTIFY, *kept)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
-                                         'entry', 'extensions', 'import', 'editor', 'editor-add'])
+                                         'entry', 'extensions', 'import', 'editor', 'editor-add', 'setup'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -210,6 +235,17 @@ def main():
         if args.mode in ('all', 'editor-add'):
             # A folder's Add through Android's picker, answered with a document of the wrong type (E113).
             d.save('editor-add.json', run('editor-add')['editor_add'])
+        if args.mode in ('all', 'setup'):
+            # Setup's notification step: the answer reaching a recreated activity, and the dialog closed
+            # unanswered (E24). Each case starts unasked; the permission is put back after.
+            saved = notifications(d)
+            try:
+                for case in ('rotate', 'dark', 'dismiss'):
+                    put_notifications(d, False, frozenset())
+                    d.save(f'setup-{case}.json', run(f'setup-{case}')['setup'])
+            finally:
+                put_notifications(d, *saved)
+            assert notifications(d) == saved, 'The notification permission was not put back'
         if args.mode in ('all', 'other-theme'):
             # Other and Theme on both clocks: the device's own 12- or 24-hour setting, then the
             # other one, which is put back afterwards (it is not in the device baseline).
@@ -247,6 +283,8 @@ def main():
                      'settings-device-extensions.json', 'settings-device-import.json',
                      'settings-device-editor.json', 'settings-device-editor-clean.json', 'settings-editor-made',
                      'settings-device-editor-add.json',
+                     'settings-device-setup-rotate.json', 'settings-device-setup-dark.json',
+                     'settings-device-setup-dismiss.json',
                      'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)

@@ -19,6 +19,12 @@ class SettingsInstrumentation : Instrumentation() {
     private lateinit var options: Bundle
     @Volatile var resumedActivity: dev.patrickgold.florisboard.app.FlorisAppActivity? = null
     override fun callActivityOnResume(activity: Activity) { super.callActivityOnResume(activity); if (activity is dev.patrickgold.florisboard.app.FlorisAppActivity) resumedActivity = activity }
+    /** How many settings activities were created: setup's test sees one recreated behind Android's dialog. */
+    @Volatile var created = 0
+    override fun callActivityOnCreate(activity: Activity, icicle: Bundle?) {
+        super.callActivityOnCreate(activity, icicle)
+        if (activity is dev.patrickgold.florisboard.app.FlorisAppActivity) created++
+    }
     @Volatile var savedActivity: Activity? = null
     override fun callActivityOnSaveInstanceState(activity: Activity, outState: Bundle) {
         super.callActivityOnSaveInstanceState(activity, outState)
@@ -95,6 +101,9 @@ class SettingsInstrumentation : Instrumentation() {
                 "editor" -> SettingsExtEditorDevice(h).run(report)
                 "editor-clean" -> SettingsExtEditorDevice(h).clean(report)
                 "editor-add" -> SettingsExtAddDevice(h).run(report)
+                "setup-rotate" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.ROTATE).run(report)
+                "setup-dark" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.DARK).run(report)
+                "setup-dismiss" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.DISMISS).run(report)
                 else -> error("unknown device suite")
             }
             if (stage == "text") {
