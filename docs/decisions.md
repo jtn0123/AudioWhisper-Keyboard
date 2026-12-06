@@ -964,9 +964,13 @@ file (phase 4).
 a dictionary imported from a large word list): then the format gains an append log, behind a
 new version number, not a database. **Known limit:** Android's Auto Backup now carries
 `files/user-dictionary.store`. A backup made by this build and restored onto main's build gives
-main an empty keyboard dictionary, because main can't read the store; the words come back when
-this build is installed again. The other way works: main's backup holds the Room database,
-which this build imports.
+main an empty keyboard dictionary: main's backup rules don't name the store, so the restore
+leaves it out, and installing this build again does not bring the words back. They come back
+only from a restore made while this build is installed, and only if no backup made by main's
+build has replaced that one by then. (Corrected 2026-12-06: this said the words came back when
+this build was installed again; E45 measured otherwise,
+[phase5-stores](phase5-stores.md#auto-backup-on-the-device-e45-2026-12-06).) The other way
+works: main's backup holds the Room database, which this build imports.
 
 ## The Kotlin references' answers are kept as digests, and their adapters' tests call the Rust (2026-11-23)
 

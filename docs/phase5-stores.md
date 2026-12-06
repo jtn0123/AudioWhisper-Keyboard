@@ -153,7 +153,10 @@ Where this differs from main's own Room:
   databases, and the store files wait beside them. Installing this build again imports whatever
   main's build stored, after the store's own rows. So nothing is lost either way, but main's build
   shows none of the words or clips kept since. An Auto Backup made by this build and restored onto
-  main's build is the same case: the words come back with the next upgrade, not before.
+  main's build is not the same case. Main's backup rules don't name the store, so the restore
+  leaves it out: nothing waits beside main's empty database, and the next upgrade brings nothing
+  back. Only a restore made with this build installed does
+  ([Auto Backup on the device](#auto-backup-on-the-device-e45-2026-12-06)).
 
 Only counts and outcomes are logged (`AwStores`), never a row.
 
@@ -296,6 +299,44 @@ stores open off the main thread on both builds.
    from them ("0 clips, 0 files: NOTHING", "0 words: NOTHING"), deleted them, and kept its store
    unchanged by hash.
 
+## Auto Backup on the device (E45, 2026-12-06)
+
+`emulator-5558` (API 36), with Android's local transport, `bmgr backupnow` and `bmgr restore`.
+Main's build is 61f1513fb, the last before this phase; this build is main at 7f62b0f2c. Each was
+installed with `scripts/install-dev.sh --probe`, and each restore came after `pm clear`, so it
+started from nothing. The dictionary was the 6-word fixture `words-v1.db`, compared by counts
+and SHA-256 only.
+
+The transport needs two things, or the backup carries nothing:
+
+* The cloud rules say `disableIfNoEncryptionCapabilities="true"`, so the transport must report
+  end-to-end encryption: `backup_local_transport_parameters` set to
+  `fake_encryption_flag=true,is_encrypted=true`. With the fake flag alone the backup measured
+  empty and the transport refused it (`-1002`), as the rules intend on a phone with no screen
+  lock.
+* A package in the stopped state is not backed up ("Backup is not allowed"), and
+  `am force-stop` puts it there. Start the app after the last force-stop.
+
+1. **Main's backup into this build.** Main's build backed up the fixture database (6 rows). This
+   build, cleared, restored it: the database and main's settings came back, and no store. At the
+   keyboard's first start `AwStores` logged "dictionary: 6 words: ROWS", the database was gone,
+   and the store was 394 bytes with the same SHA-256 as a control, the fixture imported straight
+   into a cleared install of this build.
+2. **This build's backup into this build.** That store, backed up, cleared and restored, came back
+   byte for byte, and the next start imported nothing.
+3. **This build's backup onto main's build.** Restored into main's build, cleared, it gave back
+   main's settings and no store: a restore keeps what the installed app's rules include, and
+   main's don't name `user-dictionary.store`. Main's keyboard then made an empty dictionary (0
+   rows). This build installed over it imported "0 words: NOTHING" and had no store, so the
+   words did not come back with this build; the known limit in
+   [decisions](decisions.md#the-keyboards-stored-data-is-a-rust-file-format-and-room-leaves-the-build-2026-11-22)
+   said they would and is corrected. The same backup restored again with this build installed
+   gave the store back byte for byte.
+
+The clipboard store is in `no_backup/`, which no backup includes; the device had none to check.
+Afterwards the test backups were wiped from the local transport, and the app's data, the backup
+settings and the settings baseline were put back and verified.
+
 ## Kotlin files and the ledger
 
 Counted lines, as `scripts/jvm-ledger.py` counts them:
@@ -334,8 +375,8 @@ In [owed checks](owed-checks.md):
 
 * **P29**, the migration on the phone with its real data, compared by counts only, and the
   keyboard's cold start there.
-* **E45**, Android's Auto Backup with the stores, both ways (`bmgr`). The in-app backup was run
-  both ways; Auto Backup was not.
+* **E45**, Android's Auto Backup with the stores, both ways (`bmgr`). Closed 2026-12-06, on the
+  emulator ([Auto Backup on the device](#auto-backup-on-the-device-e45-2026-12-06)).
 * The `nlp-unlearn` fixture op, which threw since ae452c49b removed the call it made. This branch
   found it because main's androidTest Java no longer compiled (fixed here: e4c699fec), not because
   of the stores. (Fixed since: it sends a backspace straight after an auto-correction, the NLP
