@@ -805,9 +805,10 @@ The baseline profile had no lines for `FB/app/ext`.
 
 * **P23.** Part 1 on a phone, with TalkBack heard. The emulator check read the accessibility
   tree, and nobody listened to it.
-* **E36.** No instrumented test drives the Rust extension screens on a device. The JVM match
+* ~~**E36.** No instrumented test drives the Rust extension screens on a device. The JVM match
   tests run the real native library against the Compose reference, but the device check above
-  was by hand.
+  was by hand.~~ Closed in 57d525c1c: `SettingsExtensionsDevice` walks them on a device
+  ([extension-screens-device](extension-screens-device.md)).
 * **P24.** Part 2 on a phone, with TalkBack heard: the importer's boxes, its skip reasons and
   *Export*'s picker.
 * **E37.** No instrumented test drives the importer or *Export* on a device. In particular, fix

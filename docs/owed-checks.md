@@ -96,7 +96,6 @@ row says so.
 | E31 | A label too big for its key, where only cargo tests have drawn it: a long-press popup whose choices are too wide for their cells, and a Hebrew and a CJK label too wide for their key, in a theme extension that sets those keys' font size large. Each must stay inside its box, right-to-left lines starting at the right. Delete the extension afterwards. | [rust.md, a label too big for its key](rust.md#a-label-too-big-for-its-key-fixed-2026-11-22) |
 | E32 | Theme editor part 3: no device check chose a file. Add a font to an extension's archive files, pick it as an `@font` set's `src` in the property editor, save, and check the keyboard draws the font; do the same with an image. Then move one of two source sets that differ and check the saved order: the device check moved two empty sets, which look the same. | [stage4-theme-editor, part 3](stage4-theme-editor.md#part-3-the-property-editor-done) |
 | E35 | During a CPU trial, agent-device was blocked by Android's *System UI isn't responding* dialog: `Error (COMMAND_FAILED): Android system dialog is blocking longpress: Application Not Responding: com.android.systemui`, while other jobs held the host's load average at 30. Following its hint, `agent-device alert dismiss` closed the dialog by choosing *Close app*, which restarted System UI, where *Wait* would have left it running. The trial was run again and passed after two more tries (E29, E30). Check that agent-device can choose *Wait* on such a dialog, and whether `cpu-trials.py` should stop, rather than measure, above a load threshold. | [cpu-p95-results, the typing-event fan-out](cpu-p95-results.md#the-typing-event-fan-out-2026-11-22) |
-| E36 | No instrumented test drives the Rust extension screens on a device. The JVM match tests run the real native library against the Compose reference, but the device check was by hand. | [stage4-extensions, owed](stage4-extensions.md#owed) |
 | E37 | No instrumented test drives the importer or *Export* on a device. The `CacheManager` read fix (the read waits for its workspace, and a failed read deletes what it copied) has no test: the JVM tests have no Robolectric. Opening a `.flex` from the Files app (the `VIEW` filter) was not tried on the device; sharing one was. | [stage4-extensions, owed](stage4-extensions.md#owed) |
 | E39 | The "teh" autocorrect check depends on the device's learned state: once "teh" has been kept as typed (a backspace after the correction keeps it), "teh" and a space type "teh ". The checks moved `kept-as-typed.txt` and `learned-words.txt` aside first. The device checks should start from a known dictionary state, or say which one they ran with. | [phase3-key-graph, what is owed](phase3-key-graph.md#what-is-owed) |
 | E40 | Under host load from other jobs, device steps fail in ways that look like the keyboard's faults but are not. At load averages of 30 to 78, `adb shell am force-stop` timed out at 30 s in a device-prep script and passed on a retry with 150 s; at 110 it timed out at 150 s too and passed on a retry a minute later. `device_screenshot` failed twice with "The device hub could not complete the request"; each time `device_list` showed the device booted and still open, and the next screenshot worked. At about 80, a tap on the language key in the rebuild timings landed as a long press and opened Android's keyboard picker, which blocked agent-device's next tap. Check whether the scripts' timeouts should scale with load, why the hub failed, and whether the timing scripts should refuse to start above a load threshold. | [phase3-key-graph, what is owed](phase3-key-graph.md#what-is-owed) |
@@ -136,7 +135,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 38 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 37 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -356,6 +355,14 @@ These need no device. They are listed so they are not lost.
   a rotation, 24 cases and the importer's cleanup. It passed 3 runs of 3. Broken, `onNewIntent`
   failed 11 cases, `onCreate` 22, and routing a recreated activity's intent again 6. The process
   ending is the `death` mode's. Nothing new is owed.
+* E36 is closed by [extension-screens-device](extension-screens-device.md), on emulator-5556.
+  `SettingsExtensionsDevice`, the instrumentation's `extensions` mode, walks the Rust extension
+  screens as their hand check did: the home and its two links, a theme extension's page and its
+  maintainer's dialog across a rotation, a keyboard and a language pack extension's pages, three
+  routes no row opens, and a theme extension made, given *Edit* and *Delete*, and deleted after
+  its question survives a rotation. It passed 3 runs of 3, 27 steps each. Broken, no extension
+  deletable stopped it at the made extension's *Edit*, and an update link short of one extension
+  at that link. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to
