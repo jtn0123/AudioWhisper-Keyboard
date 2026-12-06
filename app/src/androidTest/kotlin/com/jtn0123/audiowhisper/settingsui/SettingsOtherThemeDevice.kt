@@ -31,7 +31,8 @@ import kotlin.math.roundToInt
  * the theme manager, Back from every dialog and from the Compose screens the rows open, rotation with a dialog open,
  * and that the keyboard follows: its theme by the mode and times, its colours by the accent.
  * First, that a field's first suggestions survive the field's start (SettingsFieldStartDevice) and a selection
- * update before the keyboard shows (SettingsFieldUpdateDevice); last, the theme editor's Save, read back from the
+ * update before the keyboard shows (SettingsFieldUpdateDevice), and that input as the keyboard shows lands at a
+ * cursor moved before it showed (SettingsFieldSelectionDevice); last, the theme editor's Save, read back from the
  * workspace (SettingsThemeEditorDevice). SettingsKeyboardCapture shows, captures and hides the keyboard.
  *
  * Receipts hold booleans, counts and pixel fractions only, never typed text or a colour value.
@@ -53,6 +54,7 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         try {
             SettingsFieldStartDevice(h, stage, keyboard::showOnPreview, keyboard::hideIme).run(result)
             SettingsFieldUpdateDevice(h, stage).run(result)
+            SettingsFieldSelectionDevice(h, stage).run(result)
             other()
             theme()
             SettingsThemeEditorDevice(h, stage).run(result)
