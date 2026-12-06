@@ -281,6 +281,8 @@ Jetpref's `ColorPickerPreference` and `LocalTimePickerPreference` are no longer 
   the device run, and added a device step that looks for "1 hour" on a 24-hour dial. That step
   and the rest of the check have not run on it: the device tools could not boot the emulator
   again ("Could not communicate with device support"). The Rust, JVM and resource tests cover it.
+  (Run since, E12: it passed on emulator-5556, and a break of the plural stopped it;
+  [dial-plural-device](dial-plural-device.md).)
 * **No phone check.** Everything above ran on the emulator only.
 * **Test-harness limits, noted so nobody trips on them:** Compose refuses accessibility focus
   unless touch exploration is on, so the check opens Compose rows with a plain click; and
