@@ -172,10 +172,19 @@ was open on another app, since it answers its own app's dialog itself.
   host tests are what cover it.
 * **The parse error** did not happen. Its retry is covered by its host tests.
 
-Owed: one real run through the helper, `cpu-trials.py --rust-only --trials 1`, with its
-`device-events.jsonl` read. It waits for a quieter host and for Gradle builds to be allowed
-again: on 2026-12-06 the lead's gate held them, and other projects' builds kept the load near 30,
-at which a CPU trial's timings mean nothing.
+**One real run through the helper.** `cpu-trials.py --rust-only --trials 1` ran on emulator-5556
+at 11:14, on this branch's debug build, at host load averages of 24 to 40. `run.sh` put the helper
+in place of agent-device, so every touch and read went through it.
+
+* The first try stopped before typing: *The probe did not answer the edit trace request*. The
+  probe on the emulator dated from 2026-11-22, and its edit trace arrived on 2026-12-06 in
+  89f1ab3e3. The helper rode out nothing, as none of its errors was agent-device's, and
+  `cpu-trials.py` did not run the trial again, since the failure was not agent-device's either.
+  An emulator's probe must be rebuilt with `scripts/render-benchmark/build.sh` and installed with
+  `scripts/install-dev.sh --probe` after `ProbeActivity.java` changes.
+* With today's probe the trial passed: the Rust renderer typed the expected text, with 912 frames
+  drawn. agent-device failed no command, so the helper retried nothing and wrote no
+  `device-events.jsonl`. The load makes its timings meaningless, and none are given.
 
 ## What it does not cover
 
