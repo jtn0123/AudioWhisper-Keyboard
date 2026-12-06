@@ -33,9 +33,10 @@ import kotlin.math.roundToInt
  * First, that a field's first suggestions survive the field's start (SettingsFieldStartDevice) and a selection
  * update before the keyboard shows (SettingsFieldUpdateDevice), and that input as the keyboard shows lands at a
  * cursor moved before it showed (SettingsFieldSelectionDevice), and that a refresh of the suggestion session read
- * before the keyboard showed does not drop its request (SettingsConfigureOrderDevice); last, the theme editor's
- * Save, read back from the workspace (SettingsThemeEditorDevice). SettingsKeyboardCapture shows, captures and hides
- * the keyboard.
+ * before the keyboard showed does not drop its request (SettingsConfigureOrderDevice), and that a move between two
+ * fields with the same text still asks for the new field's suggestions (SettingsFieldMoveDevice); last, the theme
+ * editor's Save, read back from the workspace (SettingsThemeEditorDevice). SettingsKeyboardCapture shows, captures
+ * and hides the keyboard.
  *
  * Receipts hold booleans, counts and pixel fractions only, never typed text or a colour value.
  * The preferences it changes are put back at the end; the host restores the files as well.
@@ -58,6 +59,7 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
             SettingsFieldUpdateDevice(h, stage).run(result)
             SettingsFieldSelectionDevice(h, stage).run(result)
             SettingsConfigureOrderDevice(h, stage).run(result)
+            SettingsFieldMoveDevice(h, stage).run(result)
             other()
             theme()
             SettingsThemeEditorDevice(h, stage).run(result)

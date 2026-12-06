@@ -9,6 +9,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.LinearLayout
 import com.jtn0123.audiowhisper.rust.NlpOp
 import com.jtn0123.audiowhisper.rust.NlpSnapshot
 import com.jtn0123.audiowhisper.rust.WireFlag
@@ -27,6 +28,9 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
     private var dialog: Dialog? = null
     lateinit var field: EditText
         private set
+    /** With [open]'s pair, a second field below [field], holding the same text. */
+    lateinit var other: EditText
+        private set
 
     /** Runs [block] with suggestions and the strip on, then closes the field and puts both back. */
     fun <T> use(block: () -> T): T {
@@ -41,13 +45,23 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
         }
     }
 
-    /** A field made by [make] holding [text], cursor at its end, focused with the keyboard hidden, input started. */
-    fun open(text: String, make: (Activity) -> EditText = { EditText(it) }) {
+    /**
+     * A field made by [make] holding [text], cursor at its end, focused with the keyboard hidden, input started; and,
+     * with [pair], [other] below it, made the same way.
+     */
+    fun open(text: String, pair: Boolean = false, make: (Activity) -> EditText = { EditText(it) }) {
         h.main {
             val activity = checkNotNull(h.activity)
-            field = make(activity).apply { id = View.generateViewId(); setText(text); setSelection(text.length) }
+            val made = { make(activity).apply { id = View.generateViewId(); setText(text); setSelection(text.length) } }
+            field = made()
+            val content = if (!pair) field else LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                other = made()
+                addView(field)
+                addView(other)
+            }
             dialog = Dialog(activity).apply {
-                setContentView(field)
+                setContentView(content)
                 window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
                 show()
             }
@@ -111,6 +125,20 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
 
     fun awaitShown() {
         h.waitFor("the keyboard did not show for the $name field") { shown() }
+        h.instrumentation.waitForIdleSync()
+    }
+
+    /** Moves focus to [to], with the keyboard shown, and waits until the keyboard's view has started on it. */
+    fun moveTo(to: EditText) {
+        h.main { to.requestFocus() }
+        h.waitFor("the keyboard's view did not start on the $name field's other") {
+            var started = false
+            h.main {
+                val ime = h.ime()
+                started = ime != null && ime.isInputViewShown && ime.currentInputEditorInfo?.fieldId == to.id
+            }
+            started
+        }
         h.instrumentation.waitForIdleSync()
     }
 
