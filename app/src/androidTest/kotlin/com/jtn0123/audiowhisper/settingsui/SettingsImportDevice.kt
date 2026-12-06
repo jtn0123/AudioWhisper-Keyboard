@@ -5,12 +5,8 @@ import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.os.SystemClock
 import android.provider.DocumentsContract
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.content.FileProvider
 import dev.patrickgold.florisboard.cacheManager
 import dev.patrickgold.florisboard.extensionManager
@@ -75,7 +71,7 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
             val failedAt = h.lastStep
             (runner.resumedActivity ?: h.activity)?.let { live -> h.main { live.finish() } }
             // Android's Open with, left open by a failure, then Files and its picker.
-            if (others().firstOrNull()?.packageName == "android") h.automation.performGlobalAction(GLOBAL_ACTION_BACK)
+            if (h.others().firstOrNull()?.packageName == "android") h.automation.performGlobalAction(GLOBAL_ACTION_BACK)
             files?.let { shell("am force-stop $it") }
             for (id in installed() - before) h.main { extensions.getExtensionById(id)?.let(extensions::delete) }
             export?.let(::forget)
@@ -133,7 +129,7 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
         h.click(EXPORT)
         see("picker") { picker(name) }
         export = name
-        press(others().first { it.isClickable && h.label(it).equals(SAVE, ignoreCase = true) })
+        h.press(h.others().first { it.isClickable && h.label(it).equals(SAVE, ignoreCase = true) })
         see("exported") { manifestId(name) == ext.meta.id }
         h.main { extensions.delete(ext) }
         see("made_deleted") { extensions.getExtensionById(ext.meta.id) == null }
@@ -149,7 +145,7 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
         context.startActivity(Intent(Intent.ACTION_VIEW)
             .setDataAndType(downloads, DocumentsContract.Root.MIME_TYPE_ITEM).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         see("files_lists") { row(name) != null }
-        tap(checkNotNull(row(name)))
+        h.tap(checkNotNull(row(name)))
         openWith()
         see("importer") {
             shows(IMPORTER, name, ext.meta.title) && !shows(SELECT) &&
@@ -164,10 +160,10 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
     /** Answers Android's *Open with* for this app, just once; Android may also open the importer without asking. */
     private fun openWith() {
         val app = "Open with ${context.applicationInfo.loadLabel(context.packageManager)}"
-        h.waitFor(progress("open_with")) { shows(IMPORTER) || others().any { h.label(it) == ONCE } }
+        h.waitFor(progress("open_with")) { shows(IMPORTER) || h.others().any { h.label(it) == ONCE } }
         if (!shows(IMPORTER)) {
-            step("open_with_this_app", others().any { h.label(it) == app })
-            press(others().first { it.isClickable && h.label(it) == ONCE })
+            step("open_with_this_app", h.others().any { h.label(it) == app })
+            h.press(h.others().first { it.isClickable && h.label(it) == ONCE })
         }
         steps.put("opened_with", true)
     }
@@ -186,7 +182,7 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
 
     /** Whether Android's *Create document* picker is open in Downloads, offering to save [name]. */
     private fun picker(name: String): Boolean {
-        val nodes = others()
+        val nodes = h.others()
         files = nodes.firstOrNull()?.packageName?.toString()
         return nodes.any { it.isEditable && it.text?.toString() == name } && nodes.any { h.label(it) == DOWNLOADS } &&
             nodes.any { it.isClickable && h.label(it).equals(SAVE, ignoreCase = true) }
@@ -197,7 +193,7 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
      * date and size. The list around the rows starts with it too, as its first row's.
      */
     private fun row(name: String): AccessibilityNodeInfo? =
-        others().filter { h.label(it).substringBefore('\n').substringBefore(", ") == name }
+        h.others().filter { h.label(it).substringBefore('\n').substringBefore(", ") == name }
             .minByOrNull { Rect().also(it::getBoundsInScreen).let { b -> b.width().toLong() * b.height() } }
 
     /** The id in the manifest of the archive [name] in Downloads; null while it is not there or not whole. */
@@ -227,42 +223,6 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
         if (live == null) return
         h.main { live.finish() }
         h.waitFor(progress(stage)) { var gone = false; h.main { gone = live.isDestroyed }; gone }
-    }
-
-    /** Clicks [node], a button of another app's. */
-    private fun press(node: AccessibilityNodeInfo) {
-        check(node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "another app's button refused" }
-    }
-
-    /** Taps [node]'s middle as a finger would: an accessibility click on a Files row leaves it closed. */
-    private fun tap(node: AccessibilityNodeInfo) {
-        val at = Rect().also(node::getBoundsInScreen)
-        val finger = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
-        val point = MotionEvent.PointerCoords().apply { x = at.exactCenterX(); y = at.exactCenterY(); pressure = 1f }
-        val down = SystemClock.uptimeMillis()
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            if (action == MotionEvent.ACTION_UP) SystemClock.sleep(TAP_MS)
-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, arrayOf(finger), arrayOf(point),
-                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
-            check(h.automation.injectInputEvent(event, true)) { "the tap was refused" }
-            event.recycle()
-        }
-    }
-
-    /** The visible nodes of the topmost app window when it is another app's: the picker, Files or *Open with*. */
-    private fun others(): List<AccessibilityNodeInfo> {
-        h.automation.clearCache()
-        val root = h.automation.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .sortedByDescending { it.layer }.firstNotNullOfOrNull { it.root }
-        if (root == null || root.packageName?.toString() == context.packageName) return emptyList()
-        val out = mutableListOf<AccessibilityNodeInfo>()
-        fun walk(node: AccessibilityNodeInfo?) {
-            if (node == null) return
-            if (node.isVisibleToUser) out += node
-            for (i in 0 until node.childCount) walk(node.getChild(i))
-        }
-        walk(root)
-        return out
     }
 
     /** Waits until [condition] holds and the screen has settled, and records [name]. */
@@ -320,7 +280,6 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
         const val DOWNLOADS_ROOT = "downloads"
         const val FIXTURE = "aw-import fixture, not an archive"
         const val HOLD_MS = 500L
-        const val TAP_MS = 60L
         const val WAIT_MS = 12_000L
         /** Dispatchers.Default's workers: kotlinx's core pool size, the processors, at least two. */
         val DEFAULT_WORKERS = Runtime.getRuntime().availableProcessors().coerceAtLeast(2)
