@@ -32,7 +32,7 @@ internal class SettingsFieldUpdateDevice(private val h: SettingsHarness, private
         stage("keyboard:field-update")
         val scope = CoroutineScope(Dispatchers.Unconfined)
         try {
-            scope.launch { editor.activeContentFlow.collect(watch::published) }
+            scope.launch { editor.publishedFlow.collect { watch.published(it.second) } }
             f.open(TEXT)
             val first = f.generation()
             f.select(3)

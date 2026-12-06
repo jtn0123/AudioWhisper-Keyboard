@@ -41,8 +41,11 @@ abstract class AbstractEditorInstance(context: Context) {
     private val _activeCursorCapsModeFlow = MutableStateFlow(InputAttributes.CapsMode.NONE)
     val activeCursorCapsModeFlow = _activeCursorCapsModeFlow.asStateFlow()
     val activeCursorCapsMode get() = _activeCursorCapsModeFlow.value
-    private val _activeContentFlow = MutableStateFlow(EditorContent.Unspecified)
-    val activeContentFlow = _activeContentFlow.asStateFlow()
+    // AudioWhisper: the content, with how many times it was cleared. A collector that missed a clear still hears of
+    // the next content when it equals the last it heard of: a move to another field clears the content and sets the
+    // new field's in one message, and the keyboard's collector, on another thread, often saw only the second (E95).
+    private val _publishedFlow = MutableStateFlow(0 to EditorContent.Unspecified)
+    val publishedFlow = _publishedFlow.asStateFlow()
     val activeContent: EditorContent get() = snapshot().content
     val lastCommitPosition get() = LastCommitPosition(snapshot().last)
     fun expectedContent(): EditorContent? = snapshot().let { if (it.expected) it.content else null }
@@ -69,7 +72,7 @@ abstract class AbstractEditorInstance(context: Context) {
     }
     private fun publish() {
         val state = EditorSnapshot(editorSession.call(EditorOp.PUBLISHED))
-        _activeContentFlow.value = state.content
+        setContent(state.content)
         _activeCursorCapsModeFlow.value = InputAttributes.CapsMode.fromInt(state.caps)
         keyboardManager.reevaluateInputShiftState()
     }
@@ -77,7 +80,7 @@ abstract class AbstractEditorInstance(context: Context) {
         activeInfo = editorInfo
         editorSession.call(EditorOp.INPUT_INFO, editorInfo.initialCapsMode.toFlags().toString())
         _activeCursorCapsModeFlow.value = editorInfo.initialCapsMode
-        _activeContentFlow.value = EditorContent.Unspecified
+        setContent(EditorContent.Unspecified)
         FlorisImeService.currentInputConnection()?.requestCursorUpdates(
             InputConnection.CURSOR_UPDATE_MONITOR or InputConnection.CURSOR_UPDATE_IMMEDIATE)
     }
@@ -120,7 +123,11 @@ abstract class AbstractEditorInstance(context: Context) {
         editorSession.call(EditorOp.RESET)
         activeInfo = FlorisEditorInfo.Unspecified
         _activeCursorCapsModeFlow.value = InputAttributes.CapsMode.NONE
-        _activeContentFlow.value = EditorContent.Unspecified
+        setContent(EditorContent.Unspecified)
+    }
+    private fun setContent(content: EditorContent) {
+        val clears = _publishedFlow.value.first + if (content == EditorContent.Unspecified) 1 else 0
+        _publishedFlow.value = clears to content
     }
     protected fun setSelection(selection: EditorRange): Boolean =
         executeEditor(EditorOp.SELECT, selection.start.toString(), selection.end.toString())

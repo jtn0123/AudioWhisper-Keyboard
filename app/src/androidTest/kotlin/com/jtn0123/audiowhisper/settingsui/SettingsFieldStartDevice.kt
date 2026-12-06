@@ -45,7 +45,7 @@ internal class SettingsFieldStartDevice(
             // The theme screen, for its preview field: this step comes first in the walk.
             h.launch("settings/theme")
             h.waitFor("the preview field is absent") { h.find("Try out your setup") != null }
-            scope.launch { editor.activeContentFlow.collect(hold::published) }
+            scope.launch { editor.publishedFlow.collect { hold.published(it.second) } }
             hold.armed = true
             show()
             h.waitFor("the field's content was not published") { hold.done }

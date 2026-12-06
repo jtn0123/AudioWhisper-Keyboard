@@ -151,7 +151,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             clipboardManager.primaryClipFlow.collectLatestIn(scope) {
                 updateActiveEvaluators()
             }
-            editorInstance.activeContentFlow.collectIn(scope) {
+            editorInstance.publishedFlow.collectIn(scope) {
                 resetSuggestions()
             }
 
