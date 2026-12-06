@@ -83,8 +83,13 @@ class NlpManager(context: Context) {
     val activeCandidatesWordsFlow = NlpState.wordsShown
     val activeCandidates get() = activeCandidatesFlow.value
 
-    private fun configure(subtype: Subtype = subtypeManager.activeSubtype, content: EditorContent = editorInstance.activeContent) {
-        NlpState.configure(environment.fields(subtype, content))
+    /**
+     * AudioWhisper: gives the session the field's settings and content as they are now. Read and given under the lock
+     * [suggest] begins a request under, so a refresh that read the content before a request began cannot reach the
+     * session after it, and drop it for content already gone (E96, docs/configure-order.md).
+     */
+    @Synchronized private fun configure() {
+        NlpState.configure(environment.fields(subtypeManager.activeSubtype, editorInstance.activeContent))
     }
 
     init {
