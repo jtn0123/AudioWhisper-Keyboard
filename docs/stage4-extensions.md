@@ -651,7 +651,7 @@ counted lines and adds 321. Before the rebase the ledger was 417 files and 33,17
 | 8 | Back and Up wait while *Save* runs. | Back closed the workspace under the save. | `back_and_up_wait_while_save_runs` |
 | 9 | A component that cannot be built is named and not saved. | `editor.build()` threw from the click handler and crashed the app. | `a_component_that_cannot_be_built_is_named_and_not_saved`; JVM `saveWritesTheManifestComposeWroteByteForByte` |
 | 10 | *Create* may not take an installed extension's id, and Kotlin refuses an archive already there. | *Create* wrote over any archive of the same name. | `create_saves_a_new_archive_and_refuses_an_installed_id` |
-| 11 | *Save* runs off the main thread and writes the archive beside its place, then moves it there, so a crash mid-save leaves the old archive whole. | Compose zipped and copied on the main thread, straight over the installed archive. | The job: `save_hands_kotlin_the_manifest_to_write_over_the_installed_archive`. The write needs a `Context` (owed E42); the device check saved through it. |
+| 11 | *Save* runs off the main thread and writes the archive beside its place, then moves it there, so a crash mid-save leaves the old archive whole. | Compose zipped and copied on the main thread, straight over the installed archive. | The job: `save_hands_kotlin_the_manifest_to_write_over_the_installed_archive`. The write: `SettingsExtEditorDevice`'s `create_written_beside` and `edit_written_beside` ([extension-editor-device](extension-editor-device.md)). |
 | 12 | A save the activity lost may have finished: the editor says it cannot tell, and *Save* can be tried again. A save that ended while the activity was recreated closes the editor on the saved extension. | Compose's save died with its screen and said nothing. | `a_save_lost_with_the_activity_says_it_cannot_tell`, `a_save_that_ended_during_recreation_closes_the_editor` |
 | 13 | The draft, its changes, an open sheet with what it holds and the unsaved question survive a rotation and a process Android ended. | Compose held the draft in memory and its workspace in the cache, which the app's start wipes: a process Android ended lost both. | `the_draft_and_its_changes_survive_recreation`, `an_open_sheet_and_what_it_holds_survive_recreation`, `the_unsaved_question_survives_recreation_and_discard_closes_the_workspace` |
 | 14 | A copy of the extension's own component keeps its Material You flags, and a component with no stylesheet yet copies as none. | Compose's copy took the default flags, and `copyTo` threw on a component whose stylesheet did not exist yet, as an empty one's does not. | `a_copy_of_its_own_theme_gets_a_new_id_and_keeps_its_flags`; JVM `aCopyOfItsOwnThemeTakesTheIdComposeGaveIt` |
@@ -660,7 +660,7 @@ counted lines and adds 321. Before the rebase the ledger was 417 files and 33,17
 | 17 | A settings link while an edit is open lands over the editor, which keeps its draft and workspace; another editor's route goes back to the open one. | A link to home replaced the back stack, losing the draft and leaving its workspace open. | `a_link_to_home_mid_edit_lands_over_the_editor`, `a_link_to_setup_mid_edit_lands_over_the_editor`, `another_editors_route_goes_back_to_the_open_edit`, `a_restored_edit_is_kept_before_kotlin_takes_it_up` |
 | 18 | The theme manager's *Create* and *Edit* stay in the Rust settings. | They opened the Compose fallback, whose hand-off needed two fixes (P20). | `settings_ui_theme_manager.rs` |
 | 19 | **Fix:** a list under a restored editor or importer has the extension index after Back. | The index was asked for only by the screen on top, and Back asks for nothing, so leaving an editor restored after a rotation showed the theme list empty. Found on the device. | `a_list_under_a_restored_editor_has_the_index_after_back` |
-| 20 | **Fix:** an edit taken up after the process ended opens. | `SettingsExtEditor` read the extension and theme managers first on the file thread, and each observes or sets `LiveData` as it is made, which throws off the main thread; after the process ended nothing had made them yet, so the take-up failed and said the extension could not be opened. Both are now made with the editor, on the main thread. Found on the device. | Device check 13 and 14; the Kotlin needs a `Context` (owed E42). |
+| 20 | **Fix:** an edit taken up after the process ended opens. | `SettingsExtEditor` read the extension and theme managers first on the file thread, and each observes or sets `LiveData` as it is made, which throws off the main thread; after the process ended nothing had made them yet, so the take-up failed and said the extension could not be opened. Both are now made with the editor, on the main thread. Found on the device. | Device check 13 and 14; the runner's `editor_back` ([extension-editor-device](extension-editor-device.md)). |
 
 ### Differences from Compose
 
@@ -823,12 +823,15 @@ The baseline profile had no lines for `FB/app/ext`.
   a file added from the phone's own picker, *Save* and *Cancel* each back to the manager, the
   saved theme chosen, and a rotation, a relaunch and the process ending mid-edit, each keeping
   the draft. It takes over P20, whose Compose hand-off is deleted.
-* **E42.** No instrumented test drives the editor's Kotlin: `SettingsExtEditor` and
+* ~~**E42.** No instrumented test drives the editor's Kotlin: `SettingsExtEditor` and
   `ExtensionEditorWork` need a `Context`, and the JVM tests have no Robolectric. Untested but by
   hand on the device: the workspace in `noBackupFilesDir` taken up after the process ended, the
   archive written beside its place and moved there, a path that leaves the workspace refused, and
   a picked document's type checked again, and the extension and theme managers made on the main
-  thread before a take-up after the process ended reads them on the file thread (fix 20).
+  thread before a take-up after the process ended reads them on the file thread (fix 20).~~
+  Closed in 9057458d1: `SettingsExtEditorDevice` and the runner drive the take-up, the managers
+  and the archive on a device ([extension-editor-device](extension-editor-device.md)). The path
+  check and the type check are E113.
 
 ## What remains
 
