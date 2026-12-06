@@ -14,8 +14,11 @@ import kotlinx.serialization.json.long
  * before an update or the one after it, never part of each.
  */
 internal class RendererSemanticTree private constructor(val generation: Long, val nodes: Map<Int, JsonObject>) {
-    /** The tree after an update, and the ids of the nodes it changed, in the order their events go. */
-    class Update(val tree: RendererSemanticTree, val changed: List<Int>)
+    /**
+     * The tree after an update, the ids of the nodes it changed, in the order their events go, and what those of them
+     * that are edit nodes announce as an EditText would ([editChanges]).
+     */
+    class Update(val tree: RendererSemanticTree, val changed: List<Int>, val edits: List<EditChange>)
 
     /**
      * This tree with [data] applied. Rust sends the nodes that changed since [generation], with `replace` false
@@ -34,7 +37,8 @@ internal class RendererSemanticTree private constructor(val generation: Long, va
         }
         val ids = if (replace) nodes.keys + next.keys else sent
         val generation = data["generation"]?.jsonPrimitive?.long ?: 0L
-        return Update(RendererSemanticTree(generation, next), ids.filter { nodes[it] != next[it] })
+        val changed = ids.filter { nodes[it] != next[it] }
+        return Update(RendererSemanticTree(generation, next), changed, changed.flatMap { editChanges(it, nodes[it], next[it]) })
     }
 
     companion object {

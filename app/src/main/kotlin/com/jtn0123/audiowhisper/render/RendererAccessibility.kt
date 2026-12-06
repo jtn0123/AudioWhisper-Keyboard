@@ -75,6 +75,8 @@ internal class RendererAccessibility(
         }
         popup = nextPopup
         if (hovered !in next) hovered = View.NO_ID
+        // Before the content changes, as an EditText's own events go before its throttled content-changed one.
+        update.edits.forEach(::editEvent)
         // Content events carry no text. Candidate updates must not speak typed words.
         for (id in update.changed) {
             event(id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, change = AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED)
@@ -297,6 +299,20 @@ internal class RendererAccessibility(
         return true
     }
     private fun stateEvent(text: String) = event(View.NO_ID, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, text)
+    /** Sends an edit node's change as an EditText's event, which carries its text, or its hint while it has none. */
+    private fun editEvent(change: EditChange) {
+        val n = nodes[change.id] ?: return
+        val shown = n.string("label").ifEmpty { n["hint"]?.jsonPrimitive?.contentOrNull.orEmpty() }.ifEmpty { null }
+        when (change) {
+            is EditChange.Focused -> event(change.id, AccessibilityEvent.TYPE_VIEW_FOCUSED, shown)
+            is EditChange.Text -> event(change.id, AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, shown) {
+                it.fromIndex = change.from; it.removedCount = change.removed; it.addedCount = change.added; it.beforeText = change.before
+            }
+            is EditChange.Selection -> event(change.id, AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED, shown) {
+                it.fromIndex = change.start; it.toIndex = change.end; it.itemCount = change.length
+            }
+        }
+    }
     /** Reports the traversal Rust just made on a text node; false at the text's end, so TalkBack moves on. */
     private fun traversed(id: Int): Boolean {
         val t = ((nodes[id]?.get("text") as? JsonObject)?.get("traversed") as? JsonArray)?.map { it.jsonPrimitive.int } ?: return false

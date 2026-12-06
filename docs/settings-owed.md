@@ -108,7 +108,8 @@ windows-changed event, with *Showing*. Nothing named the field. The control, the
 with *Editing*. The cause: `RendererAccessibility` sets `isFocused` but never sends
 `TYPE_VIEW_FOCUSED` when an edit node takes the input focus, nor `TYPE_VIEW_TEXT_CHANGED` or
 `TYPE_VIEW_TEXT_SELECTION_CHANGED` as its text and cursor change, which an `EditText` sends and
-TalkBack speaks from. That is E100. The taps were raw touch, which TalkBack's touch explorer does
+TalkBack speaks from. That is E100, since fixed
+([settings-field-announce](settings-field-announce.md)). The taps were raw touch, which TalkBack's touch explorer does
 not see ([stage3b](stage3b-results.md#talkback-through-the-settings-route-e13-2026-12-05)), so a
 user's explore and double tap was not run. TalkBack's editing options need its menu gesture, and
 Switch Access was not tried; both stay with E71.

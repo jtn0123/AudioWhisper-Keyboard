@@ -1,6 +1,7 @@
 """Faults in the accessibility tree's refresh (E48): Rust sends only the nodes that changed since the
-generation Android holds, and Kotlin applies them to a new tree. Each case must trip a fresh assertion
-in a test target it names; the source is always restored. python3 -I.
+generation Android holds, and Kotlin applies them to a new tree; and in what the tree's edit nodes
+announce as an EditText would (E100). Each case must trip a fresh assertion in a test target it names;
+the source is always restored. python3 -I.
 
     python3 -I scripts/a11y-refresh-mutations.py build/a11y-refresh/mutations [case ...]
     python3 -I scripts/a11y-refresh-mutations.py --check     # only that every location is still there
@@ -26,8 +27,12 @@ ROOT = Path(__file__).resolve().parent.parent
 CHANGES = ROOT / 'lib/rust/crates/render/src/accessibility_changes.rs'
 BRIDGE = ROOT / 'lib/rust/crates/awnative/src/render_accessibility.rs'
 TREE = ROOT / 'app/src/main/kotlin/com/jtn0123/audiowhisper/render/RendererSemanticTree.kt'
+EDITS = ROOT / 'app/src/main/kotlin/com/jtn0123/audiowhisper/render/RendererEditChanges.kt'
 # The targets: the render crate's diff tests, and the JVM tests of the tree and of Rust across JNI.
 DIFF, APPLY = 'cargo:changes', 'jvm:tree'
+# What edit nodes announce: the planner's own tests, and the real settings screen's replies through the tree.
+ANNOUNCE = 'jvm:edits'
+EDITED = 'changed.flatMap { editChanges(it, nodes[it], next[it]) }'
 REPLACE = 'let replace = since != self.generation || !same_ids || !distinct;'
 REUSE = 'Some(e) if e.node == node && e.hold == hold => e.wire,'
 NEXT = 'if (replace) LinkedHashMap() else LinkedHashMap(nodes)'
@@ -58,8 +63,30 @@ CASES = [
      'val ids = if (replace) next.keys else sent', [APPLY]),
     ('generation-not-kept', TREE, 'val generation = data["generation"]?.jsonPrimitive?.long ?: 0L',
      'val generation = 0L', [APPLY]),
+    # Kotlin: what an edit node announces, as an EditText would (E100). The first is the code before the fix.
+    ('tree-sends-no-edits', TREE, EDITED, 'emptyList()', [ANNOUNCE]),
+    ('edits-compare-new-with-new', TREE, EDITED, 'changed.flatMap { editChanges(it, next[it], next[it]) }', [ANNOUNCE]),
+    ('focus-gain-not-announced', EDITS, 'if (was?.inputFocused() != true) changes += EditChange.Focused(id)',
+     'if (was == null) changes += EditChange.Focused(id)', [ANNOUNCE]),
+    ('unfocused-field-announces', EDITS, 'if (new == null || !new.isEdit() || !new.inputFocused()) return emptyList()',
+     'if (new == null || !new.isEdit()) return emptyList()', [ANNOUNCE]),
+    ('text-change-not-sent', EDITS, '    if (before != after) changes += replaced(id, before, after)\n', '', [ANNOUNCE]),
+    ('run-not-trimmed-at-end', EDITS,
+     '    while (end < shorter - start && before[before.length - 1 - end] == after[after.length - 1 - end]) end++\n', '',
+     [ANNOUNCE]),
+    ('prefix-splits-surrogates', EDITS, '    if (start > 0 && Character.isHighSurrogate(before[start - 1])) start--\n', '',
+     [ANNOUNCE]),
+    ('suffix-splits-surrogates', EDITS, '    if (end > 0 && Character.isLowSurrogate(before[before.length - end])) end--\n', '',
+     [ANNOUNCE]),
+    ('selection-focus-end-ignored', EDITS, 'if (selection != was.int("anchor") to was.int("focus")) {',
+     'if (selection.first != was.int("anchor")) {', [ANNOUNCE]),
+    ('selection-counts-text-before', EDITS, 'EditChange.Selection(id, selection.first, selection.second, after.length)',
+     'EditChange.Selection(id, selection.first, selection.second, before.length)', [ANNOUNCE]),
+    ('text-printed', EDITS,
+     '        override fun toString() = "Text(id=$id, from=$from, removed=$removed, added=$added, before=${before.length} units)"\n',
+     '', [ANNOUNCE]),
 ]
-JVM = {APPLY: ['*RendererSemanticTreeTest']}
+JVM = {APPLY: ['*RendererSemanticTreeTest'], ANNOUNCE: ['*RendererEditChangesTest', '*SettingsEditAnnouncementTest']}
 CARGO = {DIFF: ['-p', 'render', '--test', 'accessibility_changes']}
 REPORTS = ROOT / 'app/build/test-results/testDebugUnitTest'
 

@@ -174,6 +174,10 @@ failures each). The restored source passes both targets. The bridge keeps the lo
 expression where phase 6's `hold_delay:delay-read-in-microseconds` case finds it, and that case
 is still caught.
 
+Since E100 the script has 11 more cases, 26 in all, on the edit events the same tree now gives a
+settings field. They run against their own JVM target, `jvm:edits`
+([settings-field-announce, tests](settings-field-announce.md#tests)).
+
 ## E71
 
 E71, which covers TalkBack's speech and Switch Access in a Rust settings field, stays owed. This
