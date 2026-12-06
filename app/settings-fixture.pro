@@ -13,3 +13,11 @@
 -keep class androidx.activity.** { *; }
 # The theme walk checks which theme the keyboard made active by its name; main R8 inlines that getter away.
 -keep class dev.patrickgold.florisboard.ime.theme.ThemeManager$ThemeInfo { *; }
+
+# E96: SettingsConfigureOrderDevice finds the threads that wait inside NlpManager's configure by its name, which R8
+# would inline, and changes the keyboard's state through a flag no app code reads, so R8 removes its accessors.
+-keepclassmembers class dev.patrickgold.florisboard.ime.nlp.NlpManager { *** configure(...); }
+-keepclassmembers class dev.patrickgold.florisboard.ime.keyboard.ObservableKeyboardState {
+    *** isCharHalfWidth();
+    *** setCharHalfWidth(boolean);
+}

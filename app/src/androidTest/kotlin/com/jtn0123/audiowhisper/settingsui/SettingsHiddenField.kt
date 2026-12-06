@@ -2,6 +2,8 @@ package com.jtn0123.audiowhisper.settingsui
 
 import android.app.Activity
 import android.app.Dialog
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
@@ -99,6 +101,15 @@ internal class SettingsHiddenField(private val h: SettingsHarness, private val n
 
     fun show() {
         h.main { imm.showSoftInput(field, 0) }
+        awaitShown()
+    }
+
+    /** Asks for the keyboard and returns at once: for a step that holds something the show needs. */
+    fun requestShow() {
+        Handler(Looper.getMainLooper()).post { imm.showSoftInput(field, 0) }
+    }
+
+    fun awaitShown() {
         h.waitFor("the keyboard did not show for the $name field") { shown() }
         h.instrumentation.waitForIdleSync()
     }
