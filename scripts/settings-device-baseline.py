@@ -3,8 +3,9 @@
 
 The baseline is the keyboard app's preference, learned-word and kept-as-typed files plus the
 Android settings the tests touch: input methods, accessibility, font scale, rotation,
-animations, Do Not Disturb, dark mode and the keyboard's log tags. Output and receipts name
-which parts differ, never a stored value or any text.
+animations, Do Not Disturb, dark mode, the display density override and the keyboard's log tags.
+Output and receipts name which parts differ, never a stored value or any text. A baseline that
+records no density came from before it was kept, when the display had no override.
 
 It also holds what a failed step can leave behind (E91): editor workspaces, import workspaces and
 installed theme extensions, each as a count and a digest of its listing, never a name. The tests
@@ -41,7 +42,9 @@ KEYS = {'secure': ['default_input_method', 'enabled_input_methods', 'enabled_acc
         'global': ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale', 'zen_mode']}
 PROPERTIES = ['log.tag.aw-profile', 'log.tag.aw-settings', 'log.tag.aw-compose']
 SILENT = {1: 0, 2: 0, 3: 0, 5: 0, 4: 1, 10: 1}
-COMPARED = ('serial', 'secure', 'system', 'global', 'night', 'properties', 'files')
+COMPARED = ('serial', 'secure', 'system', 'global', 'night', 'density', 'properties', 'files')
+# What a baseline expects for a part it does not record: no density override.
+UNRECORDED = {'density': ''}
 TREES = {'editor': 'no_backup/editor', 'importer': 'cache/importer', 'themes': 'files/ime/theme'}
 AVDS = ('aw_keyboard_ssd', 'aw_keyboard')
 # What a baseline that records no AVD came from.
@@ -104,6 +107,12 @@ def leftovers(actual, original):
     return [name for name in TREES if actual[name] != expected.get(name, summary(''))]
 
 
+def density(device):
+    """The display's density override, or '' for none: `wm density` also prints the physical one."""
+    found = re.search(r'Override density: (\d+)', device.shell('wm', 'density'))
+    return found.group(1) if found else ''
+
+
 def snapshot(device):
     """The device's side of the baseline, and the bytes of each app file."""
     data = {path: device.read(path) for path in FILES}
@@ -111,6 +120,7 @@ def snapshot(device):
              'files': {path: {'file': f'file-{index}', 'sha256': sha256(data[path])} for index, path in enumerate(FILES)},
              'properties': {key: device.shell('getprop', key) for key in PROPERTIES},
              'night': device.shell('cmd', 'uimode', 'night'),
+             'density': density(device),
              'trees': trees(lambda script: device.shell('run-as', PKG, 'sh', '-c', script))}
     for namespace, keys in KEYS.items():
         state[namespace] = {key: device.shell('settings', 'get', namespace, key) for key in keys}
@@ -151,7 +161,7 @@ def load(device, directory):
 
 def verify(device, original):
     state, _ = snapshot(device)
-    differing = [key for key in COMPARED if state[key] != original[key]]
+    differing = [key for key in COMPARED if state[key] != original.get(key, UNRECORDED.get(key))]
     differing += ['tree ' + name for name in leftovers(state['trees'], original)]
     if differing:
         raise RuntimeError('Baseline mismatch: ' + ', '.join(differing))
@@ -180,6 +190,12 @@ def restore_settings(device, original):
                 device.shell('settings', 'put', namespace, key, value)
     if device.shell('cmd', 'uimode', 'night') != original['night']:
         device.shell('cmd', 'uimode', 'night', original['night'].rsplit(':', 1)[1].strip())
+    wanted = original.get('density', UNRECORDED['density'])
+    if density(device) != wanted:
+        device.shell('wm', 'density', wanted or 'reset')
+        if not wanted:
+            # `wm density reset` leaves the override's setting behind, empty: a device never given one has none.
+            device.shell('settings', 'delete', 'secure', 'display_density_forced')
     for key, value in original['properties'].items():
         if device.shell('getprop', key) != value:
             device.shell('setprop', key, value)

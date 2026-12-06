@@ -1,7 +1,7 @@
 """Unit tests for what a failed settings step leaves behind (E91): the trees that
 scripts/settings-device-baseline.py records, its --verify, and SettingsDevice.cleanup, which reads
-them through the same functions. Also which emulators the baseline takes, and that each AVD's
-baseline is its own.
+them through the same functions. Also which emulators the baseline takes, that each AVD's
+baseline is its own, and the display density it keeps (E7).
 
 Run with: python3 -I -B -m unittest discover -s scripts -p test_settings_device_baseline.py
 """
@@ -112,6 +112,62 @@ class LeftoverTest(unittest.TestCase):
             state['trees']['editor'] = EMPTY
             self.assertEqual(baseline.verify(object(), original), 'Baseline verified')
         mute.assert_called_once()
+
+
+
+class DensityDevice:
+    """A device's display density: physical 420, with `override` set through `wm density`."""
+
+    def __init__(self, override=''):
+        self.override, self.writes = override, []
+
+    def shell(self, *words, input=None):
+        if words == ('wm', 'density'):
+            return 'Physical density: 420' + (f'\nOverride density: {self.override}' if self.override else '')
+        if words[:2] == ('wm', 'density'):
+            self.writes.append(words[2])
+            self.override = '' if words[2] == 'reset' else words[2]
+            return ''
+        if words == ('settings', 'delete', 'secure', 'display_density_forced'):
+            self.writes.append('delete the setting')
+            return ''
+        return 'Night mode: no' if words == ('cmd', 'uimode', 'night') else ''
+
+
+class DensityTest(unittest.TestCase):
+    """The display density override (E7): read, compared, and put back."""
+
+    ORIGINAL = {'secure': {}, 'system': {}, 'global': {}, 'night': 'Night mode: no', 'properties': {}}
+
+    def test_reads_the_override_or_none(self):
+        self.assertEqual(baseline.density(DensityDevice()), '')
+        self.assertEqual(baseline.density(DensityDevice('320')), '320')
+
+    def test_a_baseline_that_records_no_density_expects_no_override(self):
+        state = {key: key for key in baseline.COMPARED}
+        state['trees'] = {name: EMPTY for name in baseline.TREES}
+        original = {key: key for key in baseline.COMPARED if key != 'density'}
+        with mock.patch.object(baseline, 'snapshot', return_value=(state, {})), mock.patch.object(baseline, 'mute'):
+            with self.assertRaisesRegex(RuntimeError, '^Baseline mismatch: density$'):
+                baseline.verify(object(), original)
+            state['density'] = ''
+            self.assertEqual(baseline.verify(object(), original), 'Baseline verified')
+
+    def test_restore_puts_a_recorded_override_back(self):
+        device = DensityDevice()
+        baseline.restore_settings(device, dict(self.ORIGINAL, density='480'))
+        self.assertEqual((device.writes, device.override), (['480'], '480'))
+
+    def test_restore_resets_an_override_the_baseline_does_not_have(self):
+        for original in (dict(self.ORIGINAL, density=''), self.ORIGINAL):
+            device = DensityDevice('320')
+            baseline.restore_settings(device, original)
+            self.assertEqual((device.writes, device.override), (['reset', 'delete the setting'], ''))
+
+    def test_restore_leaves_a_matching_density_alone(self):
+        device = DensityDevice('480')
+        baseline.restore_settings(device, dict(self.ORIGINAL, density='480'))
+        self.assertEqual(device.writes, [])
 
 
 class StubDevice:
