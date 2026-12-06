@@ -557,11 +557,15 @@ behind.
 
 ## Still owed
 
-* **Font scale 2.0 pixels** ([above](#gallery-and-strict-diff)). Two things are left:
+* **Font scale 2.0 pixels** ([above](#gallery-and-strict-diff)). Two things were left:
   * glyph ink about 0.12 px apart, and dialog buttons 1–3 px apart, at the non-linearly
     scaled sizes;
   * the user's call on legibility against parity. Rust wraps where Compose ellipsizes, and
     draws whole the preview-field placeholder that Compose clips.
+
+  Owed as E10, and closed as accepted on 2026-12-06 by the lead's decision, which the owner may
+  override. Compose's screens are deleted at step K, so sub-pixel parity with them has no
+  lasting value, and neither difference is a legibility problem.
 * **Jetpref accessibility** ([A4](#a4-the-compose-accessibility-classification)). On the
   Compose path, list entries have no radio role, and the linked switch and the dialog slider
   have no labels. `acceptance_complete` stays false until Jetpref is forked or fixed upstream.

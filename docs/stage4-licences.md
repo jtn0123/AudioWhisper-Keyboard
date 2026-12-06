@@ -177,7 +177,8 @@ masked), in `pictures/comparison.json`:
 | Dark | 4/4, max 1 | 80/80 | 2/255 |
 | Font scale 2.0 | 1/4 | 1/80 | 250/255 |
 
-Font scale 2.0 is owed renderer-wide, as before. These counts are recorded, not chased. The
+Font scale 2.0 was owed renderer-wide, as before, and is now closed as accepted (E10,
+[stage4-followup4, still owed](stage4-followup4.md#still-owed)). These counts are recorded, not chased. The
 one match is the project licence screen, which Compose drew on both renderers in that run. The pixels
 over 3/255 are 10,507 on the list, 9,694 on the lower page and 2,504 on the dialog.
 
@@ -206,7 +207,7 @@ Still owed after this run:
 - **Animation.** The Rust settings renderer has no route transition and no dialog enter
   animation. Compose also animates TalkBack's page scroll, where Rust jumps. Both are
   renderer-wide, not licences work.
-- **Font scale 2.0 pictures**, renderer-wide, as above.
+- **Font scale 2.0 pictures**, renderer-wide, as above: closed as accepted (E10).
 - **List semantics.** Compose's list is a View with CollectionInfo, which TalkBack calls a
   list; Rust's is a ScrollView. AboutLibraries' role-less rows are a Compose defect.
 - **A real TalkBack session on a phone**, as for every settings screen.

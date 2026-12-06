@@ -76,7 +76,6 @@ row says so.
 | E5 | The 23 Jetpref nodes. The classification has not run on a device, and fixing them needs a Jetpref fork. | [stage4-followup3, A4](stage4-followup3.md#still-owed) |
 | E8 | Presented latency and jank: native SurfaceFrame and input-to-present timing, then a like-for-like comparison. Display-frame statistics from SurfaceFlinger are not enough. | [stage4-followup2, item 3](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-settings-results, controlled baseline](stage4-settings-results.md#controlled-baseline-timing-and-memory) |
 | E9 | Warm PSS and Perfetto on the final source, then the post-reopen baseline check. Paired PSS is below +10 MiB now, and no newer numbers exist. | [stage4-followup2, item 4](stage4-followup2.md#still-owed-before-prototype-acceptance) |
-| E10 | Font scale 2.0 pixels: glyph ink about 0.12 px apart, and dialog buttons 1–3 px apart at the non-linear sizes. The owner decides legibility against parity. | [stage4-followup4, still owed](stage4-followup4.md#still-owed); [stage4-licences, device results](stage4-licences.md#device-results) |
 | E13 | TalkBack explore/lift on the keys: word entry, Shift, an accent and the smartbar. Since 2026-12-05 the settings route works and TalkBack binds on emulator-5558, and the replay as raw touch typed the same digests on both renderers. Explore/lift itself is still not run: agent-device's input, like `input swipe`, is raw touch that the touch explorer never sees (one tap activated a button under TalkBack). It needs real touch: the emulator's own input with leave to use it, or a person (P1 on the phone). Since E99, check three more things: whether a double tap on the focused Shift key speaks the key's own new label on top of the keyboard's spoken status; whether activating Shift twice for Caps lock is heard as *Shift enabled* then *Caps lock enabled* (agent-device's faster double tap lost the first in 2 of 4); and that swiping through the keys never lands on that status. | [stage3b, TalkBack through the settings route](stage3b-results.md#talkback-through-the-settings-route-e13-2026-12-05); [stage3b, TalkBack replay](stage3b-results.md#talkback-replay-and-limits); [keyboard-state-announce, what is left](keyboard-state-announce.md#what-is-left) |
 | E15 | Core package 12 on a device: PCM, cancellation, timing, the screenshot pair and the dictation replay. The old-build keyboard stop-key control is unresolved. | [stage2-tts, still owed](stage2-tts.md#still-owed--limits) |
 | E16 | Final device hold on `aw_keyboard_ssd`: corrected final volume and DND readback, a literal `FATAL` or `AndroidRuntime` logcat scan, and `shutdown`. Five stage 2 documents share this wording. The TTS document has the full hold. | [stage2-input](stage2-input.md#final-fresh-device-gate-and-hold); [stage2-editor](stage2-editor.md#final-fresh-device-gate-and-hold); [stage2-dictation](stage2-dictation.md#final-fresh-device-gate-and-hold); [stage2-settings](stage2-settings.md#final-fresh-device-gate-and-hold); [stage2-backup-utils](stage2-backup-utils.md#final-fresh-device-gate-and-hold); [stage2-tts](stage2-tts.md#final-gate-and-device-hold) |
@@ -120,7 +119,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 24 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 23 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -579,3 +578,8 @@ These need no device. They are listed so they are not lost.
 * E1 is closed by [prefs-restore](prefs-restore.md): follow-up 4 restored and verified the AVD
   on 2026-11-14. On emulator-5558 a pref changed through the app failed `--verify` on the files,
   and `--restore` put it back with every setting as before, with no `SettingsDevice.cleanup`.
+* E10 is closed as accepted, a decision the lead made on 2026-12-06 and the owner may
+  override ([stage4-followup4, still owed](stage4-followup4.md#still-owed)). Compose's
+  screens are deleted at step K, so sub-pixel parity with them has no lasting value, and glyph
+  ink about 0.12 px apart, or dialog buttons 1–3 px apart at non-linear font scales, is not a
+  legibility problem.
