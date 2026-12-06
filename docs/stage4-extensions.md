@@ -426,7 +426,7 @@ importer itself.
 | 6 | Reading, importing and exporting run off the main thread; while files are read, the importer says nothing rather than *No files selected*. | Compose did all three on the main thread, so a large archive froze the screen. | `the_importer_waits_for_the_read_without_freezing` |
 | 7 | When Android has cleared the selection (the app was ended in the background), the importer offers *Select files* again. | Compose showed *No files selected* with *Select files* hidden for a shared file: a dead end. | `a_workspace_android_cleared_offers_select_files_again`; JVM `aClosedWorkspaceOffersSelectFilesAgain` |
 | 8 | An export that fails deletes the half-written document. | Compose left a broken archive where the user asked for it. | JVM `aFailedExportDeletesWhatItWrote` |
-| 9 | **Fix:** the files read can be found as soon as the read reports, and a read that fails deletes what it copied. | `readFromUriIntoCache` added the workspace in a coroutine it did not wait for, so the lookup that follows at once could miss it; a failed read left its copies in the cache. | No JVM test: `CacheManager` needs an Android `Context` and the JVM tests have no Robolectric. The device check imports through it (owed E37). |
+| 9 | **Fix:** the files read can be found as soon as the read reports, and a read that fails deletes what it copied. | `readFromUriIntoCache` added the workspace in a coroutine it did not wait for, so the lookup that follows at once could miss it; a failed read left its copies in the cache. | No JVM test: `CacheManager` needs an Android `Context` and the JVM tests have no Robolectric. On a device, `SettingsImportDevice`'s `read_waits` and `failed_read_left_nothing` ([extension-import-device](extension-import-device.md)). |
 
 ### Differences from Compose
 
@@ -811,11 +811,13 @@ The baseline profile had no lines for `FB/app/ext`.
   ([extension-screens-device](extension-screens-device.md)).
 * **P24.** Part 2 on a phone, with TalkBack heard: the importer's boxes, its skip reasons and
   *Export*'s picker.
-* **E37.** No instrumented test drives the importer or *Export* on a device. In particular, fix
+* ~~**E37.** No instrumented test drives the importer or *Export* on a device. In particular, fix
   9 in `CacheManager` (the read waits for its workspace, and a failed read deletes what it
   copied) has no test: the JVM tests have no Robolectric, and the device check imported through
   it by hand. Opening a `.flex` from the Files app (the `VIEW` filter) was not tried on the
-  device; sharing one was.
+  device; sharing one was.~~ Closed in 12a959c59: `SettingsImportDevice` drives fix 9, *Export*
+  and a `.flex` opened from Files on a device
+  ([extension-import-device](extension-import-device.md)).
 
 * **P26.** Part 3 on the phone, with TalkBack heard: the theme manager's *Create* and *Edit*,
   a file added from the phone's own picker, *Save* and *Cancel* each back to the manager, the
