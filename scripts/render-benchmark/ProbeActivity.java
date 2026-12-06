@@ -7,7 +7,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.SpanWatcher;
+import android.text.Spannable;
+import android.text.Spanned;
 import android.text.TextWatcher;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -29,6 +33,9 @@ public final class ProbeActivity extends Activity {
     private int editorActions;
     private int lastEditorAction;
     private int received;
+    private int savedComposingStart = -1;
+    private int savedComposingEnd = -1;
+    private boolean composingSavePending;
     /** When each edit reached the field (E14): uptime ms, UTF-16 units removed and added. Never the text. */
     private final java.util.ArrayList<long[]> edits = new java.util.ArrayList<>();
     /** Each selection change (E115): uptime ms, start and end offsets. Never the text. */
@@ -226,6 +233,12 @@ public final class ProbeActivity extends Activity {
             }
             public void afterTextChanged(Editable text) { editor.post(() -> saveDigest(editor.getText())); }
         });
+        editor.setEditableFactory(new Editable.Factory() {
+            @Override public Editable newEditable(CharSequence source) {
+                return watchComposing(super.newEditable(source));
+            }
+        });
+        watchComposing(editor.getText());
         reset.setOnClickListener(view -> {
             editor.setText("");
             editor.requestFocus();
@@ -366,7 +379,44 @@ public final class ProbeActivity extends Activity {
         if (!pending.renameTo(new File(getFilesDir(), "edits.json"))) throw new IllegalStateException("Edit trace publish failed");
     }
 
+    /**
+     * E123: a keyboard can set the composing span after its commit, which changes neither the text
+     * nor the selection, so neither listener saves the digest. If the commit's own save ran first,
+     * the digest said "not composing" for good, and the suite stopped on a field that was composing.
+     * This saves the digest again whenever the span differs from the one it last saved.
+     */
+    private final SpanWatcher composingWatch = new SpanWatcher() {
+        @Override public void onSpanAdded(Spannable text, Object what, int start, int end) {
+            composingMoved(text);
+        }
+        @Override public void onSpanRemoved(Spannable text, Object what, int start, int end) {
+            composingMoved(text);
+        }
+        @Override public void onSpanChanged(Spannable text, Object what, int oldStart, int oldEnd, int start,
+                int end) {
+            composingMoved(text);
+        }
+    };
+
+    private Editable watchComposing(Editable text) {
+        text.setSpan(composingWatch, 0, text.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        return text;
+    }
+
+    private void composingMoved(Spannable text) {
+        if (result == null || composingSavePending) return;
+        if (BaseInputConnection.getComposingSpanStart(text) == savedComposingStart
+            && BaseInputConnection.getComposingSpanEnd(text) == savedComposingEnd) return;
+        composingSavePending = true;
+        editor.post(() -> {
+            composingSavePending = false;
+            saveDigest(editor.getText());
+        });
+    }
+
     private void saveDigest(Editable text) {
+        savedComposingStart = BaseInputConnection.getComposingSpanStart(text);
+        savedComposingEnd = BaseInputConnection.getComposingSpanEnd(text);
         emptyEditor = text.length() == 0;
         nlpCaptureAllowed = "helo".contentEquals(text) || "the ".contentEquals(text);
         try {
