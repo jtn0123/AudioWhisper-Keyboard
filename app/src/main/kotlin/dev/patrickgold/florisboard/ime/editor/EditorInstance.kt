@@ -82,7 +82,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
 
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
-    override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
+    override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean, selection: EditorRange) {
         if (!prefs.correction.rememberCapsLockState.get()) {
             activeState.inputShiftState = InputShiftState.UNSHIFTED
         }
@@ -95,7 +95,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         activeState.keyVariation = KeyVariation.fromInt(plan[EditorKeyboard.KEY_VARIATION])
         activeState.isComposingEnabled = plan[EditorKeyboard.COMPOSING] != 0
         activeState.isIncognitoMode = plan[EditorKeyboard.INCOGNITO] != 0
-        super.handleStartInputView(editorInfo, isRestart)
+        super.handleStartInputView(editorInfo, isRestart, selection)
     }
 
     override fun handleSelectionUpdate(oldSelection: EditorRange, newSelection: EditorRange, composing: EditorRange) {

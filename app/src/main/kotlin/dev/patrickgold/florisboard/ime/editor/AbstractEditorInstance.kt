@@ -84,13 +84,20 @@ abstract class AbstractEditorInstance(context: Context) {
         FlorisImeService.currentInputConnection()?.requestCursorUpdates(
             InputConnection.CURSOR_UPDATE_MONITOR or InputConnection.CURSOR_UPDATE_IMMEDIATE)
     }
-    open fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
+    /**
+     * The field's selection now. EditorInfo's is the one input started with: stale after the selection changed since
+     * (E93, E110). A field that cannot say where its text starts leaves EditorInfo's.
+     */
+    fun fieldSelection(editorInfo: FlorisEditorInfo): EditorRange {
+        val now = FlorisImeService.currentInputConnection()?.getSurroundingText(0, 0, 0)?.takeIf { it.offset >= 0 }
+        return now?.let { EditorRange.normalized(it.offset + it.selectionStart, it.offset + it.selectionEnd) }
+            ?: editorInfo.initialSelection
+    }
+    /** Starts the editor on the field at [selection]: by default, read from the field now ([fieldSelection]). */
+    open fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean,
+                                  selection: EditorRange = fieldSelection(editorInfo)) {
         if (isRestart) reset()
         activeInfo = editorInfo
-        // The field's selection now. EditorInfo's is the one input started with: stale after a move since (E93).
-        val now = FlorisImeService.currentInputConnection()?.getSurroundingText(0, 0, 0)?.takeIf { it.offset >= 0 }
-        val selection = now?.let { EditorRange.normalized(it.offset + it.selectionStart, it.offset + it.selectionEnd) }
-            ?: editorInfo.initialSelection
         executeEditor(EditorOp.START, selection.start.toString(), selection.end.toString(), WireFlag.TRUE)
         publish()
     }

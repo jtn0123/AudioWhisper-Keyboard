@@ -303,12 +303,15 @@ class FlorisImeService : LifecycleInputMethodService() {
         val editorInfo = FlorisEditorInfo.wrap(info)
         // AudioWhisper: a new field starts on its own text, not a half-typed GIF search.
         if (!restarting) GifSearch.stopTyping()
+        // AudioWhisper: whether text is selected comes from the field's selection now, as the editor's start does,
+        // read once for both: a selection made or cleared since input started is not EditorInfo's (E110).
+        val selection = editorInstance.fieldSelection(editorInfo)
         activeState.batchEdit {
             activeState.rawValue = com.jtn0123.audiowhisper.rust.InputRules.control(longArrayOf(
                 com.jtn0123.audiowhisper.rust.InputProtocol.CONTROL_START.toLong(), activeState.rawValue.toLong(),
                 if(prefs.clipboard.historyHideOnNextTextField.get()) 1 else 0,
-                editorInfo.initialSelection.start.toLong(), editorInfo.initialSelection.end.toLong()))[0].toULong()
-            editorInstance.handleStartInputView(editorInfo, isRestart = restarting)
+                selection.start.toLong(), selection.end.toLong()))[0].toULong()
+            editorInstance.handleStartInputView(editorInfo, isRestart = restarting, selection)
         }
     }
     override fun onEvaluateInputViewShown(): Boolean {
