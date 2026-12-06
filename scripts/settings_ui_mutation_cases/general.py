@@ -115,6 +115,14 @@ CASES = [
      'val archive = withContext(io) { pack() }', 'val archive = pack()'),
     ('backup-failure-names-nothing-packed', APP / 'settings/advanced/BackupWork.kt',
      'queue.exclusive { withContext(io) { copy() } }', 'runCatching { queue.exclusive { withContext(io) { copy() } } }'),
+    # Settings closed for good deletes the workspaces but a shared archive, unless a job runs: each must fail
+    # BackupFilesTest.
+    ('closing-settings-deletes-under-a-job', APP / 'settings/advanced/BackupWork.kt',
+     '        if (running != null) return false\n', ''),
+    ('closing-settings-deletes-the-shared-archive', APP / 'settings/advanced/BackupWork.kt',
+     'if (folder.name != keep) folder.deleteRecursively()', 'folder.deleteRecursively()'),
+    ('closing-settings-keeps-the-folder', APP / 'settings/advanced/BackupWork.kt',
+     '        if (keep == null) dir.delete()\n', ''),
     # Third-party licences: each must fail SettingsLicencesMatchTest, or a Rust test where named.
     ('licence-set-file-order', LIC / 'data.rs', '    order.sort();\n', '    order.sort_by_key(|o| o.1);\n'),
     ('library-order-code-points', LIC / 'data.rs', 'a.encode_utf16().cmp(b.encode_utf16())', 'a.cmp(b)'),

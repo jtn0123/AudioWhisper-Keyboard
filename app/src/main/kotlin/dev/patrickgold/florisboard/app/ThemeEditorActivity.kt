@@ -8,6 +8,8 @@ import androidx.core.net.toUri
  * because FlorisAppActivity is singleTask: a theme editor link there would navigate the settings holding the extension
  * editor, so the two keep apart back stacks and saved states. Rust draws everything; this only gives it a standard task. */
 class ThemeEditorActivity : FlorisAppActivity() {
+    override val closesSettings = false
+
     companion object {
         /** Opens the editor on component [index] of the theme extension in editor workspace [uuid]. */
         fun open(context: Context, uuid: String, index: String) {

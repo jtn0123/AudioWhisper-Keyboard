@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import com.jtn0123.audiowhisper.rust.SettingsUiBack
 import com.jtn0123.audiowhisper.settingsui.RustSettingsView
 import com.jtn0123.audiowhisper.settingsui.settingsFileWork
+import dev.patrickgold.florisboard.app.settings.advanced.BackupWork
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.lib.util.AppVersionUtils
 import org.florisboard.lib.kotlin.collectIn
@@ -57,6 +58,8 @@ open class FlorisAppActivity : ComponentActivity() {
     private var rustState: Array<String>? = null
     private val prefs: FlorisPreferenceModel by lazy { val model by FlorisPreferenceStore; model }
     private val appContext by appContext()
+    /** Whether finishing this activity closes settings: the theme editor's, over settings, does not. */
+    protected open val closesSettings = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (android.util.Log.isLoggable(SETTINGS_PROFILE_TAG, android.util.Log.DEBUG)) android.util.Log.d(SETTINGS_PROFILE_TAG, "activity_start_ns=${System.nanoTime()}")
@@ -125,6 +128,14 @@ open class FlorisAppActivity : ComponentActivity() {
         host.backAvailability = { backCallback.isEnabled = it }
         onBackPressedDispatcher.addCallback(this, backCallback)
         return host
+    }
+
+    /** Settings closed for good, not turned: the backup and restore copies no job is using go now. */
+    override fun onDestroy() {
+        if (closesSettings && isFinishing && !isChangingConfigurations) {
+            BackupWork.closed(applicationContext, settingsFileWork.running)
+        }
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

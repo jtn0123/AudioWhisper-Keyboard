@@ -1,5 +1,6 @@
 package com.jtn0123.audiowhisper.settingsui
 
+import android.app.UiAutomation
 import android.content.ContentValues
 import android.graphics.Rect
 import android.net.Uri
@@ -80,11 +81,13 @@ internal class SettingsBackupDevice(private val h: SettingsHarness) {
             change(backedUp)
             restore(backedUp)
             unusable()
+            closedOnRestore()
             utilities()
         } finally {
             // A failure names its step; what is undone here leaves that name in place.
             val failedAt = h.lastStep
             (runner.resumedActivity ?: h.activity)?.let { live -> h.main { live.finish() } }
+            h.automation.setRotation(UiAutomation.ROTATION_FREEZE_0)
             h.activity = null
             pickers.forEach { shell("am force-stop $it") }
             TEST_IDS.forEach(::uninstall)
@@ -213,10 +216,36 @@ internal class SettingsBackupDevice(private val h: SettingsHarness) {
         measures.put("message_units", checkNotNull(message).length)
         step("nothing_offered", restoreButtons().isNotEmpty() && restoreButtons().none { it.isEnabled } &&
             scrolled().none { h.label(it) in CHOICES })
-        // Leaving Restore deletes the archive it read. Settings closed on it would keep the copy until the next backup
-        // or restore, or the app's next start, as Compose's screen kept its copy until the next start.
+        // Leaving Restore deletes the archive it read, as settings closed on it does (closedOnRestore).
         h.back()
         see("left_restore") { onOther() }
+    }
+
+    /**
+     * Settings closed for good while Restore shows the backup it read (decided 2026-12-06): the copy Restore read stays
+     * while it shows and through two turns of the device, each a new activity, and goes when settings finishes.
+     */
+    private fun closedOnRestore() {
+        from(RESTORE_ROW, SELECT_FILE)
+        open(checkNotNull(saved), "again")
+        see("read_again") { lines().contains(context.packageName) && restoreButtons().any { it.isEnabled } }
+        step("copy_kept_while_open", workspaces().size == 1)
+        turn(UiAutomation.ROTATION_FREEZE_90)
+        turn(UiAutomation.ROTATION_FREEZE_0)
+        see("copy_kept_through_turns") { workspaces().size == 1 && restoreButtons().isNotEmpty() }
+        val live = checkNotNull(runner.resumedActivity) { "no settings to close" }
+        h.main { live.finish() }
+        h.activity = null
+        see("closing_deleted_copy") { live.isDestroyed && !File(context.cacheDir, WORKSPACES).exists() }
+    }
+
+    /** Turns the device to [rotation]: a new settings activity, which opens the stack the last one saved. */
+    private fun turn(rotation: Int) {
+        val old = runner.resumedActivity
+        check(h.automation.setRotation(rotation)) { "the device did not turn" }
+        h.waitFor(progress("turned")) { runner.resumedActivity.let { it != null && it !== old } }
+        h.activity = runner.resumedActivity
+        h.settle(progress("turn_settled"))
     }
 
     /** UtilityCases' MIME, locale and reference answers, against those of the build before the Rust port. */

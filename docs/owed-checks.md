@@ -119,10 +119,6 @@ These need no device. They are listed so they are not lost.
 * A clipboard history database at version 1, a schema main never exported and Room would have reset, is kept and logged at every start ("lacks a column: kept"), never imported or deleted. No fixture exists for it. Decide whether to delete it once logged. ([phase5-stores, owed](phase5-stores.md#owed))
 * A swipe on the Rust renderer is cancelled when the keyboard object is replaced under it, where upstream's goes on. `RustKeyboardView.update` cancels every pointer on a replacement, which keeps each index naming the key pressed; upstream's `TextKeyboardLayoutController` keeps the pressed `TextKey` itself and cancels nothing. Rust's touch layer now keeps each pointer's key across an update, so going on would need Kotlin to stop cancelling and keep each pointer's pressed `TextKey` for its `KEY_UP`. Owed: a decision, and if yes, that Kotlin change. ([phase6-kotlin-references, a pointer keeps its key](phase6-kotlin-references.md#a-pointer-keeps-its-key))
 * A long-press choice still too tall for its cell after the fit's floors (squeezed to 70% of its width, shrunk to 75% of its size) is centred and clipped to the cell, so its accents are cut at the cell's top and bottom. Floris Day's choices fit; E31's extension at 96sp showed it. Decide whether a popup choice may shrink further, to its cell's height. ([label-fit-device, what the device showed](label-fit-device.md#what-the-device-showed))
-* Settings closed while Restore shows keeps the copy Restore read in `cache/backup-and-restore`
-  until the next backup or restore, or the app's next start. Compose's Restore screen kept its copy
-  until the next start too. Decide whether closing settings should delete it.
-  ([backup-restore-device, what the device showed](backup-restore-device.md#what-the-device-showed))
 
 ## Notes
 
@@ -423,7 +419,7 @@ These need no device. They are listed so they are not lost.
   the utility questions call, which the reference check could not see; they moved to
   `acceptance.UtilityCases`, and the settings fixture keeps them. Nothing new is owed on a
   device; whether closing settings on Restore should delete the copy it read is owed above as a
-  decision.
+  decision. (Decided since: it does, [restore-copy-on-close](restore-copy-on-close.md).)
 * E12 is closed by [dial-plural-device](dial-plural-device.md), on emulator-5556. `other-theme`
   passed 3 runs of 3 on both clocks, 14 of 14 booleans each, and its 24-hour walk waits for
   "1 hour" on the dial each time it opens a time dialog. With the hour plural's `one` reading
@@ -436,6 +432,11 @@ These need no device. They are listed so they are not lost.
   name stopped it there. With TalkBack on for those two sheets, it spoke *Value* and *Button* for
   each before the click, and the image and the colour were chosen, in 3 runs of 3. E71's row is
   unchanged: this image has TalkBack, so the heard check ran here. Nothing new is owed.
+* Closing settings deletes Restore's copy, decided 2026-12-06
+  ([restore-copy-on-close](restore-copy-on-close.md)). When settings finishes for good, not on a
+  turn, and no file job runs, `cache/backup-and-restore` goes, all but an archive a share target
+  may still be reading. `backup-saf` found the copy kept through two turns and gone after the
+  close, 38 of 38 steps in 3 runs, and each of two breaks stopped it. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

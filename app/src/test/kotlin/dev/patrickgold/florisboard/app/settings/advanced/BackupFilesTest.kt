@@ -14,6 +14,7 @@ import java.util.zip.ZipOutputStream
 import org.florisboard.lib.kotlin.io.writeJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -154,6 +155,30 @@ class BackupFilesTest {
         // A newer backup reads; Rust says it is newer.
         val newer = inspect(archiveOf("newer", base.map { (p, c) -> p to c.replace(":120", ":999") }), "newer/read")
         assertEquals(listOf(SettingsUiJobResult.OK, "999"), listOf(newer[SettingsUiDone.RESULT], newer[SettingsUiDone.VERSION_CODE]))
+    }
+
+    /** Four workspaces in [name]: Restore's copy, a backup not saved, one shared and one a lost process left. */
+    private fun workspaces(name: String) = dir(name).also { dir ->
+        for (w in listOf("read", "made", "shared", "lost")) {
+            File(dir, "$w/output").apply { mkdirs() }.resolve("a").writeText(w)
+        }
+    }
+
+    @Test fun closingSettingsDeletesEveryWorkspaceButTheSharedArchive() {
+        val dir = workspaces("closed")
+        assertTrue(BackupFiles.closed(dir, "shared", running = null))
+        assertEquals(listOf("shared"), dir.list()?.toList())
+        assertEquals("shared", File(dir, "shared/output/a").readText())
+        assertTrue(BackupFiles.closed(dir, null, running = null))
+        assertFalse(dir.exists())
+    }
+
+    @Test fun closingSettingsWhileAJobRunsDeletesNothing() {
+        val dir = workspaces("running")
+        val jobs = listOf(SettingsUiJob.BACKUP_PREPARE, SettingsUiJob.BACKUP_WRITE, SettingsUiJob.BACKUP_SHARE,
+            SettingsUiJob.RESTORE_READ, SettingsUiJob.RESTORE_APPLY)
+        for (job in jobs) assertFalse(BackupFiles.closed(dir, null, running = job), job)
+        assertEquals(setOf("read", "made", "shared", "lost"), dir.list()?.toSet())
     }
 
     @Test fun aReportFillsOnlyWhatItIsGiven() {

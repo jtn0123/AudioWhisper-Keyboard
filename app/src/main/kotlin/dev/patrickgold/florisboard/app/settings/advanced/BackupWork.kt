@@ -106,6 +106,19 @@ internal object BackupFiles {
         }
     }
 
+    /**
+     * Settings closed for good with [running] the job still running, if any: deletes the workspaces in [dir], Restore's
+     * copy among them, all but [keep], the archive a share target may still be reading, and [dir] itself when nothing
+     * is kept. While a job runs it deletes nothing, since the job may be using one; the next start's sweep deletes them
+     * then. Whether it deleted.
+     */
+    fun closed(dir: File, keep: String?, running: String?): Boolean {
+        if (running != null) return false
+        for (folder in dir.listFiles().orEmpty()) if (folder.name != keep) folder.deleteRecursively()
+        if (keep == null) dir.delete()
+        return true
+    }
+
     /** A `DONE` report: [job] ended with [result]; fields not given are empty. */
     fun done(job: String, result: String, vararg fields: Pair<Int, String>): Array<String> {
         val given = fields.toMap()
@@ -220,6 +233,16 @@ internal object BackupWork {
             read = null
         }
         return report
+    }
+
+    /** Settings closed for good: [BackupFiles.closed], forgetting the backup made and the one read once deleted. */
+    fun closed(context: Context, running: String?) {
+        val dir = context.cacheManager().value.backupAndRestore.dir
+        if (!BackupFiles.closed(dir, shared?.uuid, running)) return
+        made?.close()
+        made = null
+        read?.close()
+        read = null
     }
 
     /** Deletes the archives no screen needs, except one [running] work uses or a share target reads. */

@@ -19,10 +19,10 @@ CASES, RUST = _cases.CASES, _cases.RUST
 ROOT = importlib.import_module('settings_ui_mutation_cases.paths').ROOT
 import mutation_cases
 
-# Suites whose assertion failures count, besides the settingsui ones: the first screen a fresh activity opens, and
-# restoring's turn among the settings writes.
+# Suites whose assertion failures count, besides the settingsui ones: the first screen a fresh activity opens,
+# restoring's turn among the settings writes, and the backup files settings closed deletes.
 SUITES = ('TEST-*settingsui.Settings*Test.xml', 'TEST-*florisboard.app.SettingsEntryTest.xml',
-          'TEST-*advanced.BackupRestoreTurnTest.xml')
+          'TEST-*advanced.BackupRestoreTurnTest.xml', 'TEST-*advanced.BackupFilesTest.xml')
 
 
 def check_edits():
@@ -54,6 +54,7 @@ def run(output, name):
                                  '--tests', '*SettingsExtensionImportMatchTest',
                                  '--tests', '*SettingsExtensionEditorMatchTest', '--tests', '*SettingsFilesTest',
                                  '--tests', '*SettingsWritesTest', '--tests', '*SettingsEditAccessibilityTest', '--tests', '*BackupRestoreTurnTest',
+                                 '--tests', '*BackupFilesTest',
                                  '--tests', '*SettingsEntryTest'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
     failures = []
     xml = ROOT / 'app/build/test-results/testDebugUnitTest'

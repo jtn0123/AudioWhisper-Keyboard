@@ -116,7 +116,8 @@ questions on 2026-11-14, moved unchanged into a package of its own. `AcceptanceP
   the folder. One version closed settings there and stopped at `workspaces_left_nothing`; the test
   now leaves Restore with Back, as a person does. Compose's last Restore screen (42f209fca^)
   deleted its copy at the next start only, so this is not new. Whether closing settings should
-  delete it is a decision, owed below.
+  delete it is a decision, owed below. (Decided since: it does,
+  [restore-copy-on-close](restore-copy-on-close.md).)
 * **The emulator's clipboard held no clip but the test's.** Each run backed up one clip.
 
 ## Runs
@@ -192,4 +193,5 @@ at the first try and then `--verify`. The restore workspace in the app's cache w
 
 E19 is closed. No E row is new. One decision is owed, with no device check: whether closing
 settings while Restore shows should delete the copy Restore read, rather than leave it until the
-next backup or restore or the app's next start.
+next backup or restore or the app's next start. (Decided since: it does,
+[restore-copy-on-close](restore-copy-on-close.md).)

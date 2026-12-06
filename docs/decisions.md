@@ -1192,3 +1192,17 @@ the keyboard's first frame callback after that draw came 33 and 46 ms sooner and
 later. **Would change if** the rebuilds beside the background parse, 8 and 12 ms longer at the
 median here and within noise, grew past noise on a device with fewer cores. The list would then
 load at the open panel's first read.
+
+## Closing settings deletes Restore's copy (2026-12-06)
+
+Restore unpacks the archive it reads into `cache/backup-and-restore`. Settings closed while Restore
+showed kept that copy, a whole backup of the keyboard's settings, words and clips, until the next
+backup or restore or the app's next start, as Compose's Restore screen had kept its own until the
+next start. Nothing reads it once settings has closed, so it now goes when the settings activity
+finishes for good, not when it is recreated by a turn, and only while no file job runs, since a
+job may be using it; the next start's sweep still covers a close during one
+([restore-copy-on-close](restore-copy-on-close.md)). The archive last handed to a share target is
+kept, because the target may read it after settings closes. Decided on the owner's behalf;
+the owner can override it. **Would change if** the owner wants Restore's choice to survive a close,
+reopening settings on the backup it read; the copy would then stay until the next start, as
+before.
