@@ -601,3 +601,22 @@ val testTypingVerdict = tasks.register<Exec>("testTypingVerdict") {
         "-p", "test_typing_verdict.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testTypingVerdict) }
+
+// agent-device's and adb's own failures, ridden out (E30, E35, E40): scripts/render-benchmark/device_steady.py
+// and the UI transport over it drive an emulator, but their tests run on made-up failure texts.
+val testDeviceSteady = tasks.register<Exec>("testDeviceSteady") {
+    group = "verification"
+    description = "Runs the unit tests of the device checks' agent-device and adb retries."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_device_steady.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testDeviceSteady) }
+val testAgentTransport = tasks.register<Exec>("testAgentTransport") {
+    group = "verification"
+    description = "Runs the unit tests of the device checks' UI transport."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_agent_transport.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testAgentTransport) }

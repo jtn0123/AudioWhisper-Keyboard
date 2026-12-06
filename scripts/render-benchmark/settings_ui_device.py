@@ -7,8 +7,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import runpy
 import shlex
-import subprocess
 import time
 
 PKG = 'com.jtn0123.audiowhisper.keyboard'
@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('settings_device_baseline', ROOT / 'scripts/settings-device-baseline.py')
 BASELINE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BASELINE)
+# agent-device and adb calls that ride out the host's load and agent-device's own failures (E30, E35, E40).
+STEADY = runpy.run_path(str(Path(__file__).with_name('device_steady.py')))
 
 
 class SettingsDevice:
@@ -33,18 +35,18 @@ class SettingsDevice:
         self.baseline = Path(baseline).resolve()
         self.original = json.loads((self.baseline / 'baseline.json').read_text())
         self.serial = os.environ['ANDROID_SERIAL']
-        self.agent = os.environ['AGENT_DEVICE']
+        STEADY['command']()  # AGENT_DEVICE must name the device_open command
+        STEADY['report'](self.output)
         if self.serial == 'emulator-5554' or self.original['serial'] != self.serial:
             raise ValueError('This proof requires the owned aw_keyboard_ssd runtime')
         if self.adb('emu', 'avd', 'name').decode().splitlines()[0] != 'aw_keyboard_ssd':
             raise ValueError('This proof requires the aw_keyboard_ssd AVD')
 
     def adb(self, *args, input=None):
-        return subprocess.run(['adb', '-s', self.serial, *map(str, args)], input=input,
-                              capture_output=True, check=True, timeout=40).stdout
+        return STEADY['adb'](self.serial, *args, input=input, timeout=40)
 
     def ui(self, *args, json_result=False):
-        result = subprocess.run([self.agent, *map(str, args)], capture_output=True, text=True, timeout=60)
+        result = STEADY['agent'](args, timeout=60)
         if result.returncode:
             raise RuntimeError(result.stdout + result.stderr)
         return json.loads(result.stdout)['data'] if json_result else None
@@ -64,7 +66,7 @@ class SettingsDevice:
                 if len(p := line.split(';', 2)) == 3}
 
     def wait(self, check, message, timeout=12):
-        until = time.monotonic() + timeout
+        until = time.monotonic() + STEADY['stretch'](timeout)
         while time.monotonic() < until:
             value = check()
             if value:

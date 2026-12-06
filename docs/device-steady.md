@@ -1,0 +1,160 @@
+# Device checks that fail only on the keyboard's faults
+
+2026-12-06. Branch `owed/device-robust`, from be4e36b0c. E30, E35 and E40 recorded device steps
+that failed because of agent-device or a loaded host, not the keyboard. Each needed a person to
+read the error, reopen the session or retry, then run the step again. The device scripts now reach
+agent-device and adb through one helper, `scripts/render-benchmark/device_steady.py`. The helper
+rides out those failures and lets every other failure through as it came.
+
+1. [What failed](#what-failed)
+2. [What the helper does](#what-the-helper-does)
+3. [Where it is used](#where-it-is-used)
+4. [Host tests](#host-tests)
+5. [Breaks](#breaks)
+6. [On the device](#on-the-device)
+7. [What it does not cover](#what-it-does-not-cover)
+
+## What failed
+
+| Row | Failure | Seen at a load average of |
+|---|---|---:|
+| E30 | agent-device's `Android automation helper output could not be parsed` stopped a CPU trial, twice | 43 |
+| E30 | A UiAutomation connection that agent-device's snapshot helper left open kept the probe's accessibility service from binding, until the session was closed and opened again | unrecorded |
+| E35 | Android's *System UI isn't responding* dialog blocked a long press, and `alert dismiss` chose *Close app*, restarting System UI | 30 |
+| E40 | `am force-stop` timed out at 30 s, and at 150 s | 30 to 78, and 110 |
+
+The host has 18 cores, so these loads are 1.7 to 6.1 jobs a core.
+
+## What the helper does
+
+agent-device 0.21.41 states each of these failures in its own words, which the helper matches
+exactly:
+
+* **The parse error.** `Android automation helper output could not be parsed`, or the snapshot
+  helper's same message. agent-device raises it when its on-device helper exited cleanly but wrote
+  output it could not read. A helper that exits with an error says *failed before returning
+  parseable output* instead, which the helper does not match.
+* **A system dialog.** `Android system dialog is blocking <command>: Application Not Responding:
+  com.android.systemui`. Only System UI's dialog is answered. The keyboard not responding is the
+  keyboard's fault, and its dialog is left for the check to fail on. The dialog of the app the
+  session opened never reaches the helper: agent-device closes and relaunches that app itself.
+
+Each failure is retried at most once, and only when the retry is safe:
+
+* A command that only reads, or that ends the session (`snapshot`, `screenshot`, `get`, `is`,
+  `appstate`, `close`), runs once more.
+* A command that changes the screen runs once more only if agent-device's summary says it was
+  *Not dispatched.* If the command may have reached the device, running it again could type a key
+  twice, so the failure is returned as it came.
+* Before any retry after System UI's dialog, the helper chooses **Wait** on it with
+  `find id android:id/aerr_wait click`. That id is the Wait button in Android's ANR dialog; *Close
+  app* is `aerr_close`. agent-device's `alert accept` and `alert dismiss` choose only from their
+  own lists of labels, and *Wait* is in neither. `find` is not one of the commands agent-device
+  refuses while a system dialog shows. If Wait cannot be chosen, the helper fails and closes
+  nothing.
+
+It also handles three things outside agent-device's errors:
+
+* **force-stop.** An `am force-stop` that times out runs once more, since a second stop is the
+  same stop. Any other adb timeout is raised at once.
+* **Timeouts.** Every timeout the helper is given, and the waits in `a11y_device.py` and
+  `settings_ui_device.py`, are stretched by the 1-minute load average per core. The stretch is
+  never below 1 and never above 8. At E40's 110 on this host a 30 s force-stop gets 183 s.
+* **A held UiAutomation connection.** `a11y_device.py`'s `services()` waits for the accessibility
+  service to bind. If the wait fails and `dumpsys accessibility` lists a *Ui Automation*
+  connection, it closes the agent-device session and waits once more. The script's next launch
+  goes through agent-device's `open`, which opens the session again. Without that connection, an
+  unbound service is still a failure.
+
+`cpu-trials.py` adds one more layer. A trial that agent-device stopped in a way the helper could not
+safely retry runs once more, in a new folder `<trial>-again`. An existing folder of that name is
+refused. A trial stopped by anything else, the keyboard included, is not run again. Neither is a
+trial that failed after the helper had already recovered.
+
+Each retry, each failure not retried, each Wait and each trial run again is written to
+`device-events.jsonl` in the run's output folder, and to standard error, as an event name such as
+`retry:helper_output_unparsed`, `no-retry:system_ui_anr`, `wait:system_ui_anr`,
+`retry:force_stop_timeout`, `retry:ui_automation_held` or `retry:trial`. A command's arguments and
+output are never written: a `fill` carries the text typed.
+
+## Where it is used
+
+Run as a program, the helper takes the place of agent-device. It reads the real command from
+`AGENT_DEVICE`, which must be the `device_open` command and not the helper itself, and passes the
+arguments, output and exit code through. Loaded with `runpy`, it gives `agent()`, `adb()`,
+`stretch()` and `record()`.
+
+| Script | How |
+|---|---|
+| `agent-ui.py` | `run()`, and through it every launch and touch `a11y_device.py` sends while `AGENT_DEVICE` is set |
+| `a11y_device.py` | the run's report, the stretched waits, the held-UiAutomation retry |
+| `run.sh` | an agent-device command given to it is set as `AGENT_DEVICE`, and the helper runs in its place |
+| `cpu-trials.py` | the trial run again |
+| `settings_ui_device.py` | its agent-device calls, its adb calls and its waits; every settings device runner loads it |
+| `store-session.py`, `theme-timing.py` | their adb calls |
+| `rebuild-timing.py` | its adb calls and its presses; `switch-cost.py` and `switch-trace.py` use both |
+| `reader-ui.py`, `dirty-vs-full.py`, `reshow.py`, `view-root-device.py`, `input-glide.py` | the helper's path as the agent-device command |
+
+`dictation-ui.py`, `gestures.py`, `panels.py`, `panel-visuals.py`, `visuals.py`, `nlp.py`,
+`chrome.py` and `clipboard-gif.py` take the agent-device command as an argument. Pass them the
+helper's path, with `AGENT_DEVICE` set to the `device_open` command.
+
+## Host tests
+
+`scripts/render-benchmark/test_device_steady.py` has 31 tests. They run agent-device's failures
+as synthetic error text and the host's load as a patched `os.getloadavg`, so no device or
+agent-device is needed. `:app:testDeviceSteady` runs them under `test`. `test_agent_transport.py`'s
+4 tests of `agent-ui.py`, which no task ran before, now run under `test` too, as
+`:app:testAgentTransport`.
+
+| Class | Tests | Asserts |
+|---|---:|---|
+| `Retries` | 7 | a read that could not be parsed, and a press *Not dispatched.*, run once more; a press that may have reached the device, or whose dispatch is not stated, does not; a second failure is returned; every other failure and every success comes back as it came |
+| `SystemUiNotResponding` | 5 | Wait is chosen, by `aerr_wait` and never `aerr_close`, before a retry and also when there is none; a Wait that cannot be chosen fails; the keyboard's own dialog is not answered |
+| `Load` | 5 | a host at one job a core or less keeps each timeout; above that, timeouts stretch by the load a core, up to 8 times; no timeout stays none; agent-device gets the stretched timeout |
+| `Adb` | 5 | a force-stop that timed out runs once more, in either form; twice, it raises; any other timeout raises at once; adb gets the stretched timeout and the caller's arguments |
+| `Report` | 2 | the report holds event names and none of the command; `report()` points this process and its children at the run's folder |
+| `Command` | 2 | run as agent-device, it passes output and exit code through; `AGENT_DEVICE` naming the helper is refused |
+| `UiAutomationHeld` | 2 | a held connection is closed and the bind waited for again; without one, the unbound service fails |
+| `TrialRunAgain` | 3 | a trial agent-device stopped runs again in a new folder; one the keyboard failed does not, nor one that failed after agent-device had recovered |
+
+## Breaks
+
+Each break was made by hand in the staged helper or a script it changed, the tests were run, and
+`git checkout --` restored the file. All 11 were caught. The tree matched the index afterwards.
+
+| Break | Fault | Failures | Errors |
+|---|---|---:|---:|
+| `parse-text` | the parse error's wording not matched | 4 | 1 |
+| `always-retry` | a screen-changing command retried whatever its dispatch | 0 | 3 |
+| `no-wait` | no Wait before the retry | 2 | 1 |
+| `close-app` | `aerr_close` chosen | 1 | 0 |
+| `any-anr` | any app's dialog answered | 0 | 1 |
+| `no-stretch` | timeouts not stretched | 4 | 0 |
+| `no-cap` | the stretch not capped | 1 | 0 |
+| `any-timeout` | any adb timeout retried | 0 | 1 |
+| `args-in-report` | the command's arguments written to the report | 3 | 0 |
+| `no-close` | the held UiAutomation connection not closed | 1 | 0 |
+| `rerun-any` | a trial run again on any failure | 2 | 0 |
+
+## On the device
+
+Owed. emulator-5556 was in use for the lead's gate when this was written. Two things need it:
+
+* Choosing Wait with `find id android:id/aerr_wait click` while System UI's dialog blocks every
+  touch. This is the one step whose working the host tests take on trust.
+* One real run through the helper, with its report read.
+
+## What it does not cover
+
+* **The parse error's cause.** It is agent-device's, and was not reproduced with `--debug`. A
+  trial it stops is now run again, but a script that is not `cpu-trials.py` still fails on a
+  screen-changing command that may have been dispatched.
+* **A load threshold.** No script refuses to start on a loaded host. Stretched timeouts let the
+  steps finish, but timings measured on such a host are slower: E28 and E70 already require a
+  quiet host for the CPU gate.
+* **The device hub.** `device_screenshot` failing with *The device hub could not complete the
+  request* (E40) is the T3 tool's, not a script's.
+* **A tap held long by the load.** In E40's rebuild timings at about 80, a tap on the language key
+  landed as a long press and opened Android's keyboard picker. It was dispatched, so it is not
+  retried, and the picker is not an ANR dialog.

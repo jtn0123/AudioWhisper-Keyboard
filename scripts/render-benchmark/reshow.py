@@ -25,7 +25,6 @@ drawn: that trial passes if they still match, and prints as kept. Coordinates ar
 not exist yet.
 """
 import json
-import os
 import re
 import runpy
 import subprocess
@@ -101,7 +100,7 @@ def main():
     if out.exists():
         raise SystemExit("refusing to overwrite " + str(out))
     paths = sys.argv[2:] or ["self", "back", "outside", "switch"]
-    agent = os.environ["AGENT_DEVICE"]
+    agent = api["steady"]["path"]()  # agent-device, riding out its own failures (E30, E35)
     device = api["Device"](out)
     original = device.original_accessibility()
     results = []

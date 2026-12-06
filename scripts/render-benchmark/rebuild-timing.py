@@ -14,7 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
+import runpy
 import time
 
 FRAME = re.compile(r"frame draw_ns=(\d+) post_ns=(\d+) touch_ns=(\d+)")
@@ -22,6 +22,8 @@ FRAME = re.compile(r"frame draw_ns=(\d+) post_ns=(\d+) touch_ns=(\d+)")
 KEYS = {"mode": (89, 2198), "subtype": (335, 2198)}
 # Touches closer together than this belong to one tap.
 TAP_NS = 400_000_000
+# agent-device and adb calls that ride out the host's load and agent-device's own failures (E30, E35, E40).
+STEADY = runpy.run_path(str(Path(__file__).with_name("device_steady.py")))
 # Long enough for the press and the release to draw apart, well short of a long press.
 HOLD_MS = 100
 
@@ -30,13 +32,13 @@ def adb(*args):
     serial = os.environ["ANDROID_SERIAL"]
     if serial == "emulator-5554":
         raise ValueError("Reserved emulator")
-    return subprocess.run(["adb", "-s", serial, *args], check=True, capture_output=True, text=True,
-                          timeout=150).stdout
+    return STEADY["adb"](serial, *args, text=True, timeout=150)
 
 
 def press(x, y):
-    subprocess.run([os.environ["AGENT_DEVICE"], "press", str(x), str(y), "--hold-ms", str(HOLD_MS)], check=True,
-                   capture_output=True, timeout=120)
+    result = STEADY["agent"](("press", x, y, "--hold-ms", HOLD_MS), timeout=120)
+    if result.returncode:
+        raise RuntimeError(result.stderr)
 
 
 def frames():

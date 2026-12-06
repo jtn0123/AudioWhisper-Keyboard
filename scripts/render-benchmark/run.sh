@@ -3,7 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 agent="${1:?usage: run.sh AGENT_DEVICE_COMMAND-or-adb compose-rust-or-hybrid}"
-if [ "$agent" = adb ]; then agent="$PWD/scripts/render-benchmark/adb-input.sh"; fi
+steady="$PWD/scripts/render-benchmark/device_steady.py"
+if [ "$agent" = adb ]; then
+    agent="$PWD/scripts/render-benchmark/adb-input.sh"
+elif [ "$agent" != "$steady" ]; then
+    # Every call then rides out agent-device's own failures, retried only when that is safe
+    # (device_steady.py, E30 and E35).
+    export AGENT_DEVICE="$agent"
+    agent="$steady"
+fi
 renderer="${2:?renderer required}"
 case "$renderer" in compose|rust|hybrid) ;; *) echo "Expected compose, rust or hybrid" >&2; exit 1 ;; esac
 : "${ANDROID_SERIAL:?Set ANDROID_SERIAL to the device_open emulator serial}"

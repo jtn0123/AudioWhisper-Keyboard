@@ -2,7 +2,9 @@
 
 Run with python3 -I. Needs ANDROID_SERIAL (the dedicated emulator) and AGENT_DEVICE (the exact
 device_open command); every UI action goes through it. Each trial lands in its own new folder
-under OUTPUT; an existing folder is never reused. Saves only numeric timings and digests.
+under OUTPUT; an existing folder is never reused, and a trial agent-device stopped is run once
+more in a new FOLDER-again. Saves only numeric timings and digests, and in device-events.jsonl
+the names of agent-device's failures ridden out.
 """
 import argparse
 import json
@@ -14,6 +16,7 @@ import subprocess
 import time
 
 api = runpy.run_path(str(Path(__file__).with_name("a11y_device.py")))
+steady = api["steady"]
 summary = runpy.run_path(str(Path(__file__).with_name("summarize.py")))
 TAGS = ("aw-render", "aw-compose", "aw-profile", "aw-hybrid", "aw-emoji")
 # run.sh's exit when its digests differ only by stalled touches (typing_verdict.py, E29).
@@ -61,6 +64,28 @@ def record(agent, renderer, folder):
             for name, value in digests.items()} | {"expected_text": code == 0}
 
 
+def attempt(device, agent, renderer, original, trial, folder):
+    """One trial, and once more in a folder of its own when agent-device failed in a way it could
+    not safely retry itself (device_steady.py, E30 and E35): never when the keyboard failed."""
+    before = transport()
+    try:
+        prepare(device, renderer, original, trial)
+        return folder, record(agent, renderer, folder)
+    except RuntimeError:
+        if transport() == before:
+            raise
+    steady["record"]("retry:trial")
+    again = folder.with_name(folder.name + "-again")
+    if again.exists():
+        raise RuntimeError("Refusing to overwrite " + str(again))
+    prepare(device, renderer, original, trial)
+    return again, record(agent, renderer, again)
+
+
+def transport():
+    return sum(event.startswith("no-retry:") for event in steady["events"]())
+
+
 def summarize(folder, renderer):
     if renderer == "rust":
         result = summary["native"](folder / "rust-timing.log")
@@ -96,9 +121,9 @@ def main():
                 folder = device.output / (renderer + "-" + str(trial))
                 if folder.exists():
                     raise RuntimeError("Refusing to overwrite " + str(folder))
-                prepare(device, renderer, original, trial)
-                digests = record(agent, renderer, folder)
-                results[renderer + "-" + str(trial)] = summarize(folder, renderer) | {"digests": digests}
+                folder, digests = attempt(device, agent, renderer, original, trial, folder)
+                results[renderer + "-" + str(trial)] = summarize(folder, renderer) | {
+                    "digests": digests, "folder": folder.name}
                 device.save("timings.json", results)
                 print(renderer, trial, "done", flush=True)
     finally:

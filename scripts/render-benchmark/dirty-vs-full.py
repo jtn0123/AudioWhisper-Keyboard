@@ -7,7 +7,6 @@ disposable editor, then screenshots. Hiding and reshowing the keyboard gives it 
 drawn whole; a second screenshot follows, and the keyboard rows of the two are compared. Saves the
 two PNGs and prints numbers only. OUTPUT must not exist yet.
 """
-import os
 import re
 import runpy
 import struct
@@ -66,7 +65,7 @@ def main():
     out = Path(sys.argv[1])
     if out.exists():
         raise SystemExit("refusing to overwrite " + str(out))
-    agent = os.environ["AGENT_DEVICE"]
+    agent = api["steady"]["path"]()  # agent-device, riding out its own failures (E30, E35)
     device = api["Device"](out)
     original = device.original_accessibility()
     try:

@@ -9,6 +9,7 @@ import uuid
 import runpy
 
 agent_ui = runpy.run_path(str(Path(__file__).with_name('agent-ui.py')))
+steady = agent_ui['steady']
 
 PKG = "com.jtn0123.audiowhisper.keyboard"
 PROBE = "com.jtn0123.renderprobe"
@@ -23,6 +24,7 @@ class Device:
             raise ValueError("Reserved emulator")
         self.output = Path(output)
         self.output.mkdir(parents=True, exist_ok=True)
+        steady['report'](self.output)
 
     def adb(self, *args):
         return subprocess.check_output(["adb", "-s", self.serial, *map(str, args)], text=True)
@@ -39,7 +41,7 @@ class Device:
         (self.output / name).write_text(json.dumps(value, indent=2) + "\n")
 
     def wait(self, check, message, timeout=10):
-        deadline = time.monotonic() + timeout
+        deadline = time.monotonic() + steady['stretch'](timeout)
         while time.monotonic() < deadline:
             result = check()
             if result:
@@ -63,9 +65,20 @@ class Device:
         self.shell("settings", "put", "secure", "enabled_accessibility_services", component)
         self.shell("settings", "put", "secure", "accessibility_enabled", 1)
         label = "Renderer probe" if component == SERVICE else "TalkBack"
-        self.wait(lambda: any("Bound services:" in line and "label=" + label in line
-                             for line in self.shell("dumpsys", "accessibility").splitlines()),
-                  "Accessibility service did not bind")
+        def bound():
+            return any("Bound services:" in line and "label=" + label in line
+                       for line in self.shell("dumpsys", "accessibility").splitlines())
+        try:
+            self.wait(bound, "Accessibility service did not bind")
+        except RuntimeError:
+            held = steady['UI_AUTOMATION'] in self.shell("dumpsys", "accessibility")
+            if not os.environ.get('AGENT_DEVICE') or not held:
+                raise
+            # agent-device's snapshot helper can be left holding UiAutomation, which keeps every
+            # accessibility service unbound until its session closes (E30). The next open reopens it.
+            agent_ui['run']('close')
+            steady['record']('retry:ui_automation_held')
+            self.wait(bound, "Accessibility service did not bind")
 
     def mute(self):
         self.shell("cmd", "notification", "set_dnd", "off")

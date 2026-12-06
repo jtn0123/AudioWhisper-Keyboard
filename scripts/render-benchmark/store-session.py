@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import shlex
 import subprocess
 import sys
@@ -28,6 +29,8 @@ PKG = 'com.jtn0123.audiowhisper.keyboard'
 IME = PKG + '/dev.patrickgold.florisboard.FlorisImeService'
 FIXTURE = Path(__file__).resolve().with_name('store-fixture')
 NAMES = ('learned-words.txt', 'kept-as-typed.txt')
+# adb calls with timeouts stretched by the host's load, a timed-out force-stop retried (E40).
+STEADY = runpy.run_path(str(Path(__file__).with_name('device_steady.py')))
 STATES = ('fixture', 'device')
 ENCLOSING = 'AW_DICTIONARY_STATE'
 ABSENT = 'absent'
@@ -65,8 +68,7 @@ class Stores:
         self.record = {}
 
     def adb(self, *args, **kwargs):
-        return subprocess.run(['adb', '-s', self.serial, *args], check=True,
-                              capture_output=True, timeout=30, **kwargs).stdout
+        return STEADY['adb'](self.serial, *args, timeout=30, **kwargs)
 
     def run_as(self, script, **kwargs):
         return self.adb('shell', 'run-as ' + PKG + ' sh -c ' + shlex.quote(script), **kwargs)

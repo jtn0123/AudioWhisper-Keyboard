@@ -6,7 +6,6 @@ canonical-state wrapper. The old/new APK choice belongs to install-dev.sh, outsi
 """
 import argparse
 import json
-import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -93,7 +92,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
-    agent = os.environ['AGENT_DEVICE']
+    agent = api['steady']['path']()  # agent-device, riding out its own failures (E30, E35)
     for renderer in ('compose', 'rust'):
         with stores['fixture_session'](args.output / (renderer + '-stores')):
             replay(args.output / renderer, renderer, agent)

@@ -1,0 +1,138 @@
+#!/usr/bin/env -S python3 -I -B
+"""agent-device and adb calls that ride out failures of the host and of agent-device itself, so a
+device check fails only on the keyboard's own faults (E30, E35, E40; docs/device-steady.md).
+
+Run this file as the agent-device command, with the device_open command in AGENT_DEVICE: it passes
+its arguments, output and exit code through. Or load it with runpy and call agent() and adb().
+
+* agent-device's "helper output could not be parsed" is retried once, and so is a command that
+  System UI's "isn't responding" dialog blocked, after choosing Wait on the dialog, never Close app.
+  Nothing else is retried. A command that changes the screen is retried only when agent-device says
+  it was not dispatched: one that may have reached the device could type a key twice.
+* A force-stop that times out is retried once, since a second stop is the same stop.
+* Every timeout is stretched by the host's load average per core, from 1 to 8 times.
+* Each retry, and each of those failures not retried, is added to AW_DEVICE_EVENTS, the run's
+  report, as an event name: never a command's arguments or output.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+SELF = Path(__file__).resolve()
+UNPARSED = re.compile(r'Android (?:automation|snapshot) helper output could not be parsed')
+SYSTEM_UI_ANR = re.compile(r'Android system dialog is blocking [\w-]+: Application Not Responding: '
+                           r'com\.android\.systemui\b')
+NOT_DISPATCHED = 'Not dispatched.'
+# Commands that only read, or end the session: a second run changes nothing on the screen.
+READS = frozenset({'snapshot', 'screenshot', 'get', 'is', 'appstate', 'close'})
+# Android's id for the ANR dialog's Wait button (app_anr_dialog.xml); Close app is aerr_close.
+# agent-device's alert accept and dismiss pick only from their own labels, and Wait is not one.
+WAIT = ('find', 'id', 'android:id/aerr_wait', 'click')
+MAX_STRETCH = 8.0
+# What dumpsys accessibility lists while a UiAutomation connection is held, keeping every
+# accessibility service unbound (E30).
+UI_AUTOMATION = 'Ui Automation'
+
+
+def stretch(seconds):
+    """seconds times the 1-minute load average per core, at least once and at most MAX_STRETCH."""
+    if seconds is None:
+        return None
+    load = os.getloadavg()[0] / (os.cpu_count() or 1)
+    return seconds * min(MAX_STRETCH, max(1.0, load))
+
+
+def record(event):
+    print('device event: ' + event, file=sys.stderr, flush=True)
+    path = os.environ.get('AW_DEVICE_EVENTS')
+    if path:
+        with open(path, 'a') as report:
+            report.write(json.dumps({'event': event}) + '\n')
+
+
+def report(output):
+    """Make output/device-events.jsonl this run's report, for this process and the ones it starts."""
+    os.environ['AW_DEVICE_EVENTS'] = str(Path(output).resolve() / 'device-events.jsonl')
+
+
+def events():
+    path = os.environ.get('AW_DEVICE_EVENTS')
+    if not path or not Path(path).exists():
+        return []
+    return [json.loads(line)['event'] for line in Path(path).read_text().splitlines()]
+
+
+def cause(text):
+    if UNPARSED.search(text):
+        return 'helper_output_unparsed'
+    if SYSTEM_UI_ANR.search(text):
+        return 'system_ui_anr'
+    return None
+
+
+def command():
+    """The device_open command. AGENT_DEVICE must not name this file, which would call itself."""
+    real = os.environ['AGENT_DEVICE']
+    if Path(real).resolve() == SELF:
+        raise RuntimeError('AGENT_DEVICE must be the device_open command, not ' + SELF.name)
+    return real
+
+
+def path():
+    """This file, to run in place of agent-device; fails at once when AGENT_DEVICE is unset."""
+    command()
+    return str(SELF)
+
+
+def run(argv, timeout):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=stretch(timeout))
+
+
+def agent(args, timeout=None):
+    """Run agent-device, and once more when it fails in one of the ways above."""
+    args = list(map(str, args))
+    result = run([command(), *args], timeout)
+    text = result.stdout + result.stderr
+    found = cause(text) if result.returncode else None
+    if not found:
+        return result
+    if found == 'system_ui_anr':
+        choose_wait(timeout)
+    if args[0] not in READS and NOT_DISPATCHED not in text:
+        record('no-retry:' + found)
+        return result
+    record('retry:' + found)
+    return run([command(), *args], timeout)
+
+
+def choose_wait(timeout):
+    result = run([command(), *WAIT], timeout)
+    if result.returncode:
+        raise RuntimeError("Wait could not be chosen on System UI's dialog: " + result.stderr)
+    record('wait:system_ui_anr')
+
+
+def adb(serial, *args, timeout=30, **kwargs):
+    """adb's stdout. A force-stop that times out is run once more; any other timeout is raised."""
+    argv = ['adb', '-s', serial, *map(str, args)]
+    try:
+        return subprocess.run(argv, capture_output=True, check=True, timeout=stretch(timeout), **kwargs).stdout
+    except subprocess.TimeoutExpired:
+        if ' '.join(map(str, args)).split()[:3] != ['shell', 'am', 'force-stop']:
+            raise
+    record('retry:force_stop_timeout')
+    return subprocess.run(argv, capture_output=True, check=True, timeout=stretch(timeout), **kwargs).stdout
+
+
+def main(args):
+    result = agent(args)
+    sys.stdout.write(result.stdout)
+    sys.stderr.write(result.stderr)
+    return result.returncode
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

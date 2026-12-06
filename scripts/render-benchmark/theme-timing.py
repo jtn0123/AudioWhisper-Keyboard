@@ -15,9 +15,11 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
+import runpy
 import time
 
+# adb calls with timeouts stretched by the host's load (E40).
+STEADY = runpy.run_path(str(Path(__file__).with_name("device_steady.py")))
 TAG = "aw-theme-timing"
 LINE = re.compile(r"^\s*(\d+\.\d+)\s+\d+\s+\d+\s+\w\s+(\S+)\s*:\s*(\S+)")
 
@@ -26,8 +28,7 @@ def adb(*args):
     serial = os.environ["ANDROID_SERIAL"]
     if serial == "emulator-5554":
         raise ValueError("Reserved emulator")
-    return subprocess.run(["adb", "-s", serial, *args], check=True, capture_output=True, text=True,
-                          timeout=150).stdout
+    return STEADY["adb"](serial, *args, text=True, timeout=150)
 
 
 def events():

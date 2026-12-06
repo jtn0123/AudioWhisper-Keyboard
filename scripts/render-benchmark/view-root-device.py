@@ -14,7 +14,6 @@ Settings, the system's state and accessibility are put back as view-root-diff.py
 import argparse
 import io
 import json
-import os
 import runpy
 import subprocess
 import time
@@ -32,7 +31,8 @@ STRIPES = {'day': (b'\xff\xa0\x40', b'\xff\xf0\xd0'), 'night': (b'\x20\x40\xa0',
 
 
 def agent(*args, background=False):
-    command = [os.environ['AGENT_DEVICE'], *map(str, args)]
+    # agent-device, riding out its own failures (E30, E35).
+    command = [diff['api']['steady']['path'](), *map(str, args)]
     if background:
         return subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)

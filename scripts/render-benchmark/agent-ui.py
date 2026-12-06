@@ -1,11 +1,13 @@
 """Optional T3-bound UI transport. Never return UI text to fixture logs."""
-import os
-import subprocess
+from pathlib import Path
+import runpy
+
+steady = runpy.run_path(str(Path(__file__).with_name('device_steady.py')))
 
 
 def run(*args):
-    command = os.environ['AGENT_DEVICE']
-    result = subprocess.run([command, *map(str, args)], capture_output=True, text=True, timeout=90)
+    # Retried only on agent-device's own failures (device_steady.py, E30 and E35).
+    result = steady['agent'](args, timeout=90)
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
     return ''
