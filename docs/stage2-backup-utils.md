@@ -142,6 +142,9 @@ preference values/store hashes. Compare a generated incompatible archive's messa
 the pre-change build. Check MIME/locale/ref behavior on Android. Restore prototype off,
 Always day + Floris Day, canonical stores, original preferences/accessibility/permissions;
 scan final logcat and close with `shutdown: true`. None of these is claimed by JVM proof.
+The SAF round trip, the incompatible archive and the utilities passed on 2026-11-14
+([below](#fresh-ssd-acceptance-2026-11-14)), and again on the Rust Back up and Restore
+screens on 2026-12-06, E19 ([backup-restore-device](backup-restore-device.md)).
 
 ## Restored mutations
 

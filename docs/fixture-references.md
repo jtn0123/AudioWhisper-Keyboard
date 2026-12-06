@@ -53,6 +53,10 @@ on the class named. Most are defined on a supertype, and that comparison could n
    well. The renderer's instrumentation has two modes, `-e boundaries` and `-e a1`, that replay the
    suggest fixture's tests, and they run only on the build that sets both (stage2-consolidation,
    [C3](stage2-consolidation.md#c3-retain-the-measured-android-traversal-boundary)).
+   So code two fixtures call belongs in a package of neither's: the settings fixture's calls
+   into `render.AcceptanceProbe` went unchecked while R8 removed what they called (E19,
+   [backup-restore-device](backup-restore-device.md#what-the-device-showed)). They are in
+   `acceptance.UtilityCases` now.
 
 | Fixture | Entry classes |
 | --- | --- |
