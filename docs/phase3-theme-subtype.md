@@ -781,7 +781,7 @@ main's (two `r`s typed as `4`), not the final build's.
 The trace for E44 found what E29 had been missing on the emulator: agent-device's injector
 delivers a press's DOWN and UP each late by its own amount, so its 100 ms presses reached the
 keyboard as holds of 22 to 374 ms, 300 ms or more on 4 of 80. A hold past the long-press delay
-(300 ms by default) is a long press. [E29](owed-checks.md) has the details.
+(300 ms by default) is a long press. [E29](typing-stalls.md) has the details.
 
 **Probes**, on the final build:
 

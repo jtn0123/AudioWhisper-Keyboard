@@ -471,7 +471,8 @@ Every run in the table typed the expected text: the 300 typed units (`809d588b�
 with the popup (`c14d19d2…`). The bubble changes no typed text. Runs whose text differed were
 discarded: two of the earlier `run.sh` runs (one after run where the emulator stretched two
 35 ms taps past the 300 ms long-press delay, and one before run with no tap over 287 ms), and six
-of the ten gate trials, on main and the kept image alike, cause unknown (E29).
+of the ten gate trials, on main and the kept image alike, cause unknown (E29; since 2026-12-06,
+[typing-stalls](typing-stalls.md): taps typed as their long-press hints).
 
 The kept image costs a press what main's press costs, plus about 0.12 ms. Vello repaints only the
 pressed key's box, as on main (encoding 0.26 ms and raster 0.52–0.54 ms, against main's

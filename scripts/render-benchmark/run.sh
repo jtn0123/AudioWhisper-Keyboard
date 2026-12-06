@@ -29,8 +29,29 @@ mute_stream() {
 : > "$output/host-muting.log"
 for stream in 1 2 3 5; do mute_stream "$stream" 0; done
 mute_stream 4 1
+# The probe's edit trace times each unit's arrival in the field (numbers only, never the text), so
+# typing_verdict.py can tell a tap typed as a long press from a wrong key (E29).
+edit_trace() {
+    local request
+    request=$(python3 -I -c 'import uuid; print(uuid.uuid4().hex)')
+    adb shell am broadcast -a com.jtn0123.renderprobe.EDITS -p com.jtn0123.renderprobe \
+        --es operation "$1" --es request "$request" > /dev/null
+    for _ in $(seq 50); do
+        if adb shell run-as com.jtn0123.renderprobe cat files/edits.json > "$2" 2> /dev/null \
+            && grep -q "\"request\":\"$request\"" "$2"; then return 0; fi
+        sleep 0.2
+    done
+    echo "The probe did not answer the edit trace request" >&2
+    exit 1
+}
+edit_trace clear "$output/$renderer-cleared-edits.json"
 adb logcat -d -s AndroidRuntime:E > "$output/$renderer-before-runtime.log"
 adb logcat -c
+# Stream the typing's frames: a 256 KiB log buffer, aw_keyboard's, keeps only the last ~100 of them,
+# and typing_verdict.py needs every press's stamp.
+adb logcat -s aw-render:D aw-compose:D aw-profile:D AndroidRuntime:E > "$output/$renderer-typing-timing.log" &
+stream=$!
+trap 'kill "$stream" 2> /dev/null || true' EXIT
 positions=("60 1750" "165 1750" "275 1750" "380 1750" "110 1900" "215 1900" "325 1900" "435 1900" "220 2060" "325 2060" "435 2060" "540 2060")
 batch=0
 for position in "${positions[@]}"; do
@@ -41,7 +62,9 @@ for position in "${positions[@]}"; do
     batch=$((batch + 1))
 done
 adb shell run-as com.jtn0123.renderprobe cat files/digest.json > "$output/$renderer-typing-digest.json"
-adb logcat -d -s aw-render:D aw-compose:D aw-profile:D AndroidRuntime:E > "$output/$renderer-typing-timing.log"
+kill "$stream"
+wait "$stream" 2> /dev/null || true
+edit_trace publish "$output/$renderer-typing-edits.json"
 adb shell dumpsys gfxinfo com.jtn0123.audiowhisper.keyboard reset > /dev/null
 for _ in 1 2 3 4 5 6 7 8; do
     "$agent" longpress 275 1750 500 > /dev/null
@@ -58,13 +81,7 @@ if grep -Eq 'FATAL|AndroidRuntime|draw_error|post_error|hybrid_draw_error' "$out
     echo "Runtime failure; inspect $output/$renderer-timing.log" >&2
     exit 1
 fi
-python3 -I - "$output/$renderer-typing-digest.json" "$output/$renderer-popup-final-digest.json" <<'CHECK'
-import json, sys
-expected = [(300, "809d588bf48a1e900159a2692fc202c6a7d10d95dfdcc48767851aaa041ef7d3"),
-            (308, "c14d19d26f290a2478c424ae4fb4a4f28f538a5677f12491d526554126cbc555")]
-for path, (length, digest) in zip(sys.argv[1:], expected):
-    actual = json.load(open(path))
-    if {key: actual[key] for key in ("utf16_units", "sha256")} != {"utf16_units": length, "sha256": digest}:
-        raise SystemExit("Benchmark digest mismatch: " + path)
-CHECK
+# Exits 3 when the digests differ only by stalled touches (E29), 1 for a wrong key or anything else;
+# either way the reason is in $renderer-typing-verdict.json.
+python3 -I -B scripts/render-benchmark/typing_verdict.py "$output" "$renderer"
 printf 'Recorded %s: 300 key presses and 8 popup holds.\n' "$renderer"

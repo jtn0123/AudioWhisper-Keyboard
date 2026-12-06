@@ -590,3 +590,14 @@ val testViewRootSystem = tasks.register<Exec>("testViewRootSystem") {
         "-p", "test_view_root_system.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testViewRootSystem) }
+
+// Why a typing trial typed another digest (E29): scripts/render-benchmark/typing_verdict.py reads a
+// trial's digests, frame log and edit trace, so its tests run on synthetic ones and need no device.
+val testTypingVerdict = tasks.register<Exec>("testTypingVerdict") {
+    group = "verification"
+    description = "Runs the unit tests of the typing trials' verdict."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_typing_verdict.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testTypingVerdict) }

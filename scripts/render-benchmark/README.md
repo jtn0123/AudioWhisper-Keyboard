@@ -60,6 +60,10 @@ installation and benchmark invocation. Never borrow another session's emulator.
    presses 300 keys (35 ms hold, 85 ms gap), then holds `e` eight times for 500 ms. Compare both
    digest files between renderers. The default long-press selection is the number hint; inspect
    and select the accent choices separately. This script does not prove general input parity.
+   When a digest differs, `typing_verdict.py` says why in `<renderer>-typing-verdict.json`, from
+   the digests, the frame log's touch stamps and the probe's edit trace, never the text: taps that
+   reached the keyboard as long presses and typed their hints, or holds that reached it as taps
+   (stalled touches, E29; `run.sh` exits 3), a wrong key, or dropped presses (exits 1).
 
 6. Capture light/dark screenshots through agent-device with an empty editor. Appearance
    changes recreate the probe activity and the IME surface: wait for that transition,

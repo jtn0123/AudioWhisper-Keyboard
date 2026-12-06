@@ -16,6 +16,8 @@ import time
 api = runpy.run_path(str(Path(__file__).with_name("a11y_device.py")))
 summary = runpy.run_path(str(Path(__file__).with_name("summarize.py")))
 TAGS = ("aw-render", "aw-compose", "aw-profile", "aw-hybrid", "aw-emoji")
+# run.sh's exit when its digests differ only by stalled touches (typing_verdict.py, E29).
+STALLED = 3
 
 
 def tags(device, profile):
@@ -47,6 +49,9 @@ def record(agent, renderer, folder):
     whose committed text differs on current main, so its digests are recorded, not enforced."""
     code = subprocess.call(["scripts/render-benchmark/run.sh", agent, renderer, str(folder)])
     timing = folder / (renderer + "-timing.log")
+    verdict = folder / (renderer + "-typing-verdict.json")
+    if code == STALLED and renderer == "rust" and verdict.exists():
+        raise RuntimeError("Stalled touches, not a wrong key (E29); the verdict is in " + str(verdict))
     if code and (renderer == "rust" or not timing.exists()
                  or re.search(r"FATAL|AndroidRuntime|draw_error|post_error", timing.read_text())):
         raise RuntimeError("Trial failed: " + str(folder))

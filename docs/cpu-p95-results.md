@@ -245,7 +245,9 @@ putting the 46,306 back. Each column is its own median, so they need not add up.
 
 **Trials thrown out.** Of the ten trials that reached the typed-text check, six failed it, on main
 and the branch alike: 300 units with the wrong digest, cause unknown (owed: E29 in
-[owed checks](owed-checks.md#emulator-checks-the-docs-owe)). One stopped on an agent-device
+[owed checks](owed-checks.md#emulator-checks-the-docs-owe); since 2026-12-06,
+[typing-stalls](typing-stalls.md): taps typed as their long-press hints because agent-device
+delivered their releases late). One stopped on an agent-device
 error (E30). Their folders are kept beside the four above. An earlier attempt
 (`build/cpu-p95/press-bubble-cache/`) never typed: agent-device's snapshot helper, left
 running by earlier recordings, kept the probe's accessibility service from binding until the
