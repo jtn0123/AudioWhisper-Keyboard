@@ -85,6 +85,12 @@ The time dialog and the colour picker size their own content and are not changed
 On the old code the test fails at the card's top. With the old 52 dp inset it fails at the
 text, and with the old 20 dp centre it fails at the radio.
 
+`scripts/settings-ui-mutations.py` has five cases for E104, each run and caught by
+`settings_ui_dialog_height`. They sum a list row's 8 dp paddings, sum the buttons' 16 and 8 dp,
+leave the card's top fractional, take the radio's text inset as one 52 dp, and leave the radio's
+centre at 20 dp. `radio-text-half-pixel`, which puts the insets back to fractional dps, now
+edits the new lines and is still caught by `settings_ui_overscroll`.
+
 ## On the device
 
 2026-12-06, on emulator-5558. Rust ran from fce30ffef, installed with `scripts/install-dev.sh`.

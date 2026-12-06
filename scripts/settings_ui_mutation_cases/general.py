@@ -39,7 +39,19 @@ CASES = [
     ('disabled-switch-faded-enabled', BASE / 'render/src/settings_ui/material.rs',
      'match (enabled, checked) {', 'match (true, checked) {'),
     ('radio-text-half-pixel', BASE / 'render/src/settings_ui/dialog_metrics.rs',
-     '[self.px(52.0), self.px(16.0)]', '[52.0 * self.config[2], 16.0 * self.config[2]]'),
+     'let start = self.px(16.0) + self.radio_size() + self.px(12.0);\n        [start, self.px(16.0) + self.swatch_room()]',
+     'let start = 52.0 * self.config[2];\n        [start, 16.0 * self.config[2] + self.swatch_room()]'),
+    # E104: each dp of a Jetpref dialog rounded to pixels on its own; each must fail settings_ui_dialog_height.
+    ('dialog-radio-inset-one-sum', BASE / 'render/src/settings_ui/dialog_metrics.rs',
+     'let start = self.px(16.0) + self.radio_size() + self.px(12.0);', 'let start = self.px(52.0);'),
+    ('dialog-row-padding-sum', BASE / 'render/src/settings_ui/dialog_metrics.rs',
+     '+ 2.0 * self.px(8.0);', '+ 16.0 * self.config[2];'),
+    ('dialog-buttons-padding-sum', BASE / 'render/src/settings_ui/dialog_buttons.rs',
+     'height * lines + self.px(16.0) + self.px(8.0),', 'height * lines + 24.0 * self.config[2],'),
+    ('dialog-top-fractional', BASE / 'render/src/settings_ui/dialog.rs',
+     'let top = ((h - dialog_height) / 2.0).floor();', 'let top = (h - dialog_height) / 2.0;'),
+    ('dialog-radio-centre-unrounded', BASE / 'render/src/settings_ui/widgets.rs',
+     'let cy = b.top + self.px(8.0) + half;', 'let cy = b.top + 20.0 * d;'),
     ('switch-half-pixel-track', BASE / 'render/src/settings_ui/material.rs',
      '[self.px(52.0), self.px(32.0), self.px(48.0)]', '[52.0 * self.config[2], 32.0 * self.config[2], self.px(48.0)]'),
     ('linked-divider-inside', BASE / 'render/src/settings_ui/material.rs',
@@ -146,6 +158,9 @@ RUST = dict.fromkeys([
 ], 'settings_ui_group_two') | dict.fromkeys([
     'advance-linear-round',
 ], 'android_text') | dict.fromkeys([
+    'dialog-radio-inset-one-sum', 'dialog-row-padding-sum', 'dialog-buttons-padding-sum',
+    'dialog-top-fractional', 'dialog-radio-centre-unrounded',
+], 'settings_ui_dialog_height') | dict.fromkeys([
     'every-row-drawn',
 ], 'settings_ui_licences') | dict.fromkeys([
     'talkback-page-fraction',
