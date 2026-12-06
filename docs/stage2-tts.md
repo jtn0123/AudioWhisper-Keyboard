@@ -440,3 +440,21 @@ compiles `std::min(C, x)` to `fminnm`, which the Rust port reproduces on purpose
 instead, verified by disassembling both objects. No tap distance is NaN, and the normal build,
 which the gate runs, matches. The scratch race test is not committed. It catches a regression in
 only about 0.6% of uninstrumented processes, so the docs record its recipe instead.
+
+### Final hold readback (2026-12-06)
+
+The completion above did the three steps the five stage 2 documents still called owed, so
+[owed-checks](owed-checks.md) kept E16 open only for their wording. On 2026-12-06 the hold was read
+back once more on `aw_keyboard_ssd` (emulator-5556), at 10:44, after the day's device work on it:
+the render probe's ANR dialog checks for [device-steady](device-steady.md) and the look at Gboard's
+pads for [number-pad-proposal](number-pad-proposal.md). The guest had been up since about 01:11.
+Only verdicts and counts were printed, never a level or a setting.
+
+* **Volume and DND.** All 8 checks passed: `cmd audio get-stream-volume` read streams 0, 1, 2, 3,
+  4, 5 and 10 at the levels the harness's muting sets (0, or the stream's minimum of 1), and
+  `zen_mode` was as the harness leaves it.
+* **Logcat.** `logcat -d -b all -v year` held 29,824 lines, from 06:53:35 to 10:44:04. The literal
+  `FATAL|AndroidRuntime` scan matched none of them. The buffers had wrapped since the boot, so the
+  scan covers the last four hours, the day's device work included, not the whole boot.
+
+The five stage 2 documents now point at the completion and at this readback.

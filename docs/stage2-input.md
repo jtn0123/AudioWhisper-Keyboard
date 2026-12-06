@@ -314,7 +314,9 @@ remain. Normal debug is installed; final receipts verify exact baseline preferen
 hashes and accessibility null/0. Prototype off, Always day/Floris Day, owned IME and mic
 permission pass before a final volume-verifier assertion. Disposable APKs/private audio
 are removed; models remain. A normal launcher intent fails, and its one advised debug
-retry also fails. Device work stops under the requested rule. **Still owed:** corrected
-volume/DND readback, literal `FATAL|AndroidRuntime` final scan and shutdown. The device
-is not claimed closed. See [the complete hold and diagnostic](stage2-tts.md#final-gate-and-device-hold);
-this does not alter the package-specific acceptance results above.
+retry also fails. Device work stops under the requested rule. The volume and DND readback,
+the literal `FATAL|AndroidRuntime` scan and the shutdown it left were done on 2026-11-14
+([completion](stage2-tts.md#final-handoff-completion-2026-11-14)), and read back again on
+2026-12-06 ([readback](stage2-tts.md#final-hold-readback-2026-12-06)). See
+[the complete hold and diagnostic](stage2-tts.md#final-gate-and-device-hold); this does not
+alter the package-specific acceptance results above.
