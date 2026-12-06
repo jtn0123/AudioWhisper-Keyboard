@@ -101,7 +101,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
-                                         'entry', 'extensions', 'import', 'editor'])
+                                         'entry', 'extensions', 'import', 'editor', 'editor-add'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -207,6 +207,9 @@ def main():
                 left = run('editor-clean')['editor_clean']['workspaces_left']
             assert left == 0, 'The editor left a workspace'
             d.save('editor.json', report)
+        if args.mode in ('all', 'editor-add'):
+            # A folder's Add through Android's picker, answered with a document of the wrong type (E113).
+            d.save('editor-add.json', run('editor-add')['editor_add'])
         if args.mode in ('all', 'other-theme'):
             # Other and Theme on both clocks: the device's own 12- or 24-hour setting, then the
             # other one, which is put back afterwards (it is not in the device baseline).
@@ -243,6 +246,7 @@ def main():
                      'settings-device-other-theme.json', 'settings-device-entry.json',
                      'settings-device-extensions.json', 'settings-device-import.json',
                      'settings-device-editor.json', 'settings-device-editor-clean.json', 'settings-editor-made',
+                     'settings-device-editor-add.json',
                      'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)

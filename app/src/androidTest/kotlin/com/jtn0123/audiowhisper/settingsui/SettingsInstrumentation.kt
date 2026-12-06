@@ -94,6 +94,7 @@ class SettingsInstrumentation : Instrumentation() {
                 "prepare-death" -> SettingsEditorDevice(h).prepareDeath(report)
                 "editor" -> SettingsExtEditorDevice(h).run(report)
                 "editor-clean" -> SettingsExtEditorDevice(h).clean(report)
+                "editor-add" -> SettingsExtAddDevice(h).run(report)
                 else -> error("unknown device suite")
             }
             if (stage == "text") {
