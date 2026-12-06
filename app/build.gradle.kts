@@ -631,3 +631,14 @@ val testReplacedTouch = tasks.register<Exec>("testReplacedTouch") {
         "-p", "test_replaced_touch.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testReplacedTouch) }
+
+// The harness's settings switch and IME tree waits (E123): a11y_device.py drives an emulator, but its
+// tests script what the screen does with each tap against a fake probe, so the gate runs them.
+val testDeviceWaits = tasks.register<Exec>("testDeviceWaits") {
+    group = "verification"
+    description = "Runs the unit tests of the harness's settings switch and IME tree waits."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_device_waits.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testDeviceWaits) }

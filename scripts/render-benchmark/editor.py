@@ -22,6 +22,12 @@ POINTS = {'a': (110, 1900), 'e': (275, 1750), 'h': (650, 1900),
           'i': (810, 1750), 'o': (915, 1750), 'l': (975, 1900), 't': (485, 1750)}
 
 
+def e_keys(nodes):
+    """How many keys are labelled with each case of the letter the ready waits look for."""
+    return {'upper_e_keys': sum(n.get('text') == 'E' for n in nodes),
+            'lower_e_keys': sum(n.get('text') == 'e' for n in nodes)}
+
+
 def settled(d):
     old = None
     for _ in range(20):
@@ -47,7 +53,8 @@ def replay(d, renderer):
         d.tap(540, 480)
         d.wait(lambda: d.shell('settings', 'get', 'secure', 'default_input_method').strip() == ime, 'Project IME selection lost')
         expected_labels = ('E',) if field == 'caps' else ('e', 'E')
-        tree = d.capture('ready-' + field, lambda ns: any(n.get('text') in expected_labels for n in ns))
+        tree = d.capture('ready-' + field, lambda ns: any(n.get('text') in expected_labels for n in ns),
+                         describe=e_keys)
         if field != 'caps' and any(n.get('text') == 'E' for n in tree['nodes']):
             d.tap(70, 2060)
             d.capture('lower-' + field, lambda ns: any(n.get('text') == 'e' for n in ns))

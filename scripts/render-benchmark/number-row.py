@@ -20,10 +20,7 @@ def number_row(device, enabled):
     device.shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
                  "-d", "ui://florisboard/settings/keyboard", "-p", api["PKG"])
     if (device.prefs().get("keyboard__number_row") == "true") != enabled:
-        def toggle():
-            request = device.request(setting="Number row")
-            return device.wait(lambda: device.response(request), "Number-row setting not found").get("ok")
-        device.wait(toggle, "Number-row toggle failed")
+        device.set_switch("Number row", enabled, "Number-row setting not found")
         device.wait(lambda: (device.prefs().get("keyboard__number_row") == "true") == enabled,
                     "Number row was not persisted")
 

@@ -15,6 +15,7 @@ PKG = "com.jtn0123.audiowhisper.keyboard"
 PROBE = "com.jtn0123.renderprobe"
 SERVICE = PROBE + "/.ProbeAccessibilityService"
 PREFS = "jetpref_datastore/florisboard-app-prefs.jetpref"
+RENDERER_LABEL = 'Draw the keyboard in Rust'
 
 
 class Device:
@@ -25,6 +26,7 @@ class Device:
         self.output = Path(output)
         self.output.mkdir(parents=True, exist_ok=True)
         steady['report'](self.output)
+        self.switch_log = []
 
     def adb(self, *args):
         return subprocess.check_output(["adb", "-s", self.serial, *map(str, args)], text=True)
@@ -104,10 +106,7 @@ class Device:
                    "-d", "ui://florisboard/settings/" + route, "-p", PKG)
         if (self.prefs().get(key, str(default).lower()) == "true") == enabled:
             return
-        def toggle():
-            request = self.request(setting=label)
-            return self.wait(lambda: self.response(request), "Preference response absent").get("ok")
-        self.wait(toggle, "Preference not found: " + label)
+        self.set_switch(label, enabled, "Preference not found: " + label)
         self.wait(lambda: (self.prefs().get(key, str(default).lower()) == "true") == enabled, "Preference did not persist")
 
     def capture_preferences(self):
@@ -131,16 +130,18 @@ class Device:
         for route, label, key, enabled in original:
             self.toggle_preference(route, label, key, enabled)
 
-    def request(self, setting=None, delay=0):
+    def request(self, setting=None, delay=0, tap=True):
+        """Ask the probe for the IME tree, or with SETTING for that settings row. A row is clicked
+        by the probe, or with agent-device tapped at its bounds; tap=False only locates it."""
         request = uuid.uuid4().hex
         args = ["am", "broadcast", "-a", PROBE + ".IME", "-p", PROBE,
                 "--es", "request", request, "--ei", "delay", delay]
         if setting:
             args += ["--es", "setting", setting]
-            if os.environ.get('AGENT_DEVICE'):
+            if os.environ.get('AGENT_DEVICE') or not tap:
                 args += ['--ez', 'geometryOnly', 'true']
         self.shell(*args)
-        if setting and os.environ.get('AGENT_DEVICE'):
+        if setting and tap and os.environ.get('AGENT_DEVICE'):
             reply = self.wait(lambda: self.response(request), 'Setting geometry absent')
             if reply.get('found'):
                 x1, y1, x2, y2 = reply['bounds']
@@ -164,20 +165,34 @@ class Device:
         request = self.request()
         return self.wait(lambda: self.response(request), "Dump service did not respond")
 
-    def capture(self, name, predicate=lambda nodes: True):
+    def capture(self, name, predicate=lambda nodes: True, describe=None):
+        """Wait until the IME tree is on screen, matches PREDICATE and has held still. A timeout
+        names which of those was last missing, with the probe's error and DESCRIBE's counts."""
         previous = None
         stable_since = time.monotonic()
+        last = {}
 
         def ready():
             nonlocal previous, stable_since
             data = self.tree()
             nodes = data.get("nodes")
-            valid = nodes and all(n["bounds"][3] <= 2400 for n in nodes if n.get("visible")) and predicate(nodes)
+            on_screen = bool(nodes) and all(n["bounds"][3] <= 2400 for n in nodes if n.get("visible"))
+            matched = bool(nodes) and bool(predicate(nodes))
+            valid = on_screen and matched
             if nodes != previous or not valid:
                 previous = nodes
                 stable_since = time.monotonic()
-            return data if valid and time.monotonic() - stable_since >= .4 else None
-        data = self.wait(ready, "Expected stable IME state not reached: " + name)
+            held = time.monotonic() - stable_since
+            last.clear()
+            last.update(error=data.get("error"), nodes=len(nodes or ()), on_screen=on_screen,
+                        matched=matched, held_s=round(held, 1), generation=data.get("generation"))
+            if describe:
+                last.update(describe(nodes or []))
+            return data if valid and held >= .4 else None
+        try:
+            data = self.wait(ready, "Expected stable IME state not reached: " + name)
+        except RuntimeError as failure:
+            raise RuntimeError(f'{failure} (last: {json.dumps(last, sort_keys=True)})') from None
         self.save(name + ".json", data)
         print(name, len(data["nodes"]), flush=True)
         return data
@@ -190,12 +205,8 @@ class Device:
         if (self.prefs().get("keyboard__rust_renderer_prototype", "true") == "true") == enabled:
             return
 
-        def toggle():
-            request = self.request(setting="Draw the keyboard in Rust")
-            result = self.wait(lambda: self.response(request), "Settings request timed out")
-            return result.get("ok")
         try:
-            self.wait(toggle, "Renderer switch not found")
+            self.set_switch(RENDERER_LABEL, enabled, "Renderer switch not found")
         except RuntimeError as failure:
             if str(failure) != "Renderer switch not found":
                 raise
@@ -210,8 +221,69 @@ class Device:
                            input=("\n".join(rows) + "\n").encode(), check=True)
             self.shell("ime", "set", PKG + "/dev.patrickgold.florisboard.FlorisImeService")
             self.save("renderer-selection-" + renderer + ".json", {"renderer": renderer, "via": "persisted-fixture-flag", "warm_settings_control_missing": True})
-        self.wait(lambda: (self.prefs().get("keyboard__rust_renderer_prototype", "true") == "true") == enabled,
-                  "Renderer setting was not persisted")
+        try:
+            self.wait(lambda: (self.prefs().get("keyboard__rust_renderer_prototype", "true") == "true") == enabled,
+                      "Renderer setting was not persisted")
+        except RuntimeError as failure:
+            row = self.setting_state(RENDERER_LABEL)
+            raise RuntimeError(f'{failure} (row now {json.dumps(row, sort_keys=True)}, '
+                               f'wanted checked {enabled})') from None
+
+    def located(self, label):
+        """The probe's reply for the settings row LABEL, found without a click or a tap."""
+        request = self.request(setting=label, tap=False)
+        return self.wait(lambda: self.response(request), "Settings request timed out")
+
+    def setting_state(self, label):
+        """Whether the settings row LABEL is found and visible now, and its switch's state."""
+        reply = self.located(label)
+        return {key: reply.get(key) for key in ("found", "visible", "checked", "rootClass")}
+
+    def set_switch(self, label, enabled, missing, timeout=20, settle=2):
+        """Turn the settings switch row LABEL to ENABLED, and return once the row shows it.
+
+        A tap or click is never taken as done; the row's checked state is. The screen can drop
+        a tap (E123: 1 of 20 deep-linked switches), which leaves the row at its old state, so a
+        row still at it SETTLE seconds later is read once more and, only if still unturned,
+        tapped again. A row at ENABLED is never tapped. MISSING is the error when the row never
+        shows. The states read back after each tap go to switch-taps.json.
+        """
+        record = {'enabled': enabled, 'taps': []}
+        self.switch_log.append(record)
+
+        def turned():
+            row = self.located(label)
+            if not row.get('found'):
+                return None
+            if row.get('checked') is None:
+                raise RuntimeError('Settings row has no switch state: ' + label)
+            if row['checked'] == enabled:
+                return True
+            if os.environ.get('AGENT_DEVICE'):
+                x1, y1, x2, y2 = row['bounds']
+                self.tap((x1 + x2) // 2, (y1 + y2) // 2)
+            else:
+                request = self.request(setting=label)
+                self.wait(lambda: self.response(request), "Settings request timed out")
+            seen = []
+            record['taps'].append(seen)
+
+            def flipped():
+                seen.append(self.located(label).get('checked'))
+                return seen[-1] == enabled
+            try:
+                return self.wait(flipped, 'Switch kept its state', timeout=settle)
+            except RuntimeError:
+                return None
+        try:
+            self.wait(turned, missing, timeout=timeout)
+        except RuntimeError as failure:
+            if str(failure) == missing and record['taps']:
+                raise RuntimeError(f'Settings switch did not turn: {label} '
+                                   f'(taps {len(record["taps"])})') from None
+            raise
+        finally:
+            self.save('switch-taps.json', self.switch_log)
 
     def probe(self, no_suggestions=False, field="text", extras=()):
         # Unbind our observer before replacing its process. Android otherwise retains a

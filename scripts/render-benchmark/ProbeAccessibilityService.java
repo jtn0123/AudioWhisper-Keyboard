@@ -102,8 +102,13 @@ public final class ProbeAccessibilityService extends AccessibilityService {
                     Rect bounds = new Rect(); node.getBoundsInScreen(bounds);
                     result.put("bounds", new JSONArray(new int[]{bounds.left, bounds.top, bounds.right, bounds.bottom}));
                 }
+                // A switch row's state before any click, so a caller can tell a tap that toggled it
+                // from one that was lost.
+                AccessibilityNodeInfo checkable = node == null ? null : checkable(node);
                 result.put("found", node != null).put("rootClass", root.getClassName())
                     .put("rootChildren", root.getChildCount())
+                    .put("visible", node != null && node.isVisibleToUser())
+                    .put("checked", checkable == null ? JSONObject.NULL : checkable.isChecked())
                     .put("ok", node != null && (geometryOnly || node.performAction(AccessibilityNodeInfo.ACTION_CLICK)));
             } else if (intent.hasExtra("panelTarget")) {
                 // Fixed action geometry only, even during the disposable editing fixture.
@@ -173,6 +178,16 @@ public final class ProbeAccessibilityService extends AccessibilityService {
                 AccessibilityNodeInfo match = find(child, label);
                 if (match != null) return match;
             }
+        }
+        return null;
+    }
+    /** NODE itself if it is checkable, else its first checkable descendant. */
+    private AccessibilityNodeInfo checkable(AccessibilityNodeInfo node) {
+        if (node.isCheckable()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            AccessibilityNodeInfo match = child == null ? null : checkable(child);
+            if (match != null) return match;
         }
         return null;
     }
