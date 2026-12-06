@@ -236,7 +236,20 @@ any other script fails on its next gesture.
   the steps finish, but timings measured on such a host are slower: E28 and E70 already require a
   quiet host for the CPU gate.
 * **The device hub.** `device_screenshot` failing with *The device hub could not complete the
-  request* (E40) is the T3 tool's, not a script's.
+  request* (E40) is the T3 tool's, not a script's. T3 shows that message for any error status from
+  the hub and drops the hub's own text. In expo-device-hub 0.26.1, a screenshot fails in three
+  ways. `adb devices` can take over 2 s or not list the device as `device`. The device's stream
+  can have stopped, and its restart can fail, which also refuses every start for the next 5 s. Or
+  `adb exec-out screencap -p` can fail or take over 8 s. On 2026-12-06 on emulator-5556, at host
+  load averages of 20 to 29, 30 `adb devices` calls took 13 to 23 ms and 8 screencaps took 0.23 to
+  0.33 s. Both are far inside their limits. Which of the three failed in E40 is not shown; the
+  hub's error text would tell.
 * **A tap held long by the load.** In E40's rebuild timings at about 80, a tap on the language key
   landed as a long press and opened Android's keyboard picker. It was dispatched, so it is not
   retried, and the picker is not an ANR dialog.
+  The tap becomes a long press when the keyboard handles its UP more than the long-press delay
+  (300 ms by default) after the DOWN. agent-device stamps a press's DOWN and UP as it sends them:
+  on 2026-12-06 on emulator-5556, at load averages of 26 to 30, ten presses had 14 to 38 ms
+  between them in the input dispatcher's recent events. So those events, read right after such a
+  tap, would show whether agent-device sent the UP over 300 ms late or the keyboard handled a
+  timely UP late. It was not reproduced.
