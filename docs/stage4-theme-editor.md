@@ -1197,14 +1197,21 @@ code: `ExtensionEditScreen`, `AppPrefs` and `EnumDisplayEntries` changed only th
   a key typed in another app after it stops is not taken; compare the Material You swatches with
   the phone's palette. With TalkBack: *Record a key*'s label and checked state, the contrast note
   read aloud, and disabled *Move up* and *Move down* skipped.
-* **E32:** no device check chose a file. Pick a font from the archive files as an `@font` set's
-  `src`, and an image, save, and check the keyboard draws them; move one of two source sets that
-  differ and check the saved order.
+* **E32** (closed): no device check chose a file. `SettingsFileChoiceDevice`, in 3a1241697, adds
+  a font and an image to an extension's archive files through Android's pickers, picks the font
+  as two `@font` sets' `src` and the image as the window's background, and saves. The keyboard
+  must draw both, compared by hashes of its keys' label areas and the image's share of its band.
+  Then it moves the bold set above the plain one and reads the saved order back. It found a Save
+  lost when pressed just after the theme editor closed, which 7d189caa9 fixes
+  ([theme-editor-files-device](theme-editor-files-device.md)).
 * **E33:** agent-device's `fill` failed on the renderer's fields with *Field focus was refused*.
   (Fixed since: the edit nodes take focus, text and selection as an `EditText` does, and `fill`
   works,
   [settings-owed](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33).
   TalkBack heard and Switch Access are E71.)
+* **E114:** the value dropdowns have no accessible name. *Add property*'s list of values and a
+  colour value's dropdown are made with an empty title, and a dropdown's title is its node's
+  name ([theme-editor-files-device](theme-editor-files-device.md#what-the-device-showed)).
 
 ## What remains
 
