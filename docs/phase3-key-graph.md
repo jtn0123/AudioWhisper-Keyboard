@@ -555,6 +555,9 @@ Device checks are numbered after those on main (P24 and E37):
   typed (a backspace after the correction keeps it), "teh" and a space type "teh ". The checks
   here moved `kept-as-typed.txt` and `learned-words.txt` aside first. Device checks should start
   from a known dictionary state, or say which one they ran with.
+  Closed by [dictionary-state](dictionary-state.md): the device checks that hang on learned words
+  start from the committed fixture, with the device's own files put aside and back, or from the
+  device's own state, and print which by name and hash.
 * **E40.** Under host load from other jobs, the device steps fail in ways that look like the
   keyboard's faults but are not:
   * at load averages of 30 to 78, `adb shell am force-stop` timed out at 30 s in a device-prep

@@ -1,13 +1,19 @@
-"""Public autocorrection/candidate fixtures. Persist digests only, and restore device state."""
+"""Public autocorrection/candidate fixtures. Persist digests only, and restore device state.
+
+python3 -I scripts/render-benchmark/suggestions.py OUTPUT [--dictionary fixture|device]
+Runs from the committed dictionary fixture unless told otherwise, and prints the state it used
+by name and hash (store-session.py).
+"""
+import argparse
 import hashlib
 from pathlib import Path
 import runpy
-import sys
 import time
 import uuid
 
 chrome = runpy.run_path(str(Path(__file__).with_name("chrome.py")))
 api = runpy.run_path(str(Path(__file__).with_name("a11y_device.py")))
+stores = runpy.run_path(str(Path(__file__).with_name("store-session.py")))
 
 
 def replay(device, renderer):
@@ -49,7 +55,15 @@ def replay(device, renderer):
 
 
 def main():
-    device = api["Device"](Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("output", type=Path)
+    stores["add_dictionary_option"](parser)
+    args = parser.parse_args()
+    with stores["dictionary_session"](args.output / "stores", args.dictionary):
+        check(api["Device"](args.output))
+
+
+def check(device):
     access = device.original_accessibility()
     expanded = device.prefs().get("smartbar__shared_actions_expanded", "false") == "true"
     prototype = device.prefs().get("keyboard__rust_renderer_prototype", "true") == "true"

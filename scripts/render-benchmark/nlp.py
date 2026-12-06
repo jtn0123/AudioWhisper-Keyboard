@@ -2,6 +2,8 @@
 
 Run with python3 -I, the dedicated ANDROID_SERIAL, and keep agent-device idle during input.
 The optional --agent captures typing/autocorrect/password states through agent-device.
+Runs from the committed dictionary fixture unless --dictionary device says otherwise, and prints
+the state it used by name and hash (store-session.py).
 """
 import argparse
 import hashlib
@@ -17,6 +19,7 @@ api = runpy.run_path(str(Path(__file__).with_name('a11y_device.py')))
 chrome = runpy.run_path(str(Path(__file__).with_name('chrome.py')))
 panels = runpy.run_path(str(Path(__file__).with_name('panels.py')))
 editor = runpy.run_path(str(Path(__file__).with_name('editor.py')))
+stores = runpy.run_path(str(Path(__file__).with_name('store-session.py')))
 POINTS = dict(zip('qwertyuiop', [(55+108*i, 1750) for i in range(10)]))
 POINTS.update(dict(zip('asdfghjkl', [(110+108*i, 1900) for i in range(9)])))
 POINTS.update(dict(zip('zxcvbnm', [(220+108*i, 2060) for i in range(7)])))
@@ -83,7 +86,13 @@ def replay(d, renderer, agent):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output'); parser.add_argument('--baseline'); parser.add_argument('--agent')
+    stores['add_dictionary_option'](parser)
     args = parser.parse_args()
+    with stores['dictionary_session'](Path(args.output) / 'stores', args.dictionary):
+        check(args)
+
+
+def check(args):
     d = api['Device'](args.output); root = d.output
     original = d.original_accessibility()
     d.save('original-preferences.json', d.prefs())

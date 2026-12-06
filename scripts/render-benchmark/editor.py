@@ -1,14 +1,20 @@
-"""Fixed editor fixtures: digest/UTF-16 state only. Keep agent-device idle during input."""
+"""Fixed editor fixtures: digest/UTF-16 state only. Keep agent-device idle during input.
+
+python3 -I scripts/render-benchmark/editor.py OUTPUT [BASELINE] [--dictionary fixture|device]
+BASELINE is an earlier run's editor.json. Runs from the committed dictionary fixture unless told
+otherwise, and prints the state it used by name and hash (store-session.py).
+"""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import runpy
-import sys
 import time
 
 api = runpy.run_path(str(Path(__file__).with_name('a11y_device.py')))
 panels = runpy.run_path(str(Path(__file__).with_name('panels.py')))
 chrome = runpy.run_path(str(Path(__file__).with_name('chrome.py')))
+stores = runpy.run_path(str(Path(__file__).with_name('store-session.py')))
 chrome['KEYS'].update({'gestures__delete_key_long_press': 's', 'correction__auto_capitalization': 'b'})
 KEYS = ['gestures__delete_key_long_press', 'correction__auto_capitalization']
 KEYS += ['keyboard__rust_renderer_prototype', 'suggestion__incognito_mode']
@@ -107,7 +113,17 @@ def replay(d, renderer):
 
 
 def main():
-    d = api['Device'](Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('baseline', nargs='?', type=Path)
+    stores['add_dictionary_option'](parser)
+    args = parser.parse_args()
+    with stores['dictionary_session'](args.output / 'stores', args.dictionary):
+        check(args)
+
+
+def check(args):
+    d = api['Device'](args.output)
     original = d.original_accessibility()
     d.save('original-preferences.json', d.prefs())
     try:
@@ -123,14 +139,14 @@ def main():
         d.output = root
         d.save('editor.json', results)
         assert results['compose'] == results['rust'], 'Editor renderer state differs'
-        if len(sys.argv) > 2:
-            baseline = json.loads(Path(sys.argv[2]).read_text())
+        if args.baseline:
+            baseline = json.loads(args.baseline.read_text())
             for renderer, fixtures in baseline.items():
                 for name, expected in fixtures.items():
                     assert all(results[renderer][name][key] == value for key, value in expected.items()), 'Pre/post editor state differs: ' + name
         print('Both renderers matched all fixed editor digests and UTF-16 selection/composing offsets')
     finally:
-        d.output = Path(sys.argv[1])
+        d.output = args.output
         panels['restore_preferences'](d, d.output / 'original-preferences.json', KEYS)
         d.restore_accessibility(original)
 

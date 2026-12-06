@@ -307,6 +307,11 @@ leaves a pending record. See [the recovery proof](stage2-dictation.md#package-12
 for full hashes and exact configuration recovery. The previous historical store-size/hash
 records above do not define the new canonical baseline.
 
+Since E39 (2026-12-06) a session no longer leaves the fixture installed: it puts the device's own
+learned and kept-as-typed files aside first and back afterwards, checked by hash, and prints the
+state it ran with. The copy left aside on the device replaces the pending host record, and
+`--dictionary device` runs from the device's own words ([dictionary-state](dictionary-state.md)).
+
 The two-second long-delete fixture now uses the [timestamp-driven exact oracle](stage2-input.md#timestamp-driven-long-delete-oracle-package-12)
 instead of a fixed delivered count. Its exact content prefix/selection follows the recorded
 repeat ticks and checked production deadlines. Both-renderer acceptance is still pending after

@@ -554,3 +554,14 @@ val testSettingsBaseline = tasks.register<Exec>("testSettingsBaseline") {
         "-p", "test_settings_device_baseline.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testSettingsBaseline) }
+
+// The dictionary session's put-aside and put-back (E39): scripts/render-benchmark/store-session.py needs an
+// emulator, but its tests run it against a fake device, so the gate runs them through `test`.
+val testStoreSession = tasks.register<Exec>("testStoreSession") {
+    group = "verification"
+    description = "Runs the unit tests of the device checks' dictionary session."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_store_session.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testStoreSession) }

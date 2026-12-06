@@ -1,6 +1,9 @@
-"""Run each existing typing wrapper with its own verified canonical-store session.
+"""Run each existing typing wrapper in its own dictionary session, from the committed fixture.
 
 python3 -I scripts/render-benchmark/typing-suite.py OUTPUT [--baseline BEFORE]
+Each session prints the state it used by name and hash, and puts the device's own learned and
+kept-as-typed words back afterwards, checked by hash (store-session.py). The wrappers' own
+sessions report this one's state.
 The baseline comparison belongs to each strict fixture. No successful result from another
 run is reused. The input fixture accounts for the actual repeat schedule separately.
 """
@@ -39,11 +42,11 @@ def main():
         with stores['fixture_session'](root / (name + '-stores')):
             with (root / (name + '.log')).open('wb') as log:
                 result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
-        results.append({'suite': name, 'exit': result.returncode, 'canonical_restoration_verified': True})
+        results.append({'suite': name, 'exit': result.returncode, 'dictionary_put_back_verified': True})
         (root / 'typing-results.json').write_text(json.dumps(results, indent=2) + '\n')
         if result.returncode:
             raise RuntimeError(name + ' failed; inspect its private log')
-        print('Passed ' + name + '; canonical hashes verified', flush=True)
+        print('Passed ' + name + '; the device\'s own dictionary is back, checked by hash', flush=True)
 
 
 if __name__ == '__main__':

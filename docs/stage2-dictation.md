@@ -379,6 +379,9 @@ ANDROID_SERIAL=<owned-runtime> python3 -I scripts/render-benchmark/store-session
 restoration before starting the next. Use `--baseline BEFORE` for the post-change comparison.
 The learning wrapper installs/restores the same fixture itself. Extra dictation/learning
 wrappers must use `store-session.py` rather than moving accumulated learned-store originals.
+Since E39 (2026-12-06) each session puts the device's own files back afterwards instead of
+leaving the fixture, and an interrupted one leaves its copy aside on the device rather than a
+pending host record ([dictionary-state](dictionary-state.md)).
 
 The long-delete hold now has a timestamp-driven exact oracle; see
 [its design and acceptance boundary](stage2-input.md#timestamp-driven-long-delete-oracle-package-12).

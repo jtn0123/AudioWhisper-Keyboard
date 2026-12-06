@@ -377,8 +377,8 @@ keyboard's dispatcher, so the NLP session undoes the correction itself. The scri
 saved store digest returns exactly to its value before the correction, then checks password counts
 and incognito. The undo also keeps `teh` as typed, so each renderer starts from the canonical stores
 (`store-session.py`), and both renderers' digests must match.
-It waits for an atomic receiver response and verifies instrumentation completion. Preserve and
-restore the session's original learned/kept files separately; none of these scripts may erase them.
+It waits for an atomic receiver response and verifies instrumentation completion. The session
+puts the device's own learned/kept files back afterwards; none of these scripts may erase them.
 
 `input.py` retains the old empty repeat-delete fixture and adds `repeat-delete-2s-long`: the
 probe starts with 1,088 UTF-16 units, holds Delete for two seconds, and saves remaining length,
@@ -409,8 +409,8 @@ The user explicitly authorized these fixed scrolls; other navigation stays on ag
 `DEVICE_BASELINE` optionally names the fresh device's baseline directory, containing
 `baseline.json` and `preferences.jetpref`. Store sessions validate its serial/hash,
 restore exact preference bytes and accessibility values before/after each wrapper,
-and record verification alongside the canonical store hashes. An old guest's pending
-record does not apply merely because its numeric runtime serial is reused.
+and record verification alongside the dictionary hashes. A copy left aside stays on the
+device it came from, so it never applies to another that reuses its runtime serial.
 
 `acceptance-extras.py OUTPUT --baseline OLD_EXTRAS` checks all 17 existing records.
 Its clipboard probe hashes rows in the app process; clipboard item labels are hashed
@@ -420,13 +420,16 @@ restoration is verified. No clipboard payload database is exported. The disposab
 real stop/highlight screenshots without saving the read-aloud source.
 
 Run typing wrappers through `python3 -I scripts/render-benchmark/typing-suite.py OUTPUT` or
-`python3 -I scripts/render-benchmark/store-session.py OUTPUT/stores -- COMMAND...`.
-The latter also wraps dictation/extra wrappers. `nlp-learning.py` uses the same session itself.
-Every wrapper starts and ends with the canonical synthetic learned/empty blocked fixtures,
-installed with the IME stopped and checked by SHA-256. Each restoration is checked before the
-next wrapper. Guest failure leaves `stores-pending.json` and fails the session; rerunning resets
-the store first. No accumulated test words are backed up or logged. Keep ANDROID_SERIAL scoped
-to the owned dedicated emulator and agent-device idle during scripts.
+`python3 -I scripts/render-benchmark/store-session.py OUTPUT/stores [--dictionary fixture|device] -- COMMAND...`.
+The latter also wraps dictation/extra wrappers. `suggestions.py`, `editor.py`, `nlp.py` and
+`input-glide.py`, whose results hang on learned words, open the same session themselves and take
+`--dictionary`; `nlp-learning.py` opens a fixture session. By default a session puts the device's
+learned and kept-as-typed files aside, runs from the committed fixture, and puts the device's
+files back afterwards, each step checked by SHA-256 with the IME stopped. `--dictionary device`
+runs from what the device holds. Every session prints the state it used by name and hash, and a
+copy an interrupted run left aside is put back first ([dictionary-state](../../docs/dictionary-state.md)).
+No file's contents are read, printed or saved. Keep ANDROID_SERIAL scoped to the owned dedicated
+emulator and agent-device idle during scripts.
 
 The restored SSD baseline has `smartbar__shared_actions_expanded=true`. The candidate
 fixture must collapse that strip before typing: otherwise the fixed candidate coordinate
