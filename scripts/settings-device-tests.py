@@ -127,7 +127,7 @@ def main():
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
                                          'entry', 'extensions', 'import', 'editor', 'editor-add', 'setup',
-                                         'file-choice', 'label-fit'])
+                                         'file-choice', 'label-fit', 'backup-saf'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -257,6 +257,11 @@ def main():
             # in a theme extension of the test's own (E31).
             report = run('label-fit')
             d.save('label-fit.json', {**report['label_fit'], 'measures': report['label_fit_measures']})
+        if args.mode in ('all', 'backup-saf'):
+            # Back up and Restore through Android's pickers, an archive too old to restore, and the utilities'
+            # answers, against the build before the Rust port (E19).
+            report = run('backup-saf')
+            d.save('backup-saf.json', {**report['backup_saf'], 'measures': report['backup_saf_measures']})
         if args.mode in ('all', 'other-theme'):
             # Other and Theme on both clocks: the device's own 12- or 24-hour setting, then the
             # other one, which is put back afterwards (it is not in the device baseline).
@@ -296,7 +301,7 @@ def main():
                      'settings-device-editor-add.json',
                      'settings-device-setup-rotate.json', 'settings-device-setup-dark.json',
                      'settings-device-setup-dismiss.json', 'settings-device-file-choice.json',
-                     'settings-device-label-fit.json',
+                     'settings-device-label-fit.json', 'settings-device-backup-saf.json',
                      'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)

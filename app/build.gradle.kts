@@ -151,7 +151,10 @@ android {
             if (providers.gradleProperty("suggestFixture").orNull == "true") proguardFile("suggest-fixture.pro")
             if (providers.gradleProperty("dictationFixture").orNull == "true") proguardFile("dictation-fixture.pro")
             if (providers.gradleProperty("ttsFixture").orNull == "true") proguardFile("tts-fixture.pro")
-            if (providers.gradleProperty("rendererFixture").orNull == "true") proguardFile("acceptance-fixture.pro")
+            // The settings fixture's backup test (E19) asks UtilityCases the renderer's acceptance questions too.
+            if (listOf("rendererFixture", "settingsFixture").any { providers.gradleProperty(it).orNull == "true" }) {
+                proguardFile("acceptance-fixture.pro")
+            }
             if (providers.gradleProperty("settingsFixture").orNull == "true") proguardFile("settings-fixture.pro")
             if (providers.gradleProperty("storesFixture").orNull == "true") proguardFile("stores-fixture.pro")
             if (providers.gradleProperty("iconsFixture").orNull == "true") proguardFile("icons-fixture.pro")

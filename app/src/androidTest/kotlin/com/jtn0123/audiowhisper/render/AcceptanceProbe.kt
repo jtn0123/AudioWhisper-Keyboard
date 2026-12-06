@@ -3,15 +3,13 @@ package com.jtn0123.audiowhisper.render
 import android.content.Context
 import com.jtn0123.audiowhisper.rust.ClipFlag
 import com.jtn0123.audiowhisper.rust.StoredClip
+import com.jtn0123.audiowhisper.acceptance.UtilityCases
 import dev.patrickgold.florisboard.FlorisApplication
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardStoreFile
-import dev.patrickgold.florisboard.lib.FlorisLocale
-import dev.patrickgold.florisboard.lib.io.FlorisRef
 import dev.patrickgold.jetpref.datastore.model.PreferenceData
 import java.io.File
 import java.security.MessageDigest
-import org.florisboard.lib.kotlin.mimeTypeFilterOf
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -69,33 +67,12 @@ object AcceptanceProbe {
         for ((key, pref) in prefs.declaredPreferenceEntries.entries.sortedBy { it.key.key }) {
             values.put(key.key, value(pref))
         }
-        val mime = JSONArray()
-        for (pattern in listOf("*/*", "text/*", "application/zip", "application/font-*", "text/pl.in")) {
-            val filter = mimeTypeFilterOf(pattern)
-            for (input in listOf(null, "", "text/plain", "image/png", "application/zip", "text/", "/plain")) {
-                mime.put(filter.matches(input))
-            }
-            mime.put(filter.matchesAny(listOf("image/png", "text/plain")))
-            mime.put(filter.matchesAll(listOf("text/plain", "text/html")))
-            mime.put(filter.matchesOne(listOf("text/plain", "image/png")))
-        }
-        val locales = JSONArray()
-        for (tag in listOf("en-US", "fr_FR", "tr-TR", "zh-Hant-TW", "", "en_US_POSIX")) {
-            val locale = FlorisLocale.fromTag(tag)
-            locales.put(hash(listOf(locale.languageTag(), locale.localeTag(),
-                locale.displayName(FlorisLocale.ENGLISH)).joinToString("\n")))
-        }
-        val refs = JSONArray()
-        for (input in listOf("assets:/ime/test.json", "internal:/synthetic/%20?q#r",
-            "cache:fixture", "florisboard://assets/path", "content://synthetic/item", "https://example.invalid/a%20b")) {
-            val ref = FlorisRef.from(input)
-            refs.put(hash(listOf(ref.uri.toString(), ref.scheme, ref.authority, ref.relativePath,
-                ref.isValid, ref.isExternal, ref.isAssets, ref.isInternal, ref.isCache).joinToString("\n")))
-        }
+        val cases = UtilityCases.answers()
         val report = JSONObject().put("preferences", values).put("preference_count", values.length())
             .put("active_subtype_id", app.subtypeManager.value.activeSubtype.id)
             .put("subtype_count", app.subtypeManager.value.subtypes.size)
-            .put("mime", mime).put("locales", locales).put("refs", refs)
+            .put("mime", cases.getJSONArray("mime")).put("locales", cases.getJSONArray("locales"))
+            .put("refs", cases.getJSONArray("refs"))
         val pending = File(context.filesDir, "acceptance-probe.json.tmp")
         pending.writeText(report.toString(2))
         check(pending.renameTo(File(context.filesDir, "acceptance-probe.json")))

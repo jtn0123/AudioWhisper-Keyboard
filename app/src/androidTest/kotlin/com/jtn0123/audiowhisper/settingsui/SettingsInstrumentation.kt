@@ -106,6 +106,7 @@ class SettingsInstrumentation : Instrumentation() {
                 "setup-dismiss" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.DISMISS).run(report)
                 "file-choice" -> SettingsFileChoiceDevice(h).run(report)
                 "label-fit" -> SettingsLabelFitDevice(h).run(report)
+                "backup-saf" -> SettingsBackupDevice(h).run(report)
                 else -> error("unknown device suite")
             }
             if (stage == "text") {
