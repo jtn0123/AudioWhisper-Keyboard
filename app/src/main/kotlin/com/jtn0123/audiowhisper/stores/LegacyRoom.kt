@@ -20,7 +20,9 @@ import java.io.IOException
  * docs/phase5-stores.md). Each is opened read-only and read by column name, so every schema main shipped reads:
  * the history at versions 2 to 4, its media files' records at 1 and 2, and the dictionary at 1. Rust takes the
  * rows exactly once and deletes the files only after reading its store back, each database's main file first;
- * until then a crash leaves them to be read again. Only counts are logged, never a row.
+ * until then a crash leaves them to be read again. A history lacking a column the import reads, as version 1's
+ * table did, imports as empty and so is deleted, as Room would have reset it (decided 2026-12-06). Only counts are
+ * logged, never a row.
  */
 internal object LegacyRoom {
     const val HISTORY = "clipboard_history"
@@ -39,7 +41,7 @@ internal object LegacyRoom {
         val paths = listOf(history, files) + sidecars(history) + sidecars(files)
         if (paths.none(File::exists)) return null
         if (store.opened.readOnly) return StoreImport.KEPT
-        val clips = read(history, ClipRows()) { clipRows(it) } ?: return null
+        val clips = read(history, ClipRows(), reset = true) { clipRows(it) } ?: return null
         val records = read(files, FileRows()) { fileRows(it) } ?: return null
         return saved("clipboard: ${clips.ids.size} clips, ${records.ids.size} files") {
             store.import(clips.ids.toLongArray(), clips.kinds.toIntArray(), clips.created.toLongArray(),
@@ -76,9 +78,11 @@ internal object LegacyRoom {
     /**
      * [read] of the database at [file]: [empty] if it isn't there or is damaged (Room would have deleted it), null
      * if it can't be read now, so it stays for the next start. Read-only first; if that fails, read-write, which
-     * recovers what an interrupted write left as Room's own open would.
+     * recovers what an interrupted write left as Room's own open would. One lacking a column [read] needs is kept,
+     * null, for the next start to read again; or with [reset] it reads as [empty], so the import deletes it with the
+     * rest, as Room's destructive migration would have reset it, and it is logged only that once.
      */
-    private fun <T> read(file: File, empty: T, read: (SQLiteDatabase) -> T): T? {
+    private fun <T> read(file: File, empty: T, reset: Boolean = false, read: (SQLiteDatabase) -> T): T? {
         if (!file.isFile) return empty
         for (mode in listOf(SQLiteDatabase.OPEN_READONLY, SQLiteDatabase.OPEN_READWRITE)) {
             try {
@@ -90,8 +94,8 @@ internal object LegacyRoom {
             } catch (e: SQLiteException) {
                 Log.w(TAG, "${file.name} not read: ${e.javaClass.simpleName}")
             } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "${file.name} lacks a column: kept")
-                return null
+                Log.w(TAG, "${file.name} lacks a column: ${if (reset) "deleted" else "kept"}")
+                return if (reset) empty else null
             }
         }
         return null

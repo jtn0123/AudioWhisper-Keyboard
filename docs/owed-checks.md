@@ -116,7 +116,6 @@ These need no device. They are listed so they are not lost.
 * The project licence is shaped by parley in DroidSansMono, not by Android's text stack, so glyphs can sit a pixel apart from Compose's. With the Compose screen deleted there is no picture pair to measure it. ([stage4-licences, where it differs from Compose](stage4-licences.md#where-it-differs-from-compose))
 * The LatinIME port's golden files have only been written and checked on macOS arm64, as CI runs. No `libm` function is reachable and `mul_add` rounds the same everywhere, so an x86-64 or Linux host should give the same bits, but none has run them. ([phase6-oracle-goldens, owed](phase6-oracle-goldens.md#owed))
 * The per-step NLP operations the typing plan replaced (`PICK`, `LEARN`, `KEEP`, the `FIELD` op), the learner's and tap trail's per-step natives, and `WordLearner` and `AutoCorrectionUndo` in the test sources stayed because the frozen fan-out in `TypingTraceMatchTest` called them. Phase 6 retired that fan-out (`7a92198bf`), and `14cc68f54` retired `AIM`, `TALLY` and `TALLY_CHANGED`, which then had no caller. `PICK`, `LEARN`, `KEEP` and `FIELD` are still called by `NlpMatchTest`, `NlpLearningMatchTest` and the NLP binding and harness tests. Retire each op and native once nothing calls it. ([phase3-typing-fan-out, what is owed](phase3-typing-fan-out.md#what-is-owed))
-* A clipboard history database at version 1, a schema main never exported and Room would have reset, is kept and logged at every start ("lacks a column: kept"), never imported or deleted. No fixture exists for it. Decide whether to delete it once logged. ([phase5-stores, owed](phase5-stores.md#owed))
 * A swipe on the Rust renderer is cancelled when the keyboard object is replaced under it, where upstream's goes on. `RustKeyboardView.update` cancels every pointer on a replacement, which keeps each index naming the key pressed; upstream's `TextKeyboardLayoutController` keeps the pressed `TextKey` itself and cancels nothing. Rust's touch layer now keeps each pointer's key across an update, so going on would need Kotlin to stop cancelling and keep each pointer's pressed `TextKey` for its `KEY_UP`. Owed: a decision, and if yes, that Kotlin change. ([phase6-kotlin-references, a pointer keeps its key](phase6-kotlin-references.md#a-pointer-keeps-its-key))
 * A long-press choice still too tall for its cell after the fit's floors (squeezed to 70% of its width, shrunk to 75% of its size) is centred and clipped to the cell, so its accents are cut at the cell's top and bottom. Floris Day's choices fit; E31's extension at 96sp showed it. Decide whether a popup choice may shrink further, to its cell's height. ([label-fit-device, what the device showed](label-fit-device.md#what-the-device-showed))
 
@@ -437,6 +436,11 @@ These need no device. They are listed so they are not lost.
   turn, and no file job runs, `cache/backup-and-restore` goes, all but an archive a share target
   may still be reading. `backup-saf` found the copy kept through two turns and gone after the
   close, 38 of 38 steps in 3 runs, and each of two breaks stopped it. Nothing new is owed.
+* A clipboard history lacking a column, as one at version 1 would, is deleted, decided 2026-12-06
+  ([phase5-stores](phase5-stores.md#a-history-lacking-a-column-2026-12-06)). It imports as empty,
+  so the import deletes it, and it is logged once, "lacks a column: deleted", not at every start.
+  A fixture of version 1's table under the history's name, which main never shipped, and a device
+  test cover it; both new mutation cases were caught on emulator-5556. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

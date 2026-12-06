@@ -133,6 +133,7 @@ main shipped reads:
 | Only WAL files left | nothing to import; they are deleted | `aCrashWithOnlyTheWalLeftImportsNothing` |
 | Mid-save of the store | the `.tmp` is removed, the import runs again | `aCrashMidSaveImportsOnTheNextStart` |
 | A damaged database | imported as empty and deleted, as Room would have reset it | `aDamagedDatabaseImportsAsEmptyAndIsDeleted` |
+| A history lacking a column | imported as empty and deleted, as Room would have reset it; logged once | `aHistoryLackingAColumnIsDeletedOnce` |
 | A store from a newer build | the databases are kept as they are | `a_store_kept_as_found_takes_nothing_and_deletes_nothing`; `aStoreFromANewerBuildKeepsTheDatabases` |
 | No rows | only the files are deleted | `no_rows_only_removes_the_files`; `anEmptyHistoryImportsNothingAndIsDeleted` |
 
@@ -146,9 +147,12 @@ Where this differs from main's own Room:
 * **The sequence.** Main's 3-to-4 auto-migration rebuilt the table and reset `sqlite_sequence` to
   the largest id (13 to 12 in the fixture). The import keeps the file's own counter, which is never
   lower. So an id is never handed out twice either way.
-* **A database missing a column the reader needs** (history version 1, which main never exported a
-  schema for and Room would reset) is kept, not deleted. It is logged as "lacks a column: kept" and
-  read again at the next start. This loses no data the reader can't see.
+* **A history missing a column the reader needs** (one at version 1, which main never shipped
+  under this name and Room would reset) imports as empty, so the import deletes it with the other
+  files, as a damaged one is. It is logged once, as "lacks a column: deleted" (decided 2026-12-06,
+  [a history lacking a column](#a-history-lacking-a-column-2026-12-06)). Main's Room would have
+  dropped its rows the same way. A media records or dictionary database missing a column, which
+  no build of main wrote, is still kept and read again at the next start.
 * **Going back to main's build.** Main's build doesn't read the stores. It starts with empty Room
   databases, and the store files wait beside them. Installing this build again imports whatever
   main's build stored, after the store's own rows. So nothing is lost either way, but main's build
@@ -184,10 +188,10 @@ Only counts and outcomes are logged (`AwStores`), never a row.
   through the production bridge. After each step its history, or its words, must hash the same as
   main's, and so must a store reopened from its file every seventh step, as after the process
   died.
-* **Device tests** (instrumented, on Android's own SQLite), 11:
-  * `StoresMigrationDeviceTest` (9) imports every database fixture and checks the rows against
+* **Device tests** (instrumented, on Android's own SQLite), 12:
+  * `StoresMigrationDeviceTest` (10) imports every database fixture and checks the rows against
     what main's DAOs read from the same file, migrations and all, then the crash points in the
-    table above.
+    table above, and a history lacking a column.
   * `StoresBackupDeviceTest` (2) reads each of main's clipboard backups into the same clips and
     writes them back byte for byte, then restores them into the store.
 
@@ -200,6 +204,9 @@ All synthetic, made fresh by main's own build (48b2e0018, the last with Room) wi
   made them.
 * `history-v4.db`, `history-v4-empty.db`, `files-v2.db`, `words-v1.db`: main's Room databases.
 * `history-v4-wal.db` with its `-wal` and `-shm`: copied while open, its rows still in the WAL.
+* `history-v1.db`: not main's. Version 1's table under the history's name, which main never
+  shipped, made by `scripts/stores-fixtures/history_v1.py` with Python's sqlite3
+  ([a history lacking a column](#a-history-lacking-a-column-2026-12-06)).
 * `*.expected.json`: what main's DAOs read from each, as row hashes.
 * `backup-clips-{TEXT,IMAGE,VIDEO}.json`: main's `BackupIO` clipboard backups, with what main read
   back.
@@ -210,10 +217,11 @@ That covers every schema main shipped: history 2, 3 and 4, media records 1 and 2
 
 ### Mutations
 
-`scripts/store-mutations.py` makes 67 faults in the stores' Rust, the bridge and the Kotlin
+`scripts/store-mutations.py` makes 69 faults in the stores' Rust, the bridge and the Kotlin
 around it. Each names the targets that must catch it: `cargo test -p stores` (54 cases), the JVM
-match tests (22) and the device tests (20). A fault counts as caught only by a fresh assertion,
-never by a compile failure.
+match tests (22) and the device tests (22). A fault counts as caught only by a fresh assertion,
+never by a compile failure. The two newest, a history lacking a column, are in
+[their section](#a-history-lacking-a-column-2026-12-06).
 
 * **Cargo and JVM**, on the rebased branch: all 58 faults with one of those targets caught (36
   by cargo alone, 16 by both, 6 by the match tests alone), and the restored source passes both.
@@ -337,6 +345,57 @@ The clipboard store is in `no_backup/`, which no backup includes; the device had
 Afterwards the test backups were wiped from the local transport, and the app's data, the backup
 settings and the settings baseline were put back and verified.
 
+## A history lacking a column (2026-12-06)
+
+The import reads every schema main shipped by column name. A `clipboard_history` lacking a column
+it reads threw at its first row, so the import kept it, logged "lacks a column: kept" and read it
+again at every start. It now imports as empty, so the import deletes it, and it is logged once
+([decisions](decisions.md#a-clipboard-history-lacking-a-column-is-deleted-2026-12-06)).
+
+**Which history that is.** Main never shipped a `clipboard_history` at version 1. Its version 1
+was the pinned items' database (`PinnedItemsDatabase`, table `pins`), which c3130ff06
+(2021-12-04) replaced with the history at version 2. Main's Room opens the history at version 4,
+with migrations from 2 and 3 only and a destructive fallback, so a history at version 1 would have
+been dropped and made again, empty. The fixture is that case: version 1's table (`_id`, `type`,
+`uri`, `text`, `mimeTypes`; no `creationTimestampMs` or `isPinned`) under the history's name, at
+`user_version` 1, in WAL mode, with three synthetic clips. Main exported no schema for it, so
+`scripts/stores-fixtures/history_v1.py` makes it with Python's sqlite3, not main's build, and it
+has no `room_master_table`, whose identity hash only that schema gives.
+
+**What the import does.** `LegacyRoom.read`, for the history only (`reset`), takes the missing
+column as the reset Room would have made: it logs "clipboard_history lacks a column: deleted" and
+reads the history as empty. The import goes on as for an empty history: the media records beside
+it import, and the history goes with the other files, its WAL files too, as a damaged database
+does. Only that line is logged, no row and no count. A media records or dictionary database
+lacking a column, which no build of main wrote, is still kept and logged.
+
+**The test.** `StoresMigrationDeviceTest.aHistoryLackingAColumnIsDeletedOnce` places the fixture
+with `files-v2.db`. The import gives *Rows*, with no clips and the records main read; no database
+file is left; a second import finds nothing; and of the stores' log lines since the test began,
+read back with `logcat -d -T` from the test's own process, exactly one names the history, the
+deleted one.
+
+**On the device.** emulator-5556 (`aw_keyboard_ssd`, Android 16), muted, each build made with
+`-PstoresFixture=true` and installed with `scripts/install-dev.sh`. `StoresMigrationDeviceTest`
+passed 10 of 10. `scripts/store-mutations.py`, device target, the two new cases:
+
+| Case | Fault | Caught |
+|---|---|---|
+| `lacking-history-kept` | the history is kept and read again at every start, as before | yes: the first import gave nothing, not *Rows*; 12 run, 1 failure |
+| `lacking-history-logged-kept` | it is deleted but logged as kept | yes: the one log line; 12 run, 1 failure |
+
+The restored source passed both device classes, 12 of 12. A first version also deleted the
+history's WAL files itself, before the import. Its case, those files left, survived: the import
+already deletes every file it was given, the history's WAL files included, so that deletion was
+dropped and the history goes as a damaged one does.
+
+**The device afterwards.** The test's databases are its own: each test deletes what it placed.
+Then `settings-device-baseline.py emulator-5556 .device-backup/view-start-selection` passed
+`--restore` and then `--verify`. As after
+[label-fit's runs](label-fit-device.md#the-device-afterwards), the first `--restore`s after the
+mutation run stopped at "The original keyboard did not start"; opening Settings and going home
+let Android bind the keyboard, and the next `--restore` passed.
+
 ## Kotlin files and the ledger
 
 Counted lines, as `scripts/jvm-ledger.py` counts them:
@@ -382,3 +441,5 @@ In [owed checks](owed-checks.md):
   of the stores. (Fixed since: it sends a backspace straight after an auto-correction, the NLP
   session's own undo, [settings-owed](settings-owed.md#the-nlp-unlearn-fixture-op-uses-the-sessions-own-undo).)
 * A clipboard history database at version 1 is kept and logged, never imported or deleted.
+  (Decided since: it imports as empty and is deleted, logged once,
+  [a history lacking a column](#a-history-lacking-a-column-2026-12-06).)

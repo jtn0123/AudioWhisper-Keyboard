@@ -30,8 +30,8 @@ import org.junit.runner.RunWith
  * build wrote (assets/stores, scripts/stores-fixtures), must import to what main's DAOs read from them, and leave no
  * database file behind. Then the state a crash leaves at each step of the import: before any file went, between
  * the two clipboard databases, with only their WAL files left, mid-save of the store. None may lose a row or import
- * one twice. A damaged database imports as empty, as Room would have reset it; a store from a newer build keeps the
- * databases. Rows are compared by hash only.
+ * one twice. A damaged database imports as empty, as Room would have reset it, and so does a history lacking a
+ * column the import reads; a store from a newer build keeps the databases. Rows are compared by hash only.
  */
 @RunWith(AndroidJUnit4::class)
 class StoresMigrationDeviceTest {
@@ -153,6 +153,25 @@ class StoresMigrationDeviceTest {
         assertEquals(emptyList<String>(), left())
     }
 
+    /**
+     * A history lacking the columns the import reads, as version 1's table did (scripts/stores-fixtures/history_v1.py),
+     * which Room would have reset: imported as empty, so deleted with its WAL files, and logged once, only as
+     * deleted. The media records beside it import as ever.
+     */
+    @Test fun aHistoryLackingAColumnIsDeletedOnce() {
+        val since = System.currentTimeMillis()
+        place("history-v1", LegacyRoom.HISTORY)
+        place("files-v2", LegacyRoom.FILES)
+        val store = clips()
+        assertEquals(StoreImport.ROWS, LegacyRoom.importClipboard(app, store))
+        assertEquals(0, store.items().size)
+        checkFiles(store, "files-v2")
+        assertEquals(emptyList<String>(), left())
+        assertEquals(null, LegacyRoom.importClipboard(app, store))
+        val history = logged(since).filter { LegacyRoom.HISTORY in it }
+        assertEquals(listOf("${LegacyRoom.HISTORY} lacks a column: deleted"), history)
+    }
+
     @Test fun aStoreFromANewerBuildKeepsTheDatabases() {
         File(dir, "clipboard.store").writeBytes(newer("CLIP"))
         File(dir, "words.store").writeBytes(newer("WORD"))
@@ -196,6 +215,13 @@ class StoresMigrationDeviceTest {
     private val listing by lazy { checkNotNull(assets.list("stores")).toSet() }
 
     private fun left() = databases.list().orEmpty().sorted()
+
+    /** The stores' log lines since [millis], messages only, as logcat gives this process its own. */
+    private fun logged(millis: Long): List<String> {
+        val since = "${millis / 1000}.${(millis % 1000).toString().padStart(3, '0')}"
+        val logcat = ProcessBuilder("logcat", "-d", "-v", "raw", "-T", since, "-s", "AwStores:V").start()
+        return logcat.inputStream.bufferedReader().readLines().also { logcat.waitFor() }
+    }
 
     private fun expected(name: String) = JSONObject(assets.open("stores/$name.expected.json").reader().readText())
 

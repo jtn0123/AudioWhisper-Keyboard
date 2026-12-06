@@ -1206,3 +1206,17 @@ kept, because the target may read it after settings closes. Decided on the owner
 the owner can override it. **Would change if** the owner wants Restore's choice to survive a close,
 reopening settings on the backup it read; the copy would then stay until the next start, as
 before.
+
+## A clipboard history lacking a column is deleted (2026-12-06)
+
+The import from main's Room kept a clipboard history lacking a column it reads, as one at version
+1 would, and logged "lacks a column: kept" at every start, never importing or deleting it. Main's
+Room, which opens the history at version 4 with migrations from 2 and 3 and a destructive
+fallback, would have reset such a history to empty. So the import now reads it as empty and
+deletes it with the other files, as it does a damaged database, and logs only that, once
+([phase5-stores](phase5-stores.md#a-history-lacking-a-column-2026-12-06)). Main never shipped a
+history at version 1 under this name, since its version 1 was the pinned items' database, so no
+install is known to hold one; the fixture is made to version 1's table. Decided on the owner's
+behalf; the owner can override it. **Would change if** a build turned up that wrote a history
+lacking a column, with rows worth keeping. The import would then read them with the missing
+columns defaulted, as it reads the media records at version 1 with orientation 0.

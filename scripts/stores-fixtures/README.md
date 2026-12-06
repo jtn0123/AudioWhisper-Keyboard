@@ -9,6 +9,7 @@ each proves.
 |---|---|---|
 | `history-v2.db`, `history-v3.db` | raw SQLite from Room's exported schema JSON (`app/schemas` on main), as Room made them | `StoresMigrationDeviceTest` |
 | `history-v4.db`, `history-v4-empty.db` | main's `ClipboardHistoryDatabase` (Room) | `StoresMigrationDeviceTest` |
+| `history-v1.db` | `history_v1.py` here, with Python's sqlite3: version 1's table under the history's name, which main never shipped | `StoresMigrationDeviceTest` |
 | `history-v4-wal.db` + `-wal` + `-shm` | main's Room, copied while open: its rows still in the WAL | `StoresMigrationDeviceTest` |
 | `files-v1.db` | raw SQLite from schema 1 | `StoresMigrationDeviceTest` |
 | `files-v2.db` | main's `ClipboardFilesDatabase` (Room) | `StoresMigrationDeviceTest` |
