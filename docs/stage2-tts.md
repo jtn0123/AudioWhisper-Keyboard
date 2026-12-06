@@ -334,6 +334,8 @@ see [the dictation record](stage2-dictation.md#fresh-ssd-acceptance-2026-11-14).
 No core package-12 PCM, cancellation, timing, screenshot-pair or dictation replay remains
 unrun. The earlier caps preparation trigger and old-build keyboard stop-key control remain
 unresolved observations; neither is relabeled as a pass. Final gate and the cleanup hold are recorded below.
+On 2026-12-06 the core ran again on the device and the stop-key control was measured:
+[core package 12 again](#core-package-12-again-2026-12-06-e15).
 
 
 ### Final gate and device hold
@@ -458,3 +460,83 @@ Only verdicts and counts were printed, never a level or a setting.
   scan covers the last four hours, the day's device work included, not the whole boot.
 
 The five stage 2 documents now point at the completion and at this readback.
+
+### Core package 12 again (2026-12-06, E15)
+
+[owed-checks](owed-checks.md) kept E15 open for this package's core on a device: PCM,
+cancellation, timing, the screenshot pair, the dictation replay, and the old build's keyboard
+stop-key control. All of it ran on `aw_keyboard_ssd` (emulator-5556), muted, from this branch's
+builds, whose app code is main's `25984cb41`. Each build and each timed run held the Gradle
+lock, and every tap went through agent-device. Other agents' builds kept the host's one-minute load
+between 7.5 and 13. Only verdicts, counts, digests and seconds were printed, and no PCM was played.
+
+* **PCM.** `scripts/tts-proof.py` on a `-PttsFixture=true` build passed all five comparisons.
+  Every fixture's samples, chunks and full PCM SHA-256 equal the
+  [table above](#file-only-pcm-timing-and-stress-proof).
+* **Timing.** Ten trials of fixture 0, each matching its PCM: first audio median 297.22 ms
+  (258.51–347.29), synthesis median 317.6 ms (270.8–358.7), so RTF 0.221 on its 1.44 s. On
+  2026-11-14, with builds idle, the C API measured 258.63 ms and 0.188. The host was busier
+  today, so this is no regression claim.
+* **Cancellation.** All 200 cancel and immediate re-speak cycles after 20 warmups passed, and so
+  did a close from inside a callback. The 21 native-heap samples hold the plateau: first-five
+  maximum 608,833,296 bytes, last-five 608,812,816.
+* **Dictation replay.** `scripts/dictation-proof.py` on a `-PdictationFixture=true` build passed
+  all seven fixtures, and the production listener matched with one phrase, four previews and no
+  errors. Its ten timings: first partial median 61.1 ms (57.6–66.7), RTF 0.090 on 5.91 s
+  (2026-11-14: 56.6 ms and 0.080, builds idle). The legacy JNI was mapped in all seven process
+  snapshots. Report SHA-256 `82bb4618923d570af2bedb1f332ef98cc4a8c55982581194ad01dbf0dfdc19ad`.
+  The WAVs are seeded since `eac842e6a`, so their lengths differ from 2026-11-14's.
+* **JNI-free replay.** `--jni-free` on a `-PjniFreeFixture=true` build reused those WAVs and
+  passed all seven, the listener included. The legacy JNI was mapped in none of the seven
+  snapshots, the C API and ONNX Runtime in all seven, and the APK holds no
+  `libsherpa-onnx-jni.so`. Report SHA-256
+  `a539280bac29cac7938f2d2d562d587b91b6adcbb9b641e77208cd688322f3a9`.
+* **Screenshot pair.** `reader-ui.py` on a `-PrendererFixture=true` build passed on both
+  renderers. Neural playback advanced across the reading shot (Compose from 2,720 to 14,144
+  frames, Rust from 5,440 to 19,040), the **Stop reading** pill brought IDLE with no neural
+  track, and the editor stayed empty. The four 1080 × 2400 shots were kept private, not viewed.
+
+**The stop-key control.** On 2026-11-14 two controls that tried to stop the old build's reading
+with the keyboard's own key failed on Compose (`Reader did not stop`), and the accepted pairs
+used the pill instead. This time a one-off script, not kept in `scripts/`, read the state from
+the system alone, so a build without the fixture is measured the same way: the pill's window in
+`dumpsys window`, the app's started `AudioTrack` players in `dumpsys audio`, and whether the
+reader service is bound. A reading was started from the Read aloud key, then stopped by that
+key. A second reading took a neutral tap on the field first, to show that a tap alone does not
+stop it, and then the pill.
+
+| Build | Renderer | Stop key | Tap on the field | Pill |
+|---|---|---|---|---|
+| this branch (APK `6aeeaa96`) | Compose | stopped, 0.10 s | still reading at 3 s | stopped, 0.08 s |
+| this branch | Rust | stopped, 0.06 s | still reading at 3 s | stopped, 0.06 s |
+| `dc7256e5`, checksum verified | Compose | stopped, 0.08 s | still reading at 3 s | stopped, 0.06 s |
+| `dc7256e5` | Rust | not measured | not measured | not measured |
+
+Seconds run from the end of the press, which took 0.4 to 0.7 s through agent-device. The reader
+service stayed bound throughout, so no press stopped a reading by unbinding it. The old build's
+stop key works on Compose, and 2026-11-14's failure does not reproduce. Its cause is not
+established: those runs read the state through the renderer fixture's probe, with the fixture's
+controller instrumenting the app.
+
+The old build's Rust renderer took no press at all. In three runs, five presses on Read aloud
+(four of 35 ms, one of 150 ms) started nothing in 150 s of polling: no pill, no started track,
+the service bound. In the last run a letter key was pressed first and typed nothing, and while
+Read aloud was pressed the keyboard logged only the profile installer's line. The same run on
+this branch's build typed the letter and started a reading in 0.94 s. On 2026-11-14 that
+renderer did start readings, under the fixture's controller. Pressing it now needs a person at
+the emulator, or an input path the device rules do not allow, so it stays owed as E15.
+
+**What the old build left.** It made nine Room database files (the clipboard history, its files'
+records and the user dictionary, each with `-wal` and `-shm`) where there had been none. Today's
+build imports and deletes such files when it next starts (`LegacyRoom`), so they were removed
+before this branch's keyboard started again. The app's data files, models and caches aside, then
+matched a snapshot taken before the old build went on: 41 digests equal, none added or removed.
+Only `files/profileInstalled` differed, which the profile installer rewrites after an install.
+
+**Afterwards** the fixture files E15 made were removed (the TTS PCM and comparison, the dictation
+WAVs, Silero copy and comparison, and the reader probe's answer), the disposable `.test` package
+was uninstalled, and this branch's normal build (APK `6aeeaa96`) went back on as the input method.
+The settings baseline was restored and verified. The crash buffer, which reached back to 12:43,
+held no crash of the app: its only entry was the emulator's Bluetooth stack aborting at 12:43,
+before E15 began. Since 13:56, as far back as the main buffer reached, the literal
+`FATAL|AndroidRuntime` scan matched only the start and exit lines of four `am instrument` runs.
