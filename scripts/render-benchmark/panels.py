@@ -278,8 +278,8 @@ def main():
         # Record public geometry while empty, and stop the observer for typed input.
         # A fresh probe and gutter scrolling keep old requests and editing-key holds
         # out of navigation. No tree or geometry query runs while text is selected.
-        # The overflow's actions changed after 2026-11-14 (no media action; clipboard mode and
-        # incognito are new), so each target is taken from whichever capture shows it.
+        # The overflow lost its emoji action after 2026-11-14 (985137ca4), moving each later action
+        # back one place, so each target is taken from whichever capture shows it.
         points = {label: center(shown((top, bottom), label)) for label in
                   ('More actions', 'Arrow left', 'Arrow right', 'Select all', 'Copy', 'Paste')}
         observer_off(device)
@@ -292,6 +292,10 @@ def main():
             scroll(device)
         device.tap(*panel_point(device, 'Select all'))
         checkpoint(device, 'select-all', 4, 0, 4)
+        # Copy now shares the overflow's top row with the arrows, above select all, so go
+        # back up for it, as far as the three scrolls down went.
+        for _ in range(3):
+            scroll(device, down=False)
         device.tap(*panel_point(device, 'Copy'))
         checkpoint(device, 'copy', 4, 4, 4)
         device.tap(*points['More actions'])
