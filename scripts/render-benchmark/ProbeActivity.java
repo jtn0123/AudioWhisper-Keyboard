@@ -31,12 +31,24 @@ public final class ProbeActivity extends Activity {
     private int received;
     /** When each edit reached the field (E14): uptime ms, UTF-16 units removed and added. Never the text. */
     private final java.util.ArrayList<long[]> edits = new java.util.ArrayList<>();
+    /** Each selection change (E115): uptime ms, start and end offsets. Never the text. */
+    private final java.util.ArrayList<long[]> selections = new java.util.ArrayList<>();
+    /** RETYPE's field type, while armed, and the selection changes it still waits for (E115). */
+    private String retypeField;
+    private int retypeAfterSelections;
+    /** When RETYPE last changed the field's type, in uptime ms, or -1. */
+    private long retypedAt = -1;
     private final BroadcastReceiver commands = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if ("com.jtn0123.renderprobe.EDITS".equals(intent.getAction())) {
                 String operation = intent.getStringExtra("operation");
-                if ("clear".equals(operation)) edits.clear();
-                else if (!"publish".equals(operation)) throw new IllegalArgumentException("Unknown edit trace operation");
+                if ("clear".equals(operation)) {
+                    edits.clear();
+                    selections.clear();
+                    retypedAt = -1;
+                } else if (!"publish".equals(operation)) {
+                    throw new IllegalArgumentException("Unknown edit trace operation");
+                }
                 publishEdits(intent.getStringExtra("request"));
                 return;
             }
@@ -67,6 +79,17 @@ public final class ProbeActivity extends Activity {
                 if (value == null) clipboard.clearPrimaryClip();
                 else if (value.matches("aw-test-[1-4]")) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("aw-fixture", value));
                 else throw new IllegalArgumentException("Only fixed harmless clipboard fixtures are allowed");
+                return;
+            }
+            if ("com.jtn0123.renderprobe.RETYPE".equals(intent.getAction())) {
+                // E115: change the field's type and keep its text, so input restarts and the keyboard
+                // is replaced under a finger: afterMs from now, or at the afterSelections-th selection
+                // change from now, which a space swipe moving the cursor makes.
+                retypeField = intent.getStringExtra("field");
+                if (retypeField == null) throw new IllegalArgumentException("RETYPE names no field");
+                retypeAfterSelections = intent.getIntExtra("afterSelections", 0);
+                int afterMs = intent.getIntExtra("afterMs", 0);
+                if (retypeAfterSelections == 0) editor.postDelayed(ProbeActivity.this::retype, afterMs);
                 return;
             }
             if ("com.jtn0123.renderprobe.EDITOR".equals(intent.getAction())) {
@@ -151,6 +174,11 @@ public final class ProbeActivity extends Activity {
             }
             @Override protected void onSelectionChanged(int start, int end) {
                 super.onSelectionChanged(start, end);
+                long at = android.os.SystemClock.uptimeMillis();
+                if (selections.size() < 8192) selections.add(new long[]{at, start, end});
+                if (retypeField != null && retypeAfterSelections > 0 && --retypeAfterSelections == 0) {
+                    post(ProbeActivity.this::retype);
+                }
                 if (result != null) saveDigest(getText());
             }
         };
@@ -212,6 +240,7 @@ public final class ProbeActivity extends Activity {
         filter.addAction("com.jtn0123.renderprobe.EDITOR");
         filter.addAction("com.jtn0123.renderprobe.CLIP_STATE");
         filter.addAction("com.jtn0123.renderprobe.EDITS");
+        filter.addAction("com.jtn0123.renderprobe.RETYPE");
         registerReceiver(commands, filter, Context.RECEIVER_EXPORTED);
         saveDigest(editor.getText());
         editor.requestFocus();
@@ -293,12 +322,27 @@ public final class ProbeActivity extends Activity {
         if ("url".equals(field)) return android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI;
         if ("email".equals(field)) return android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
         if ("search".equals(field)) return android.text.InputType.TYPE_CLASS_TEXT;
+        // One line, as a number field is, so RETYPE between them leaves the text and selection alone.
+        if ("line".equals(field)) return android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         if ("caps".equals(field)) return android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
         return android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
             | (intent.getBooleanExtra("noSuggestions", false) ? android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS : 0);
     }
 
-    /** Writes the edit trace to files/edits.json, tagged with the caller's request id. */
+    /**
+     * RETYPE's change: setInputType restarts input. Between one-line types it calls no setText, so the
+     * text and selection stay as they are and the field records no edit.
+     */
+    private void retype() {
+        if (retypeField == null) return;
+        Intent options = new Intent().putExtra("field", retypeField);
+        retypeField = null;
+        retypedAt = android.os.SystemClock.uptimeMillis();
+        editor.setInputType(inputType(options));
+    }
+
+    /** Writes the edit and selection traces to files/edits.json, tagged with the caller's request id. */
     private void publishEdits(String request) {
         if (request == null || !request.matches("[0-9a-f]{32}")) throw new IllegalArgumentException("Edit trace request id");
         StringBuilder json = new StringBuilder("{\"request\":\"" + request + "\",\"edits\":[");
@@ -306,9 +350,16 @@ public final class ProbeActivity extends Activity {
             long[] edit = edits.get(i);
             json.append(i == 0 ? "" : ",").append('[').append(edit[0]).append(',').append(edit[1]).append(',').append(edit[2]).append(']');
         }
+        json.append("],\"selections\":[");
+        for (int i = 0; i < selections.size(); i++) {
+            long[] at = selections.get(i);
+            json.append(i == 0 ? "" : ",").append('[').append(at[0]).append(',').append(at[1]).append(',')
+                .append(at[2]).append(']');
+        }
+        json.append("],\"retyped\":").append(retypedAt).append('}');
         File pending = new File(getFilesDir(), "edits.json.tmp");
         try (FileOutputStream out = new FileOutputStream(pending)) {
-            out.write(json.append("]}").toString().getBytes(StandardCharsets.UTF_8));
+            out.write(json.toString().getBytes(StandardCharsets.UTF_8));
         } catch (java.io.IOException failure) {
             throw new IllegalStateException("Could not save the edit trace", failure);
         }

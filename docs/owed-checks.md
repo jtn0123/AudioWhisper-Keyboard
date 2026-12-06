@@ -87,7 +87,6 @@ row says so.
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Since E100's fix the field taking focus by a tap is announced as editing, and typing into it is echoed ([settings-field-announce, device](settings-field-announce.md#device)). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. That needs a switch that is an input device: agent-device's keys are injected, skip the accessibility input filter and never reach Switch Access ([settings-owed, Switch Access](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)). | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root. With E52's fixture autofill service on emulator-5558, the Compose root showed none of the eight chips on 2 of 4 opens of the probe's login form, until a field took focus again; the plain-View root showed all eight on 3 of 3. The Compose root is main's code, so main's build may do the same: open the form on main's build and on this one's Compose root, ten times each, and count the chips at the first show. If main misses too, find whether the keyboard asks for inline suggestions after the service has answered. | [phase3-view-root, inline autofill on the device](phase3-view-root.md#inline-autofill-on-the-device-e52-2026-12-06) |
-| E115 | A swipe going on across a keyboard replacement, on a device. Decided 2026-12-06: a finger on a key the new keyboard still has goes on with it, and one on a key that is gone is cancelled. Host tests show it, but no single finger replaces the keyboard mid-gesture, and agent-device injects one path at a time. With two fingers on an emulator: start a space swipe moving the cursor, tap the mode key (*?123*) with the other finger, and go on swiping. The cursor should go on moving on the symbols, and the lift should type nothing. Then hold a letter and switch the mode the same way: the letter, gone from the symbols, should be cancelled, typing nothing. | [keyboard-replaced-touch, what is not here](keyboard-replaced-touch.md#what-is-not-here) |
 | E122 | The 17 extra typing records (`scripts/render-benchmark/acceptance-extras.py`) on both renderers, on today's code. The script compares against the records accepted on 2026-11-14 (`--baseline`, their `comparison.json`), which are kept only in the main checkout's ignored `build/`, so E18 could not run it. The owner or lead has to supply those records or accept a new baseline; then run it on the emulator, muted, with builds idle. | [settings-upgrade-device, Part A](settings-upgrade-device.md#part-a) |
 
 ## Not device checks, but still owed
@@ -115,7 +114,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 19 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 18 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -613,3 +612,11 @@ These need no device. They are listed so they are not lost.
   still called it owed. On 2026-12-06, on emulator-5556, the muted volumes and DND read back as
   the harness sets them, and a literal scan of the last four hours of logcat found no match. The
   five documents now point at both.
+* E115 is closed by
+  [keyboard-replaced-touch, on the device](keyboard-replaced-touch.md#on-the-device-2026-12-06).
+  No hook in the keyboard was needed: the probe's new `RETYPE` broadcast changes its field's type
+  and keeps the text, so input restarts and the number pad replaces the letters under one finger.
+  On emulator-5556 a space swipe went on across the replacement, 16 more cursor steps and nothing
+  typed, and a held `e`, gone from the number pad, was cancelled and typed nothing; the same hold
+  with no change of type typed one unit. Built with the old rule, which cancelled every finger, the
+  space swipe stopped at the replacement and the check failed.

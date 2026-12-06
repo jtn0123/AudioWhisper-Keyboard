@@ -620,3 +620,14 @@ val testAgentTransport = tasks.register<Exec>("testAgentTransport") {
         "-p", "test_agent_transport.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testAgentTransport) }
+
+// A finger across a keyboard replacement (E115): scripts/render-benchmark/replaced-touch.py drives an emulator,
+// but its verdicts read traces, logs and dispatcher dumps, so its tests run on made-up ones.
+val testReplacedTouch = tasks.register<Exec>("testReplacedTouch") {
+    group = "verification"
+    description = "Runs the unit tests of the device check of a finger across a keyboard replacement."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_replaced_touch.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testReplacedTouch) }

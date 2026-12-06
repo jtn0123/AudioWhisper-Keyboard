@@ -392,6 +392,13 @@ Run timed repeat fixtures with builds idle. The probe publishes `digest.json` by
 rename so host reads cannot observe a truncated JSON record. `repeat-timing.py` times Delete's
 repeats and a letter's long-press by when each edit reached the field, from the probe's `EDITS`
 trace (uptime and units only), against the `aw-delete` hook ([repeat-timing](../../docs/repeat-timing.md)).
+The same trace also holds each selection change (uptime and offsets) and when `RETYPE` last
+changed the field's type. `RETYPE --es field number` changes the type and keeps the text, so
+input restarts and the keyboard is replaced, at once, `--ei afterMs` later, or at the
+`--ei afterSelections`-th selection change. The `line` field is one line without suggestions,
+like a number field, so the change calls no `setText` and leaves the selection where it is.
+`replaced-touch.py` uses it to replace the keyboard under a finger
+([keyboard-replaced-touch](../../docs/keyboard-replaced-touch.md)).
 The test APK's `editor-state` operation
 reports only numeric field/caps/shift metadata and refuses anything except an empty probe editor.
 Before clipboard workflows, preserve the original Room files and the probe's `CLIP_STATE` snapshot;

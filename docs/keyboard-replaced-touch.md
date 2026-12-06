@@ -11,8 +11,9 @@ left owed.
 3. [Who does what](#who-does-what)
 4. [Tests](#tests)
 5. [Breaks](#breaks)
-6. [What is not here](#what-is-not-here)
-7. [What is new](#what-is-new)
+6. [On the device](#on-the-device-2026-12-06)
+7. [What is not here](#what-is-not-here)
+8. [What is new](#what-is-new)
 
 ## What it was
 
@@ -93,13 +94,59 @@ passes:
 | the pressed keys are not moved | both |
 | a finger on a gone key is dropped without being let go of | the gone key's test |
 
+## On the device (2026-12-06)
+
+E115, on emulator-5556, through `scripts/render-benchmark/replaced-touch.py`, with a debug build
+of 78983773c, whose compiled code main still has. Nothing a single finger does replaces the
+keyboard mid-gesture: a mode key and a space or letter swipe's subtype switch act at their lift.
+A second finger on the mode key would, but agent-device injects one gesture at a time, and a
+second injection's down ends the first. So the field replaces it, as an app that changes a
+field's type does. The probe's `RETYPE` broadcast turns its one-line field, which asks for no
+suggestions, into a number field and keeps the text; `setInputType` restarts input, and the
+keyboard's letters are replaced by its number pad. Nothing in the keyboard is hooked.
+
+The keyboard's `aw-profile` view trace stamps the replacement (event 12) on the uptime clock that
+the probe stamps its edits and cursor moves with. The input dispatcher's recent events stamp a
+hold's down and up: a 2 s hold's were 2,000 ms apart by both their times and their ages, and the
+unit it typed reached the field 37 ms after the up, so the clocks agree. Only counts, offsets,
+times and booleans were printed.
+
+| Case | The finger | Result |
+|---|---|---|
+| `space` | A 6 s space swipe moving the cursor left through the 1,088-unit fixture; the field changes type at its third cursor step | 1 replacement, 35 ms after the change of type. 16 of the swipe's 20 cursor steps came more than 500 ms after it, the last 4,922 ms after, and moved the cursor 16 units more. No edit, the text's digest unchanged, the cursor where the last step left it, and the number pad showing after |
+| `letter` | `e` held 8 s in an empty field, which changes type 4 s after the broadcast | 1 replacement, 65 ms after the change of type, with the finger down 3,850 ms before it and up 4,150 ms after. No edit, and the field still empty |
+| `letter-control` | The same hold, with no change of type | 1 edit of one unit: the hold reaches `e` |
+
+All three passed. A first run gave the same results except that its check for the number pad
+failed: it read the probe's tree while the field still held text, which the probe refuses, so
+the script now empties the field first.
+
+The check tells the decision from the old rule. Built with `replacement-cancels-every-finger` and
+installed, the space swipe's cursor stopped at the replacement, 3 steps, all before it, and the
+space case failed. Both letter cases passed, as they should: the old rule cancelled a gone key
+too.
+
+The gate's debug build of c135f2e5c then replaced the mutant, and all three cases passed again.
+The space swipe's replacement came 76 ms after the change of type, and 16 of its 20 steps came
+after it, the last 5,027 ms after. The held `e`'s replacement came 35 ms after the change, with
+the finger down 3,842 ms before it and up 4,158 ms after.
+
+`test_replaced_touch.py` (20 tests, run by `testReplacedTouch` under `test`) checks the verdicts
+on made-up traces, logs and dispatcher dumps. Each of 11 breaks of the verdicts was caught: no
+margin for cursor steps still in flight at the replacement, an edit ignored, a range selected,
+the cursor left elsewhere, no number pad, a finger that went down after the replacement or up
+before it, a replacement stamped before the change of type, a control that types nothing, any
+view event read as a replacement, and the last gesture read past the one before it.
+
 ## What is not here
 
-* **The device.** No device check ran. A finger has to be down while the keyboard object is
-  replaced, and nothing a single finger does replaces it mid-gesture: a mode key and a space or
-  letter swipe's subtype switch act at their lift. A second finger tapping the mode key during a
-  space swipe would, but agent-device injects one path at a time, and a second injection's down
-  ends the first gesture. E115 owes it on an emulator.
+* **A second finger.** The device check replaces the keyboard through the field's type, not the
+  mode key. Both change the keyboard's mode, and so its object, and reach
+  `RustKeyboardView.update` the same way.
+* **A kept key's popup and press bubble** following it were not seen on the device: space opens
+  neither, and `e` is gone from the number pad. The Rust tests cover them.
+* **Compose.** The check sets the Rust renderer, where the rule is built. The Compose renderer's
+  controller is upstream's, and it was not run.
 * **The long-press timer** of a kept key was started on the old keyboard, and when it fires it asks
   the old keyboard whether the key has choices. The popup it opens is the new keyboard's, at the
   key's new index, since Rust resolves the hold. A key of the same identity has the same choices
@@ -107,4 +154,5 @@ passes:
 
 ## What is new
 
-The decision is made, and the bullet leaves the owed list. E115 owes the device check.
+The decision is made, and the bullet leaves the owed list. E115's device check passed on
+2026-12-06 ([on the device](#on-the-device-2026-12-06)).
