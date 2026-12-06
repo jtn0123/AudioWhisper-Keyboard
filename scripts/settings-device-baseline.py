@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private baseline of the aw_keyboard_ssd emulator for the settings tests.
+"""Private baseline of an aw_keyboard_ssd or aw_keyboard emulator for the settings tests.
 
 The baseline is the keyboard app's preference, learned-word and kept-as-typed files plus the
 Android settings the tests touch: input methods, accessibility, font scale, rotation,
@@ -10,6 +10,11 @@ It also holds what a failed step can leave behind (E91): editor workspaces, impo
 installed theme extensions, each as a count and a digest of its listing, never a name. The tests
 neither restore nor need these, so a difference is a leftover to remove by hand. A baseline
 captured before them expects each to be empty.
+
+Each AVD keeps its own baseline: capture records the AVD, and --verify and --restore refuse a
+baseline from the other one. A baseline that records none came from aw_keyboard_ssd, the only
+AVD taken before. emulator-5554 is refused before any adb call, so its AVD is never even asked
+for, and so is any serial but emulator-PORT: a network serial could reach it under another name.
 
   SERIAL DIR            capture: save the baseline to DIR, which must not hold one yet, then
                         mute every stream. A baseline is never replaced.
@@ -23,6 +28,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import time
@@ -37,15 +43,20 @@ PROPERTIES = ['log.tag.aw-profile', 'log.tag.aw-settings', 'log.tag.aw-compose']
 SILENT = {1: 0, 2: 0, 3: 0, 5: 0, 4: 1, 10: 1}
 COMPARED = ('serial', 'secure', 'system', 'global', 'night', 'properties', 'files')
 TREES = {'editor': 'no_backup/editor', 'importer': 'cache/importer', 'themes': 'files/ime/theme'}
+AVDS = ('aw_keyboard_ssd', 'aw_keyboard')
+# What a baseline that records no AVD came from.
+LEGACY_AVD = 'aw_keyboard_ssd'
+RESERVED = 'emulator-5554'
 
 
 class Device:
     def __init__(self, serial):
-        if serial == 'emulator-5554':
-            raise ValueError('Reserved emulator')
+        if serial == RESERVED or not re.fullmatch(r'emulator-[0-9]+', serial):
+            raise ValueError('Only an emulator-PORT serial, never emulator-5554')
         self.serial = serial
-        if self.adb('emu', 'avd', 'name').decode().splitlines()[0].strip() != 'aw_keyboard_ssd':
-            raise ValueError('This baseline belongs to the aw_keyboard_ssd AVD')
+        self.avd = self.adb('emu', 'avd', 'name').decode().splitlines()[0].strip()
+        if self.avd not in AVDS:
+            raise ValueError('This baseline is only for the aw_keyboard_ssd and aw_keyboard AVDs')
 
     def adb(self, *arguments, input=None):
         return subprocess.run(['adb', '-s', self.serial, *arguments], input=input,
@@ -96,7 +107,7 @@ def leftovers(actual, original):
 def snapshot(device):
     """The device's side of the baseline, and the bytes of each app file."""
     data = {path: device.read(path) for path in FILES}
-    state = {'serial': device.serial,
+    state = {'serial': device.serial, 'avd': device.avd,
              'files': {path: {'file': f'file-{index}', 'sha256': sha256(data[path])} for index, path in enumerate(FILES)},
              'properties': {key: device.shell('getprop', key) for key in PROPERTIES},
              'night': device.shell('cmd', 'uimode', 'night'),
@@ -128,6 +139,14 @@ def capture(device, directory):
     (directory / 'baseline.json').write_text(json.dumps(state, indent=2) + '\n')
     mute(device, apply=True)
     return 'Private baseline captured; all streams muted and verified'
+
+
+def load(device, directory):
+    """DIR's baseline, refused unless it came from the device's AVD. The refusal names neither AVD."""
+    original = json.loads((directory / 'baseline.json').read_text())
+    if original.get('avd', LEGACY_AVD) != device.avd:
+        raise ValueError("This baseline belongs to another AVD; capture this one's own")
+    return original
 
 
 def verify(device, original):
@@ -211,7 +230,8 @@ def restore(device, directory, original):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('serial', metavar='SERIAL', help='the aw_keyboard_ssd emulator, never emulator-5554')
+    parser.add_argument('serial', metavar='SERIAL',
+                        help='an aw_keyboard_ssd or aw_keyboard emulator, as emulator-PORT; never emulator-5554')
     parser.add_argument('directory', metavar='DIR', type=Path, help='the private baseline directory, under .device-backup/')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--verify', action='store_true', help='check the device against DIR; changes nothing')
@@ -221,7 +241,7 @@ def main():
     if not (args.verify or args.restore):
         print(capture(device, args.directory))
         return
-    original = json.loads((args.directory / 'baseline.json').read_text())
+    original = load(device, args.directory)
     print(restore(device, args.directory, original) if args.restore else verify(device, original))
 
 

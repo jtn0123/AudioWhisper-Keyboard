@@ -742,6 +742,13 @@ passed, and agent-device's keyboard was no longer enabled. **Would change if** t
 shell can't set back (then `--restore` must say so rather than pass), or a harness that owns the
 AVD's state replaces these scripts.
 
+Since 2026-12-05 it takes the aw_keyboard AVD as well as aw_keyboard_ssd, and refuses every other
+AVD. Each AVD keeps its own baseline: capture records the AVD, and `--verify` and `--restore`
+refuse a baseline captured on the other one, without naming either. A baseline that records no
+AVD came from aw_keyboard_ssd, the only AVD the script took before. `emulator-5554` is refused
+before any adb call, so its AVD is never even asked for. So is any serial but `emulator-PORT`,
+because a network serial could reach that emulator under another name.
+
 ## Rust draws by default (2026-11-16)
 
 Both renderer switches now default to on: `keyboard__rust_renderer_prototype` (the Rust keyboard

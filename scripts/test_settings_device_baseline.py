@@ -1,14 +1,17 @@
 """Unit tests for what a failed settings step leaves behind (E91): the trees that
 scripts/settings-device-baseline.py records, its --verify, and SettingsDevice.cleanup, which reads
-them through the same functions.
+them through the same functions. Also which emulators the baseline takes, and that each AVD's
+baseline is its own.
 
 Run with: python3 -I -B -m unittest discover -s scripts -p test_settings_device_baseline.py
 """
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -109,6 +112,77 @@ class LeftoverTest(unittest.TestCase):
             state['trees']['editor'] = EMPTY
             self.assertEqual(baseline.verify(object(), original), 'Baseline verified')
         mute.assert_called_once()
+
+
+class StubDevice:
+    """A device on `avd` whose settings, properties and files all read as empty."""
+
+    def __init__(self, avd, serial='emulator-5558'):
+        self.avd, self.serial = avd, serial
+
+    def read(self, path):
+        return b''
+
+    def shell(self, *words, input=None):
+        return ''
+
+
+class AvdTest(unittest.TestCase):
+    """The emulators the baseline takes, and the AVD each baseline belongs to."""
+
+    def test_emulator_5554_and_other_serials_are_refused_before_any_adb_call(self):
+        for serial in ('emulator-5554', 'localhost:5555', '127.0.0.1:5555', 'emulator-', 'emulator-5558 ', 'R5CW'):
+            with self.subTest(serial=serial), mock.patch.object(baseline.subprocess, 'run') as run:
+                with self.assertRaisesRegex(ValueError, '^Only an emulator-PORT serial, never emulator-5554$'):
+                    baseline.Device(serial)
+                run.assert_not_called()
+
+    def test_takes_aw_keyboard_and_aw_keyboard_ssd_and_nothing_else(self):
+        for name, taken in (('aw_keyboard', True), ('aw_keyboard_ssd', True), ('aw_keyboard_ssd2', False),
+                            ('AW_KEYBOARD', False), ('aw', False), ('Pixel_8_API_36', False)):
+            answer = SimpleNamespace(stdout=name.encode() + b'\r\nOK\r\n')
+            with self.subTest(name=name), mock.patch.object(baseline.subprocess, 'run', return_value=answer) as run:
+                if taken:
+                    self.assertEqual(baseline.Device('emulator-5558').avd, name)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'only for the aw_keyboard_ssd and aw_keyboard AVDs'):
+                        baseline.Device('emulator-5558')
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(run.call_args.args[0], ['adb', '-s', 'emulator-5558', 'emu', 'avd', 'name'])
+
+    def capture(self, avd):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        directory = Path(folder.name) / avd
+        with mock.patch.object(baseline, 'mute'):
+            baseline.capture(StubDevice(avd), directory)
+        return directory
+
+    def test_each_avd_uses_only_the_baseline_captured_on_it(self):
+        for avd in baseline.AVDS:
+            directory = self.capture(avd)
+            for other in baseline.AVDS:
+                with self.subTest(captured=avd, used=other):
+                    if other == avd:
+                        self.assertEqual(baseline.load(StubDevice(other), directory)['avd'], avd)
+                    else:
+                        with self.assertRaisesRegex(ValueError, '^This baseline belongs to another AVD'):
+                            baseline.load(StubDevice(other), directory)
+
+    def test_a_baseline_that_records_no_avd_is_aw_keyboard_ssds(self):
+        directory = self.capture('aw_keyboard_ssd')
+        state = json.loads((directory / 'baseline.json').read_text())
+        del state['avd']
+        (directory / 'baseline.json').write_text(json.dumps(state))
+        self.assertNotIn('avd', baseline.load(StubDevice('aw_keyboard_ssd'), directory))
+        with self.assertRaisesRegex(ValueError, '^This baseline belongs to another AVD'):
+            baseline.load(StubDevice('aw_keyboard'), directory)
+
+    def test_the_refusal_names_neither_avd(self):
+        directory = self.capture('aw_keyboard')
+        with self.assertRaises(ValueError) as refused:
+            baseline.load(StubDevice('aw_keyboard_ssd'), directory)
+        self.assertNotIn('aw_keyboard', str(refused.exception))
 
 
 class CleanupTest(unittest.TestCase):

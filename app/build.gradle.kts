@@ -534,10 +534,11 @@ if (fixtures.isNotEmpty()) {
 }
 
 // What a failed settings step leaves behind (E91): the trees scripts/settings-device-baseline.py and SettingsDevice
-// check need an emulator; these tests of them need none, so the gate runs them through `test`.
+// check need an emulator, as does the baseline's choice of AVD; these tests of them need none, so the gate runs
+// them through `test`.
 val testSettingsBaseline = tasks.register<Exec>("testSettingsBaseline") {
     group = "verification"
-    description = "Runs the unit tests of the settings baseline's leftover check."
+    description = "Runs the unit tests of the settings baseline's leftover and AVD checks."
     workingDir(rootDir)
     commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts",
         "-p", "test_settings_device_baseline.py")
