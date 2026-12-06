@@ -498,12 +498,12 @@ between 7.5 and 13. Only verdicts, counts, digests and seconds were printed, and
 
 **The stop-key control.** On 2026-11-14 two controls that tried to stop the old build's reading
 with the keyboard's own key failed on Compose (`Reader did not stop`), and the accepted pairs
-used the pill instead. This time a one-off script, not kept in `scripts/`, read the state from
-the system alone, so a build without the fixture is measured the same way: the pill's window in
-`dumpsys window`, the app's started `AudioTrack` players in `dumpsys audio`, and whether the
-reader service is bound. A reading was started from the Read aloud key, then stopped by that
-key. A second reading took a neutral tap on the field first, to show that a tap alone does not
-stop it, and then the pill.
+used the pill instead. This time a script read the state from the system alone, so a build
+without the fixture is measured the same way: the pill's window in `dumpsys window`, the app's
+started `AudioTrack` players in `dumpsys audio`, and whether the reader service is bound. It is
+kept as `scripts/render-benchmark/stop-key.py`, so any build's case can be run again. A reading
+was started from the Read aloud key, then stopped by that key. A second reading took a neutral
+tap on the field first, to show that a tap alone does not stop it, and then the pill.
 
 | Build | Renderer | Stop key | Tap on the field | Pill |
 |---|---|---|---|---|

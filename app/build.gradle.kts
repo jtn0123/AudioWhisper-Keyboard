@@ -653,3 +653,14 @@ val testCallTrace = tasks.register<Exec>("testCallTrace") {
         "-p", "test_calls.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testCallTrace) }
+
+// The keyboard's stop key against a muted reading (E15): scripts/render-benchmark/stop-key.py drives an
+// emulator, but it reads the state from dumpsys and pm alone, so its tests run on made-up texts.
+val testStopKey = tasks.register<Exec>("testStopKey") {
+    group = "verification"
+    description = "Runs the unit tests of the device check of the keyboard's stop key."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_stop_key.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testStopKey) }

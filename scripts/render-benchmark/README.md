@@ -460,6 +460,12 @@ It verifies real muted neural playback, uses the floating Stop reading pill and 
 reading/stopped screenshot pairs on both renderers. Its metadata bridge uses Java I/O
 so historical unchanged APKs do not need unused Kotlin I/O facades retained.
 
+`stop-key.py OUTPUT LABEL [--renderers compose,rust]` starts a muted reading from the keyboard's
+Read aloud key and stops it with that key, then starts another, taps the field and stops it with
+the pill. It reads the state from `dumpsys window`, `dumpsys audio` and `dumpsys accessibility`
+alone, so it needs no fixture and measures whichever build `install-dev.sh` installed, an old
+one included (E15, [stage2-tts](../../docs/stage2-tts.md#core-package-12-again-2026-12-06-e15)).
+
 For the seven-fixture dictation check, build main/test with `-PdictationFixture=true`,
 install both with the installer, and seal their copies under ignored `build/`. Then run:
 
