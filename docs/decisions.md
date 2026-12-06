@@ -1089,9 +1089,30 @@ main thread's first frame callback, which a fresh or cold start reaches 130 to 3
 when the scene has keys. On a cold start they are always in the scene by then, and no start over 12
 pairs showed the window without keys, against 5 on main (and 0 of 6 against 2 on 7587aed67). A
 scene without keys waits for the callback, as before: drawn at every attach, it showed black until
-the keys came on fresh starts, and their keys came 90 ms later at the median over 6 pairs. **Would
-change if** a scene without keys drew themed rather than black (E76); drawing at every attach would
-then be measured again on fresh starts.
+the keys came on fresh starts, and their keys came 90 ms later at the median over 6 pairs. With
+E76's fix a scene without keys drawn at the attach is themed when the theme came before the
+window's first draw. Measured again then, the keys came no sooner, and fresh starts whose theme
+came later showed black in 2 of 8, so the condition stays
+([keyless-black](keyless-black.md#drawing-at-every-attach-again)). **Would change if** the
+selected theme were in the scene before every attach.
+
+## The root applies a newly published theme before the window draws (2026-12-05)
+
+Fresh starts showed the keyboard's window dark before its keys, in 1 of 6 to 7 of 8 starts on
+main. The dark was the base theme, which `ThemeManager` holds until it has loaded the selected
+one: the window's backdrop painted it when the root's first rebuild came before the theme, and
+painted it again only at the root's next frame callback, which the busy main thread reached 200
+to 470 ms after the theme, often after the window showed (E76,
+[keyless-black](keyless-black.md)). `ImeRootView` now rebuilds in a pre-draw listener when the
+published theme is not the one it last rebuilt with, registered ahead of the surfaces' own so
+they are created in the theme, and leaves the backdrop unpainted while `ThemeManager` still holds
+`ThemeInfo.DEFAULT` itself. A theme published after the window's first draw then shows a clear
+window, not a dark one, until the next rebuild. Against main, no fresh start of 8 showed black,
+against 5; cold and warm starts were unchanged. Rebuilding as soon as the root's watch heard of
+the theme was tried first. It was measured and dropped: that collector also resumes on the busy
+main thread, 300 to 370 ms after the theme. **Would change if** the selected theme were loaded
+before the root's first rebuild on every start, or the keyboard should show something other than
+a clear window while it loads.
 
 ## The renderer's fallback faces are kept between processes (2026-12-05)
 

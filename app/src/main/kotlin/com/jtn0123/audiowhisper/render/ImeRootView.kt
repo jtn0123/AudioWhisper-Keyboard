@@ -10,6 +10,7 @@ import android.util.Size
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -27,6 +28,7 @@ import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
 import dev.patrickgold.florisboard.ime.onehanded.OneHandedMode
 import dev.patrickgold.florisboard.ime.popup.GlobalStateNumPopupsShowing
+import dev.patrickgold.florisboard.ime.theme.ThemeManager
 import kotlinx.coroutines.launch
 
 private const val TRACE_TAG = "aw-profile"
@@ -57,6 +59,18 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
     private var status = -1
     /** A finger is down on this view. */
     private var held = false
+    /** The theme the last rebuild drew in. */
+    private var themed: ThemeManager.ThemeInfo? = null
+    /**
+     * Rebuilds before a draw when the published theme is not the one last drawn in. A fresh start's
+     * theme often lands just after the root's first rebuild, and the frame callback that would apply
+     * it comes 200 to 470 ms later, once the window already shows the base theme's dark background.
+     * Rebuilt here, the surfaces are created in the theme (E76, docs/keyless-black.md).
+     */
+    private val themeCheck = ViewTreeObserver.OnPreDrawListener {
+        if (reads.themes.activeThemeInfo.value !== themed) rebuild()
+        true
+    }
 
     init {
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
@@ -65,6 +79,8 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
     }
 
     override fun onAttachedToWindow() {
+        // Ahead of the surfaces' own listeners, which create them, so they see the theme it applies.
+        viewTreeObserver.addOnPreDrawListener(themeCheck)
         // A root is attached once; should it come back, it gets a fresh keyboard, as Compose's would.
         keyboard?.let(::removeView)
         keyboard = RustKeyboardView(context).also { addView(it, 1) }
@@ -83,6 +99,7 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
     }
 
     override fun onDetachedFromWindow() {
+        viewTreeObserver.removeOnPreDrawListener(themeCheck)
         watch.stop()
         keyboard?.release()
         super.onDetachedFromWindow()
@@ -160,6 +177,7 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
     /** Builds everything from the state now: the plan, the keyboard's snapshot, the panels, chips and background. */
     private fun rebuild() {
         val next = layout(specs[0], specs[1]) ?: return
+        themed = reads.themes.activeThemeInfo.value
         if (!next.contentEquals(plan)) requestLayout().also { plan = next }
         FlorisImeSizing.Static.keyboardRowBaseHeightPx = next[P.ROW_PIXELS].toInt()
         FlorisImeSizing.Static.smartbarHeightPx = next[P.SMARTBAR_PIXELS].toInt()
@@ -177,7 +195,10 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
         val inline = next[P.INLINE_WIDTH] > 0
         if (inline != (chips.parent != null)) if (inline) addView(chips) else removeView(chips)
         if (inline) chips.update(NlpInlineAutofill.suggestions.value, GlobalStateNumPopupsShowing.value)
-        backdrop.update(chrome, reads.themes.activeThemeInfo.value.loadedDir)?.let(::bars)
+        // Until ThemeManager publishes the theme Rust chose, it holds the base theme in its place.
+        // Painted, that is the dark window fresh starts showed; unpainted, the window stays clear
+        // until the theme comes (E76).
+        if (themed !== ThemeManager.ThemeInfo.DEFAULT) backdrop.update(chrome, reads.themes.activeThemeInfo.value.loadedDir)?.let(::bars)
         rise()
     }
 

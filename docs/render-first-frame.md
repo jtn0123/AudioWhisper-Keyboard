@@ -144,11 +144,10 @@ those frames as keys.
 
 ## What is left
 
-* **E76.** A keyless scene shows black, and main's fresh starts show it whenever the main
-  thread's first callback beats the layouts. Gboard shows no black flash. If a keyless frame drew
-  themed, the condition above might be dropped, so that fresh starts show their window themed at
-  once; that would be measured again. The keys drawn in the base theme, above, are the same
-  late theme.
+* **E76**, closed by [keyless-black](keyless-black.md). The black was the base theme, painted by
+  the window's backdrop before the selected theme reached the root; the keys drawn in the base
+  theme, above, were the same late theme. With its fix the condition above was measured again
+  and stays.
 * **The emoji glyph check**, 22 to 78 ms of the main thread at every fresh and cold start with
   no panel open, is reported separately for a decision.
 * **The main thread's untraced 25 to 45 ms** after the window's first draw.
