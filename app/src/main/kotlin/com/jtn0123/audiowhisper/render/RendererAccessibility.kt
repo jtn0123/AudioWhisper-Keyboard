@@ -30,8 +30,6 @@ internal class RendererAccessibility(
     private var active = true
     private var focused = View.NO_ID
     private var hovered = View.NO_ID
-    private var mode = ""
-    private var shift = ""
     private var popup = false
     private var popupReturn = View.NO_ID
     private var down = View.NO_ID
@@ -65,8 +63,9 @@ internal class RendererAccessibility(
         else if (!nextPopup && popup && popupReturn in next) { focus(popupReturn); popupReturn = View.NO_ID }
         else if (focused == View.NO_ID && oldFocus != null && next.isNotEmpty()) {
             val r = bounds(oldFocus)
-            // A prediction replacement must not automatically focus/speak a new typed word.
-            next.filterValues { it.string("role") != "candidate" }.minByOrNull { (_, n) ->
+            // A prediction replacement must not automatically focus/speak a new typed word, and the
+            // keyboard's spoken status, which has no place on screen, is never nearest.
+            next.filterValues { it.string("role") != "candidate" && RendererSemanticTree.visited(it) }.minByOrNull { (_, n) ->
                 val b = bounds(n)
                 val dx = b.exactCenterX() - r.exactCenterX()
                 val dy = b.exactCenterY() - r.exactCenterY()
@@ -77,15 +76,12 @@ internal class RendererAccessibility(
         if (hovered !in next) hovered = View.NO_ID
         // Before the content changes, as an EditText's own events go before its throttled content-changed one.
         update.edits.forEach(::editEvent)
-        // Content events carry no text. Candidate updates must not speak typed words.
+        // Content events carry no text. Candidate updates must not speak typed words. The
+        // keyboard's mode and Shift are said by its status node, a live region TalkBack reads as
+        // it changes: an input method's window-state text is not spoken on Android 13 or later.
         for (id in update.changed) {
             event(id, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, change = AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED)
         }
-        val nextMode = data.getValue("mode").jsonPrimitive.content
-        val nextShift = data.getValue("shift").jsonPrimitive.content
-        if (mode.isNotEmpty() && mode != nextMode) stateEvent(nextMode)
-        else if (shift.isNotEmpty() && shift != nextShift) stateEvent(nextShift)
-        mode = nextMode; shift = nextShift
     }
 
     override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
@@ -148,7 +144,8 @@ internal class RendererAccessibility(
             }
             isFocusable = true
             isAccessibilityFocused = focused == virtualViewId
-            isVisibleToUser = host.isShown
+            // The keyboard's spoken status is heard as it changes, never moved to.
+            isVisibleToUser = host.isShown && RendererSemanticTree.visited(n)
             isTextEntryKey = n.string("role") == "key" || n.string("role") == "popup item"
             val r = bounds(n)
             val windowBounds = Rect(r)
@@ -298,7 +295,6 @@ internal class RendererAccessibility(
         event(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)
         return true
     }
-    private fun stateEvent(text: String) = event(View.NO_ID, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, text)
     /** Sends an edit node's change as an EditText's event, which carries its text, or its hint while it has none. */
     private fun editEvent(change: EditChange) {
         val n = nodes[change.id] ?: return

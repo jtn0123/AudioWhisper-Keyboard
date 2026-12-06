@@ -22,6 +22,8 @@ pub struct Session {
     pub(crate) semantics: render::accessibility::Semantics,
     /// What the accessibility tree last sent Android, so a refresh sends only its changes.
     pub(crate) sent: render::accessibility_changes::Sent,
+    /// What the keyboard has said of its mode and Shift, read by its status node.
+    pub(crate) status: render::accessibility_status::Status,
     pub(crate) fonts: render::text::Fonts,
     pub(crate) bitmap: Option<render::raster::Raster>,
     pub(crate) touch_time: i64,

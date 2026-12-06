@@ -53,6 +53,7 @@ internal fun rendererAccessibilityResources(context: Context): Pair<Array<String
         "access_return" to R.string.access_return,
         "access_shift" to R.string.access_shift,
         "access_shift_on" to R.string.access_shift_on,
+        "access_shift_off" to R.string.access_shift_off,
         "access_space" to R.string.access_space,
         "access_symbol_0021" to R.string.access_symbol_0021,
         "access_symbol_0022" to R.string.access_symbol_0022,

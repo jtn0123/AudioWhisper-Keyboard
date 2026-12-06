@@ -11,6 +11,7 @@
   <string name="access_return">Return</string>
   <string name="access_shift">Shift</string>
   <string name="access_shift_on">Shift enabled</string>
+  <string name="access_shift_off">Shift disabled</string>
   <string name="access_space">Space</string>
   <string name="access_symbol_0021">Exclamation mark</string>
   <string name="access_symbol_0022">Quotation mark</string>

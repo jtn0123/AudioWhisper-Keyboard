@@ -2,6 +2,8 @@ package com.jtn0123.audiowhisper.render
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -43,5 +45,15 @@ internal class RendererSemanticTree private constructor(val generation: Long, va
 
     companion object {
         val EMPTY = RendererSemanticTree(0L, emptyMap())
+
+        /**
+         * Whether TalkBack may move to [node]. A live region with no place on screen, the keyboard's spoken status,
+         * is heard as it changes and never visited, as a View with no size is. Every other node is visited.
+         */
+        fun visited(node: JsonObject): Boolean {
+            val live = node["live"]?.jsonPrimitive?.booleanOrNull == true
+            val (left, top, right, bottom) = node.getValue("bounds").jsonArray.map { it.jsonPrimitive.float }
+            return !live || (right > left && bottom > top)
+        }
     }
 }

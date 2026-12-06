@@ -360,8 +360,10 @@ changes, one per typed letter. The Rust renderer sent 7 state events
 (`TYPE_WINDOW_STATE_CHANGED` with *Shift enabled*, *Caps lock enabled*, *Shift*, *Symbols* or
 *Letters*, LatinIME's convention). TalkBack received all 7 and composed empty speech for each
 (its `windowStateChangedState` rule), so none was spoken. The Compose renderer sends no such
-event. Whether a user exploring the keys hears the change, from the focused key's own state
-rather than these events, needs real touch: E99.
+event. TalkBack does not speak an input method's window-state text on Android 13 and later. E99
+now says these changes through a live region, and TalkBack speaks each one
+([keyboard-state-announce](keyboard-state-announce.md)). What a user exploring the keys hears from
+the focused key's own state still needs real touch (E13).
 
 
 - `e1f3415e`: disposable accessibility/TalkBack harness, fresh capture, comparator and adb regression adapter.

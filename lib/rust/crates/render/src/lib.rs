@@ -4,6 +4,7 @@
 pub mod accessibility;
 pub mod accessibility_changes;
 pub mod accessibility_labels;
+pub mod accessibility_status;
 pub mod android_text;
 mod backend;
 mod bubble_cache;

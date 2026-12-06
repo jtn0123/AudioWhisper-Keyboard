@@ -64,7 +64,8 @@ class RendererSemanticTreeTest {
             val first = read(0)
             val tree = RendererSemanticTree.EMPTY.apply(first).tree
             assertTrue(first.getValue("replace").jsonPrimitive.boolean)
-            assertEquals(listOf(1, 2), tree.nodes.keys.toList())
+            // The two keys, then the keyboard's spoken status (KeyboardStatusAnnouncementTest).
+            assertEquals(listOf(1, 2, 3_000_000), tree.nodes.keys.toList())
             // Nothing changed: Rust sends no node, and the tree stays as it was.
             val same = read(tree.generation)
             assertFalse(same.getValue("replace").jsonPrimitive.boolean)

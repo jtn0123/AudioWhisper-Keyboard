@@ -53,7 +53,7 @@ pub fn semantic_config(args: RenderNativeSemanticConfig) -> Result<()> {
 /// ([`render::accessibility_changes`]); a generation Android does not hold gets the whole tree.
 pub fn semantic_changes(native: i64, since: i64) -> Result<Vec<u16>> {
     session(native, |s| {
-        let nodes = s
+        let mut nodes: Vec<_> = s
             .semantics
             .snapshot(&s.scene, &s.shift)
             .into_iter()
@@ -62,6 +62,16 @@ pub fn semantic_changes(native: i64, since: i64) -> Result<Vec<u16>> {
                 (n, hold)
             })
             .collect();
+        // Only a session that shows keys speaks for the keyboard. A chrome view's session copies
+        // the keyboard's mode and Shift, and would say each change a second time.
+        if !s.scene.keys.is_empty() {
+            s.status.observe(&s.semantics.labels, &s.mode, &s.shift);
+            if since == 0 {
+                s.status.quiet();
+            }
+            let last = nodes.last().map(|(n, _)| n.id);
+            nodes.push((s.status.node(last), 0));
+        }
         let changes = s.sent.changes(since, nodes);
         let popup = s.scene.panel.as_ref().is_some_and(|p| p.kind == 7)
             || s.scene
@@ -75,11 +85,7 @@ pub fn semantic_changes(native: i64, since: i64) -> Result<Vec<u16>> {
                 .as_ref()
                 .and_then(|p| p.emoji.as_ref())
                 .is_some_and(|e| e.popup.is_some());
-        let text = changes.json(
-            &s.semantics.labels.mode(&s.mode),
-            &s.semantics.labels.shift(&s.shift),
-            popup,
-        );
+        let text = changes.json(popup);
         Ok(text.encode_utf16().collect())
     })
 }

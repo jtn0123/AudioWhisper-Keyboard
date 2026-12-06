@@ -18,14 +18,20 @@ static NEXT: AtomicI64 = AtomicI64::new(1);
 
 /// One node as Android reads it: its JSON object, with the key-specific long-press delay `hold`.
 pub fn wire(n: &Node, hold: i64) -> String {
-    json!({
+    let mut node = json!({
         "id": n.id, "bounds": [n.bounds.left, n.bounds.top, n.bounds.right, n.bounds.bottom],
         "label": n.label, "description": n.description, "role": n.role, "state": n.state,
         "enabled": n.enabled, "pressed": n.pressed, "selected": n.selected,
         "checked": n.checked, "locked": n.locked, "actions": n.actions, "longClickLabel": n.long_click_label,
         "holdDelayMillis": hold, "after": n.after, "layer": n.layer,
-    })
-    .to_string()
+    });
+    // Only a live region carries these, so every other node reads as it always has. The count
+    // makes the same words said again a change, which Android sends and TalkBack reads.
+    if let Some(said) = n.live {
+        node["live"] = true.into();
+        node["said"] = said.into();
+    }
+    node.to_string()
 }
 
 /// A node as it was sent.
@@ -96,16 +102,15 @@ impl Sent {
 }
 
 impl Changes {
-    /// The changes as the JSON Android reads, with the tree-wide facts every refresh carries:
-    /// the keyboard's spoken `mode` and `shift`, and whether a `popup` holds focus.
-    pub fn json(&self, mode: &str, shift: &str, popup: bool) -> String {
+    /// The changes as the JSON Android reads, with the tree-wide fact every refresh carries:
+    /// whether a `popup` holds focus. The keyboard's mode and Shift are said by its status node
+    /// ([`crate::accessibility_status`]).
+    pub fn json(&self, popup: bool) -> String {
         format!(
-            "{{\"generation\":{},\"replace\":{},\"nodes\":[{}],\"mode\":{},\"shift\":{},\"popup\":{}}}",
+            "{{\"generation\":{},\"replace\":{},\"nodes\":[{}],\"popup\":{}}}",
             self.generation,
             self.replace,
             self.nodes.join(","),
-            json!(mode),
-            json!(shift),
             popup
         )
     }

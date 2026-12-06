@@ -226,21 +226,32 @@ fn a_generation_android_does_not_hold_gets_the_whole_tree() {
 }
 
 #[test]
-fn the_json_carries_the_changes_and_the_tree_wide_facts() {
+fn the_json_carries_the_changes_and_whether_a_popup_holds_focus() {
     let all = nodes(&letters());
     let changes = Changes {
         generation: 7,
         replace: false,
         nodes: wires(&all[..2]),
     };
-    let json: serde_json::Value =
-        serde_json::from_str(&changes.json("Symbols \"1\"", "Shift", true)).unwrap();
-    // The sent nodes go as they are; the spoken mode is escaped, not cut short at its quote.
+    let json: serde_json::Value = serde_json::from_str(&changes.json(true)).unwrap();
+    // The sent nodes go as they are. The mode and Shift are no longer sent beside them: the
+    // keyboard's status node says them.
     assert_eq!(json["generation"], 7);
     assert_eq!(json["replace"], false);
     assert_eq!(json["nodes"].as_array().unwrap().len(), 2);
     assert_eq!(json["nodes"][1]["id"], all[1].0.id);
-    assert_eq!(json["mode"], "Symbols \"1\"");
-    assert_eq!(json["shift"], "Shift");
     assert_eq!(json["popup"], true);
+    assert_eq!(json.as_object().unwrap().len(), 4);
+}
+
+#[test]
+fn only_a_live_region_carries_live_and_its_count() {
+    let (key, _) = nodes(&letters()).remove(0);
+    let plain: serde_json::Value = serde_json::from_str(&wire(&key, HOLD)).unwrap();
+    assert!(plain.get("live").is_none() && plain.get("said").is_none());
+    let mut live = key.clone();
+    live.live = Some(3);
+    let live: serde_json::Value = serde_json::from_str(&wire(&live, HOLD)).unwrap();
+    assert_eq!(live["live"], true);
+    assert_eq!(live["said"], 3);
 }

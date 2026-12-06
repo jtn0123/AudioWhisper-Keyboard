@@ -22,6 +22,8 @@ pub enum Target {
     Bar(usize),
     Candidate(usize),
     Popup(usize),
+    /// The keyboard's spoken status ([`crate::accessibility_status`]): it says, and never acts.
+    Status,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {
@@ -43,6 +45,8 @@ pub struct Node {
     pub layer: usize,
     /// The id of the node read just before this one, for Android's traversal hint.
     pub after: Option<i32>,
+    /// A live region's count of what it has said; `None` for a node that is not one.
+    pub live: Option<u32>,
 }
 impl Node {
     /// Same key-specific clock as InputEventDispatcher.determineLongPressDelay. A 400 ms
@@ -83,6 +87,7 @@ impl Node {
             target,
             layer: 0,
             after: None,
+            live: None,
         }
     }
 }
@@ -383,6 +388,7 @@ impl Semantics {
                     scene.pressed.clear();
                 }
             }
+            Target::Status => {}
         }
         out
     }
