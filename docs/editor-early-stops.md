@@ -6,10 +6,10 @@ Rust (`ready-caps`), and `input` timed out switching to Rust ("Renderer setting 
 persisted"). E123 owes both. Each now has a cause and a fix. Rerunning `editor` found a third
 cause, in the probe, and a fourth stop that did not come back.
 
-E123 stays open: the runs on all three fixes have not happened, because emulator-5558 stopped
-answering `adb shell` at 11:22 that day ([Runs](#runs)).
+With all three fixes, 10 `editor` runs and one `input` run passed ([Runs](#runs)). E123 stays
+open for the fourth stop alone, the word delete, which has not come back in 19 runs since.
 
-All runs were on emulator-5558 (`aw_keyboard`), muted, with host load averages of 9 to 41 from
+All runs were on emulator-5558 (`aw_keyboard`), muted, with host load averages of 4 to 41 from
 other sessions' builds.
 
 ## The renderer switch dropped a tap
@@ -91,10 +91,11 @@ leaves the saved digest stale.
 
 One run stopped 15 s in, at "Expected exactly one word delete", on Compose. Its call trace has
 exactly one `deleteSurroundingText`, so the hold sent one delete; how much it removed
-was not recorded. It did not come back in the 9 runs after it. One guess, unconfirmed: under load the
+was not recorded. It did not come back in the 19 runs after it. One guess, unconfirmed: under load the
 keyboard can take the down late, so less than the long-press delay is left before the up, and the
 hold deletes one character as a tap would. E123 keeps it owed until a run records the units
-removed.
+removed. The probe's `edits.json` records the units each change removed, so a stop whose run
+keeps that file would settle it.
 
 ## Recording the probe's calls
 
@@ -122,7 +123,10 @@ out the reads, and the last line is the largest gap from a `commitText` to the
 | before the keyboard fix | 16 | 2 | 9 | 4 | 1 |
 | the same, traced | 4 | 1 | 3 | 0 | 0 |
 | with the keyboard fix | 4 | 3 | 0 | 1 | 0 |
+| with the probe fix too | 10 | 10 | 0 | 0 | 0 |
 
 The first row includes E18's own stop. A fifth run with the keyboard fix hung in emulator-5558's
-stall and is not counted. Still owed under E123 are 10 `editor` runs and one `input` run with
-all three fixes: the probe fix was built and installed, but 5558 stalled before they ran.
+stall and is not counted. The last row ran after 5558 was restarted, with the call recorder on
+and host load averages of 4 to 11. Each run kept 13 call traces, and the largest gap from a
+`commitText` to its `setComposingRegion` was 5 ms. `input` ran once on the same build and
+passed, and each of its 3 renderer switches took one tap.
