@@ -42,19 +42,31 @@ internal class SettingsFieldUpdateDevice(private val h: SettingsHarness, private
             f.select(TEXT.length)
             f.expect(watch.heldAt == UPDATE && watch.begun, "no suggestion request began at the second update")
             watch.events.clear()
+            var trace = SettingsNlpTrace().apply { start() }
             f.show()
             f.expect(VIEW !in watch.events, "the keyboard's start published new content, so the update's went untested")
-            val words = f.words("the field's suggestions were dropped when the keyboard showed")
+            val words = traced(trace) { f.words("the field's suggestions were dropped when the keyboard showed") }
             f.hide()
             watch.events.clear()
             f.select(3)
             f.expect(UPDATE !in watch.events, "an update published content while the keyboard was hidden")
+            trace = SettingsNlpTrace().apply { start() }
             f.show()
-            val again = f.words("no suggestions when the keyboard showed again in the same field")
+            val again = traced(trace) { f.words("no suggestions when the keyboard showed again in the same field") }
             result.put("field_update", JSONObject().put("held_ms", watch.heldMs).put("view_published", false)
                 .put("candidates", words).put("hidden_update_published", false).put("reshow_candidates", again))
         } finally {
             scope.cancel()
+        }
+    }
+
+    /** Runs [block]; if it fails, the failure names the session's states and the entry points that published. */
+    private fun <T> traced(trace: SettingsNlpTrace, block: () -> T): T {
+        try {
+            return block().also { trace.finish() }
+        } catch (error: IllegalStateException) {
+            h.lastStep = "${h.lastStep} (session ${trace.finish()}; published ${watch.events.joinToString(",")})"
+            throw IllegalStateException(h.lastStep, error)
         }
     }
 
