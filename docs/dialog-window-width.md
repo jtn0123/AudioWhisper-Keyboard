@@ -100,8 +100,11 @@ shape.
 * At 320 dpi in portrait, the cards' top and bottom edges agree within 0.01 px. Before the fix,
   Rust's card ran from 251.5 to 827.5 against Compose's 131.5 to 947.5. In landscape at 320 dpi
   they also agree within 0.01 px.
-* At 420 dpi in landscape, Rust's card is 0.66 px shorter, 0.33 px at each edge. That is the
-  per-dp rounding that E104 is about, not the width.
+* At 420 dpi in landscape, the top and bottom edges read 0.33 px further in on Rust's card at
+  each end. They are read on a column 28 px inside the card, which crosses its 73.5 px
+  rounded corners. The title switch's node starts on row 199 and the scroll node on row 367 in
+  both, so the cards start on the same row. The 0.33 px is in the corners' anti-aliased rim,
+  inside the edge band, and not a difference in height.
 * The title switch's node is the same box in both at all three: 104 by 96 px at 320 dpi and 137
   by 126 at 420.
 * The scroll node is the one node that differs. It differed before the fix too, at 420 dpi in
