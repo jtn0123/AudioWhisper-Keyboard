@@ -6,6 +6,11 @@ Android settings the tests touch: input methods, accessibility, font scale, rota
 animations, Do Not Disturb, dark mode and the keyboard's log tags. Output and receipts name
 which parts differ, never a stored value or any text.
 
+It also holds what a failed step can leave behind (E91): editor workspaces, import workspaces and
+installed theme extensions, each as a count and a digest of its listing, never a name. The tests
+neither restore nor need these, so a difference is a leftover to remove by hand. A baseline
+captured before them expects each to be empty.
+
   SERIAL DIR            capture: save the baseline to DIR, which must not hold one yet, then
                         mute every stream. A baseline is never replaced.
   SERIAL DIR --verify   check only: fail, naming the parts, if the device differs from DIR or a
@@ -31,6 +36,7 @@ KEYS = {'secure': ['default_input_method', 'enabled_input_methods', 'enabled_acc
 PROPERTIES = ['log.tag.aw-profile', 'log.tag.aw-settings', 'log.tag.aw-compose']
 SILENT = {1: 0, 2: 0, 3: 0, 5: 0, 4: 1, 10: 1}
 COMPARED = ('serial', 'secure', 'system', 'global', 'night', 'properties', 'files')
+TREES = {'editor': 'no_backup/editor', 'importer': 'cache/importer', 'themes': 'files/ime/theme'}
 
 
 class Device:
@@ -63,13 +69,38 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def tree_script(path):
+    """The shell command, run as the app, that lists a tree: each folder, and each file's hash."""
+    return (f'cd {shlex.quote(path)} 2>/dev/null || exit 0; '
+            'find . -mindepth 1 -type d; find . -type f -exec sha256sum {} +')
+
+
+def summary(listing):
+    """A tree's count of top-level entries, and a digest of its listing: all a receipt may hold."""
+    lines = sorted(line for line in listing.splitlines() if './' in line)
+    tops = {line.split('./', 1)[1].split('/', 1)[0] for line in lines}
+    return {'count': len(tops), 'sha256': sha256('\n'.join(lines).encode())}
+
+
+def trees(run):
+    """Each tree's summary. `run` takes a shell command, runs it as the app and returns its output."""
+    return {name: summary(run(tree_script(path))) for name, path in TREES.items()}
+
+
+def leftovers(actual, original):
+    """The trees that differ from the baseline's, or from empty for a baseline that holds none."""
+    expected = original.get('trees', {})
+    return [name for name in TREES if actual[name] != expected.get(name, summary(''))]
+
+
 def snapshot(device):
     """The device's side of the baseline, and the bytes of each app file."""
     data = {path: device.read(path) for path in FILES}
     state = {'serial': device.serial,
              'files': {path: {'file': f'file-{index}', 'sha256': sha256(data[path])} for index, path in enumerate(FILES)},
              'properties': {key: device.shell('getprop', key) for key in PROPERTIES},
-             'night': device.shell('cmd', 'uimode', 'night')}
+             'night': device.shell('cmd', 'uimode', 'night'),
+             'trees': trees(lambda script: device.shell('run-as', PKG, 'sh', '-c', script))}
     for namespace, keys in KEYS.items():
         state[namespace] = {key: device.shell('settings', 'get', namespace, key) for key in keys}
     return state, data
@@ -102,6 +133,7 @@ def capture(device, directory):
 def verify(device, original):
     state, _ = snapshot(device)
     differing = [key for key in COMPARED if state[key] != original[key]]
+    differing += ['tree ' + name for name in leftovers(state['trees'], original)]
     if differing:
         raise RuntimeError('Baseline mismatch: ' + ', '.join(differing))
     mute(device, apply=False)

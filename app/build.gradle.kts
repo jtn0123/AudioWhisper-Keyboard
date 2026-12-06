@@ -526,3 +526,14 @@ val checkFixtureReferences = tasks.register<Exec>("checkFixtureReferences") {
 if (fixtures.isNotEmpty()) {
     tasks.matching { it.name == "assembleDebugAndroidTest" }.configureEach { finalizedBy(checkFixtureReferences) }
 }
+
+// What a failed settings step leaves behind (E91): the trees scripts/settings-device-baseline.py and SettingsDevice
+// check need an emulator; these tests of them need none, so the gate runs them through `test`.
+val testSettingsBaseline = tasks.register<Exec>("testSettingsBaseline") {
+    group = "verification"
+    description = "Runs the unit tests of the settings baseline's leftover check."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts",
+        "-p", "test_settings_device_baseline.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testSettingsBaseline) }

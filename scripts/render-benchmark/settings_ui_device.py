@@ -3,6 +3,7 @@
 Only empty-field trees may be saved. Typed field checks retain hashes/counts only.
 """
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,10 @@ IME = PKG + '/dev.patrickgold.florisboard.FlorisImeService'
 # Every other line, and every other file, must match exactly.
 KEYBOARD_STATE = (b';smartbar__shared_actions_expanded;',)
 ROOT = Path(__file__).resolve().parents[2]
+# The baseline's own reading of what a failed step leaves behind (E91), so both check the same trees.
+SPEC = importlib.util.spec_from_file_location('settings_device_baseline', ROOT / 'scripts/settings-device-baseline.py')
+BASELINE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BASELINE)
 
 
 class SettingsDevice:
@@ -96,6 +101,9 @@ class SettingsDevice:
             self.wait(self.pid, 'The original IME did not start')
         self.wait(self.files_settled, 'The restored files kept changing', timeout=20)
         self.verify_files()
+
+    def as_app(self, script):
+        return self.adb('shell', 'run-as ' + PKG + ' sh -c ' + shlex.quote(script)).decode()
 
     def files_settled(self):
         before = self.hashes()
@@ -246,8 +254,15 @@ class SettingsDevice:
             self.verify_files()
         receipt = {'files': self.verify_files(), 'secure': {key: self.adb('shell', 'settings', 'get', 'secure', key).decode().strip()
                    for key in self.original['secure']},
-                   'font_scale': self.adb('shell', 'settings', 'get', 'system', 'font_scale').decode().strip()}
+                   'font_scale': self.adb('shell', 'settings', 'get', 'system', 'font_scale').decode().strip(),
+                   'trees': BASELINE.trees(self.as_app)}
         if receipt['secure'] != self.original['secure'] or receipt['font_scale'] != self.original['system']['font_scale']:
             raise RuntimeError('Original Android settings were not restored')
+        # A workspace, import or theme extension that a failed step left: the restore cannot remove
+        # what the baseline holds only digests of, so it is named, with its count, for removal by hand.
+        left = BASELINE.leftovers(receipt['trees'], self.original)
+        if left:
+            counts = (f"{name} ({receipt['trees'][name]['count']})" for name in left)
+            raise RuntimeError('Left behind: ' + ', '.join(counts))
         self.save('cleanup.json', receipt)
         return receipt
