@@ -70,7 +70,6 @@ row says so.
 
 | # | What | Owed by |
 |---|---|---|
-| E1 | Restore the app prefs on the emulator with `SettingsDevice.cleanup`, then run `settings-device-baseline.py --verify`. The emulator stays in a fixture state until this runs. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
 | E2 | The whole instrumented suite on the final source: `ui` on both renderers with preference-byte parity, `text`, `death` and `crash`. The retained Compose path has 23 unlabeled controls to fix or explain. | [stage4-followup2, item 2](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A3](stage4-followup3.md#still-owed) |
 | E3 | Final-source pictures: the 51 keyboard pairs and the group 1 gallery in light, dark and font scale 2, with the strict diff. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed) |
 | E4 | Part B: the group 1 walk on both renderers, with the walk and preference comparison. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
@@ -128,7 +127,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 25 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 24 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -552,3 +551,6 @@ These need no device. They are listed so they are not lost.
   2.625, 2.8125, 3.0 or 3.5. Two differences in the dialog itself are left, as E103 (narrower
   at a smallest width of 480 dp or more) and E104 (shorter at 2.8125). `wm density` set
   each density, and the baseline now records the override and puts it back.
+* E1 is closed by [prefs-restore](prefs-restore.md): follow-up 4 restored and verified the AVD
+  on 2026-11-14. On emulator-5558 a pref changed through the app failed `--verify` on the files,
+  and `--restore` put it back with every setting as before, with no `SettingsDevice.cleanup`.

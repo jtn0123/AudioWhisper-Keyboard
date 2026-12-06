@@ -392,7 +392,8 @@ Each item names what would close it.
 
 * **Device restore (first).** The AVD's app prefs are in a fixture state (A3). Boot
   `aw_keyboard_ssd`, restore with `SettingsDevice.cleanup` and run
-  `settings-device-baseline.py --verify`.
+  `settings-device-baseline.py --verify`. (Done on 2026-11-14, as follow-up 4 records;
+  [prefs-restore](prefs-restore.md), E1.)
 * **A2. Final-source pictures.** A fresh capture of the 51 keyboard pairs and the group 1
   gallery, with the strict diff. The last full capture predates the font-2 row rules and the
   slow-scroll helper.
