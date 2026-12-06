@@ -213,6 +213,7 @@ fn info(graph: &Graph) -> Rows {
     out[info::MODE] = text(graph.mode());
     out[info::ROWS] = text(graph.row_sizes().len());
     out[info::LISTED] = text(graph.listed());
+    out[info::LETTERS] = text(graph.letters());
     out
 }
 

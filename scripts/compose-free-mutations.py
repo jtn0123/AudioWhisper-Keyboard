@@ -31,10 +31,11 @@ KEYBOARD = RENDER / 'RustKeyboardView.kt'
 LEAK = RENDER / 'ComposeLeak.kt'
 CHECK = ROOT / 'scripts/compose-free-check.py'
 GRADLE = ROOT / 'app/build.gradle.kts'
-RTL = 'if (reads.keyboard.activeState.isRtl != rtl) reads.keyboard.activeState.isRtl = rtl\n'
-COMPOSE_RTL = ('if (reads.keyboard.activeState.isRtl != rtl) reads.keyboard.activeState.layoutDirection =\n'
-               '            if (rtl) androidx.compose.ui.unit.LayoutDirection.Rtl '
-               'else androidx.compose.ui.unit.LayoutDirection.Ltr\n')
+# rebuild()'s line after the sizes, where the root cases put Compose. The root sets no direction
+# since E98, so the direction case reads the keyboard's through Compose's LayoutDirection there.
+ROW = 'reads.rowHeight = next[P.ROW_HEIGHT]\n'
+COMPOSE_RTL = ROW + ('        if (reads.keyboard.activeState.layoutDirection == '
+                     'androidx.compose.ui.unit.LayoutDirection.Rtl) requestLayout()\n')
 SYSTEM = 'val system = service.resources.getColor(android.R.color.system_accent1_500, service.theme)\n'
 # ImeRootReads.kt reading the system accent through a Compose Color.
 READS_COLOUR = (READS, SYSTEM, SYSTEM.replace(
@@ -44,9 +45,9 @@ READS_COLOUR = (READS, SYSTEM, SYSTEM.replace(
 # Each case: name, [(file, old, new)], the text a problem line must hold.
 CASES = [
     # The plain-View root, straight and through a type other code owns.
-    ('root-layout-direction', [(ROOT_VIEW, RTL, COMPOSE_RTL)], 'ImeRootView.class: androidx/compose/ui/unit/'),
+    ('root-layout-direction', [(ROOT_VIEW, ROW, COMPOSE_RTL)], 'ImeRootView.class: androidx/compose/ui/unit/'),
     ('root-reads-compose-colour', [READS_COLOUR], 'RootReads.class: androidx/compose/ui/graphics/Color'),
-    ('root-object-in-rebuild', [(ROOT_VIEW, RTL, RTL + '        post(object : Runnable {\n'
+    ('root-object-in-rebuild', [(ROOT_VIEW, ROW, ROW + '        post(object : Runnable {\n'
                                  '            override fun run() { androidx.compose.ui.unit.IntSize(1, 1).hashCode() }\n'
                                  '        })\n')], 'ImeRootView$'),
     # The palette and theme the renderer draws in.
@@ -65,7 +66,7 @@ CASES = [
      'ComposeLeakKt.class: androidx/compose/ui/unit/Dp'),
     # The root's files cannot be excluded, even one whose class has another name (ImeRootReads.kt
     # compiles to RootReads), and the task never passes on a directory with nothing in it.
-    ('root-excluded', [(ROOT_VIEW, RTL, COMPOSE_RTL),
+    ('root-excluded', [(ROOT_VIEW, ROW, COMPOSE_RTL),
                        (CHECK, 'EXCLUDED: dict[str, str] = {}', "EXCLUDED: dict[str, str] = {'ImeRootView.kt': 'fallback'}")],
      'the ImeRoot files are always checked'),
     ('root-reads-excluded', [READS_COLOUR,

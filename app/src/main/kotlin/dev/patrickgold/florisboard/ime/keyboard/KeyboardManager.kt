@@ -170,6 +170,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             // only makes sense for the character layouts.
             state.rawValue = com.jtn0123.audiowhisper.rust.InputRules.control(longArrayOf(
                 com.jtn0123.audiowhisper.rust.InputProtocol.CONTROL_EVALUATOR.toLong(), state.rawValue.toLong()))[0].toULong()
+            // AudioWhisper: on either renderer the keyboard runs the way the subtype's letters write,
+            // not the way the UI's locale does (E98).
+            state.isRtl = rustKeyGraphs.rightToLeft(active)
             val computedKeyboard = if (prefs.keyboard.rustRendererPrototype.get()) {
                 rustKeyGraphs.keyboard(mode, active)
             } else keyboardCache.getOrElseAsync(mode, subtype) {

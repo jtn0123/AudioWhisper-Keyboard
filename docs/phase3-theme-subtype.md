@@ -1060,7 +1060,7 @@ Added to [owed-checks](owed-checks.md):
 * **E47**: no bundled layout is non-Latin or right-to-left. Install one of each and add, draw,
   switch to and type on it, on both renderers. Run 2026-12-05 and passed on both
   ([below](#non-latin-and-right-to-left-layouts-on-the-device-e47-2026-12-05)); the symbols
-  direction it found is E98.
+  direction it found is E98, closed by [subtype-rtl-direction](subtype-rtl-direction.md).
 * **E48**: `RendererAccessibility.refresh` parses the whole semantic snapshot on the main thread
   at every scene while accessibility is enabled, 18 to 28 ms a switch. Closed 2026-12-05: Rust sends
   only the nodes that changed, and Kotlin applies them to a new tree ([a11y-refresh](a11y-refresh.md)).
@@ -1112,6 +1112,11 @@ setting off, the symbols page's `(` key, a `LayoutDirectionSelector`, types U+00
 an Arabic paragraph draws as `)`; with it on, it types U+0029. Rust and Compose matched in both
 states. Taking the direction from the subtype's primary locale would fix it. Taking it from the
 layout's `direction` would not be safe: the bundled `german2` is marked `rtl`.
+
+Closed 2026-12-05 by [subtype-rtl-direction](subtype-rtl-direction.md). The direction now comes
+from the subtype's letters, on both renderers, with its language behind them only when its
+letters have no direction. Taking it from the language alone would have broken an Arabic language
+on QWERTY, whose Latin letters write left to right.
 
 ### What item 4 needs from the subtype side
 

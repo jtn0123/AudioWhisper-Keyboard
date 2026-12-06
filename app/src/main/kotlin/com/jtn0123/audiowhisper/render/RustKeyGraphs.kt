@@ -2,6 +2,8 @@ package com.jtn0123.audiowhisper.render
 
 import android.content.Context
 import android.icu.lang.UCharacter
+import android.view.View
+import androidx.core.text.layoutDirection
 import com.jtn0123.audiowhisper.dictation.DictationFields
 import com.jtn0123.audiowhisper.rust.KeyGraph
 import com.jtn0123.audiowhisper.rust.KeyGraphLocale
@@ -50,6 +52,14 @@ internal class RustKeyGraphs(private val context: Context, private val manager: 
         cache.subtypeKeyboard(mode, entry.facts) {
             RustKeyboard(KeyGraph.build(*build(mode, entry.facts)), entry.subtype)
         }
+
+    /**
+     * Whether [entry]'s keyboards run right to left, in every mode: the way its letters keyboard
+     * does ([RustKeyboard.rightToLeft]), with Android's direction of its language behind it (E98).
+     */
+    fun rightToLeft(entry: SubtypeEntry): Boolean = keyboard(KeyboardMode.CHARACTERS, entry).rightToLeft {
+        entry.subtype.primaryLocale.base.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    }
 
     /** Computes [keyboard]'s keys for [evaluator]: its state, editor and subtype, and the facts around them. */
     fun compute(keyboard: RustKeyboard, evaluator: ComputingEvaluator) {

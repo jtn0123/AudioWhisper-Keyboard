@@ -12,6 +12,8 @@ input = { path = "../input" }
 keys = { path = "../keys" }
 popup = { path = "../popup" }
 wire = { path = "../wire" }
+# Which way a keyboard's letters write, from their bidi classes (E98).
+icu_properties = { version = "=2.3.0", default-features = false, features = ["compiled_data"] }
 serde_json = "=1.0.154"
 
 [lints]

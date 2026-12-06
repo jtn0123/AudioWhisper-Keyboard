@@ -1,6 +1,7 @@
 //! One keyboard's key graph: its layouts read and merged (`LayoutManager.mergeLayouts`), and its
 //! keys computed for the keyboard's state (`TextKey.compute` and `computeLabelsAndDrawables`).
 
+use icu_properties::{CodePointMapData, props::BidiClass};
 use keys::{Bounds, KeyFlex, assembly};
 use popup::order::HintConfig;
 
@@ -193,6 +194,28 @@ impl Graph {
             Node::Select(..) => 0,
         };
         self.rows.iter().flatten().map(code).collect()
+    }
+
+    /// Which way the listed keys' letters write: 1 when more of their base codes are strong left to
+    /// right letters than right to left ones, -1 when fewer, 0 on a tie or none. A field's text
+    /// runs the way its first strong letter does (Android's `FIRSTSTRONG_LTR`), so a paragraph
+    /// typed on this keyboard runs this way (E98). Selectors' and other keys' codes have no
+    /// strong direction and don't count.
+    pub fn letters(&self) -> i32 {
+        let classes = CodePointMapData::<BidiClass>::new();
+        let mut balance = 0i32;
+        for code in self.base_codes().into_iter().take(self.listed()) {
+            match u32::try_from(code)
+                .ok()
+                .and_then(char::from_u32)
+                .map(|c| classes.get(c))
+            {
+                Some(BidiClass::LeftToRight) => balance += 1,
+                Some(BidiClass::RightToLeft | BidiClass::ArabicLetter) => balance -= 1,
+                _ => {}
+            }
+        }
+        balance.signum()
     }
 
     /// A multi-text key's code points.

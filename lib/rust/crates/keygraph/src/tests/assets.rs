@@ -8,7 +8,7 @@ use crate::facts::{Facts, Question, ask};
 use crate::node::Arena;
 use crate::{Files, Graph, Request, parse};
 
-fn assets() -> PathBuf {
+pub fn assets() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../app/src/main/assets/ime/keyboard")
 }
 
@@ -16,7 +16,7 @@ fn read(path: &str) -> String {
     std::fs::read_to_string(assets().join(path)).expect("an asset")
 }
 
-fn layout(kind: &str, name: &str) -> String {
+pub fn layout(kind: &str, name: &str) -> String {
     read(&format!(
         "org.florisboard.layouts/layouts/{kind}/{name}.json"
     ))

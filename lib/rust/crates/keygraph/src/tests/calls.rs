@@ -84,6 +84,11 @@ fn a_computed_keyboard_reads_back_row_by_row() {
         (info[info::ROWS].as_str(), info[info::LISTED].as_str()),
         ("1", "3")
     );
+    assert_eq!(
+        info[info::LETTERS],
+        "1",
+        "its one letter writes left to right"
+    );
     let keys = call(&mut graph, names::KEYS, &[]);
     assert_eq!(keys.len(), 3 * key::SIZE);
     let field = |at: usize, field: usize| String::from_utf16_lossy(&keys[at * key::SIZE + field]);

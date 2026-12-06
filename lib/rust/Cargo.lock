@@ -938,6 +938,7 @@ dependencies = [
 name = "keygraph"
 version = "0.1.0"
 dependencies = [
+ "icu_properties",
  "input",
  "keys",
  "popup",

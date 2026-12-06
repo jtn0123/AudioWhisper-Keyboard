@@ -37,7 +37,18 @@ class RustKeyboard(val graph: KeyGraph, val subtype: Subtype) : Keyboard() {
         List(info[KeyGraphInfo.LISTED].toInt()) { RustKey(rows[it * KeyGraphKey.SIZE + KeyGraphKey.BASE].toInt()) }
     }
 
+    /** Which way the listed keys' letters write: 1 left to right, -1 right to left, 0 when none has a direction. */
+    private val letters = info[KeyGraphInfo.LETTERS].toInt()
+
     override fun keys(): Iterator<Key> = keys.iterator()
+
+    /**
+     * Whether a keyboard runs right to left: the way a field's paragraph of this keyboard's letters
+     * runs, and when its letters have no direction, the way [language] says the subtype's language
+     * writes (E98). An Arabic language on QWERTY types Latin letters into left-to-right paragraphs,
+     * so it runs left to right.
+     */
+    fun rightToLeft(language: () -> Boolean): Boolean = if (letters != 0) letters < 0 else language()
 
     /** The renderer finds keys in Rust; nothing asks this keyboard. */
     override fun getKeyForPos(pointerX: Float, pointerY: Float): Key? = null

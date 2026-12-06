@@ -109,7 +109,6 @@ row says so.
 | E55 | A strip tap on a kept row, on a device. The fix (`fe49b7f86`) takes a tap on the objects of an earlier, equal list by its place, and the host proves it, but none of the six paths tried on emulator-5556 kept the row: a build with main's lookup committed every tap too. The row is kept only when a second suggestion pass for the same word completes while the first list is still shown; `KeyboardManager` starts a pass at every editor change. Find an editor change that keeps the word and its list (the trace reaches one in 3% of its shows), tap the strip after it on main's build (refused) and this one (goes in), compared by hashes. | [phase6-kotlin-references, what was found](phase6-kotlin-references.md#what-moved-and-what-was-found) |
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Since E100's fix the field taking focus by a tap is announced as editing, and typing into it is echoed ([settings-field-announce, device](settings-field-announce.md#device)). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
-| E98 | Keyboard: a right-to-left subtype's direction. `ImeRootView.rebuild()` and Compose's `FlorisImeUi` take it from the localized context, which follows the subtype's language only while *Display keyboard labels in subtype language* is on, and the layout's `direction` is read nowhere. With the setting off, an Arabic subtype's symbols `(` key types U+0028, which the Arabic paragraph draws as `)`; on both renderers alike. Take the direction from the subtype's primary locale (not the layout's `direction`: `german2` is marked `rtl`), then type the symbols page's brackets on an Arabic subtype with the setting off and on, on the Rust renderer. | [phase3-theme-subtype, E47 on the device](phase3-theme-subtype.md#non-latin-and-right-to-left-layouts-on-the-device-e47-2026-12-05) |
 | E110 | Keyboard: `FlorisImeService.onStartInputView` gives `InputRules.control` (`CONTROL_START`) the selection `EditorInfo` gave at input start, which sets whether text is selected. A selection made or cleared between input start and view start leaves that wrong until the field's next update, which may not come at the view's start. Found by reading, not seen. Select text with the keyboard hidden, show it, and check the keyboard's selection state before any update. | [field-start-cursor, what is new](field-start-cursor.md#what-is-new) |
 
 ## Not device checks, but still owed
@@ -139,7 +138,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 41 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 40 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -382,3 +381,9 @@ These need no device. They are listed so they are not lost.
   renderer's state events for Shift, Caps lock and the mode were all heard as nothing. The keyboard
   now says them through a live region in its tree, in LatinIME's words and following Gboard as
   measured, and TalkBack spoke each one. What touch exploration adds is in E13.
+* E98 is closed by [subtype-rtl-direction](subtype-rtl-direction.md), on emulator-5558. A
+  keyboard now runs the way its subtype's letters write, on both renderers, and the subtype's
+  language decides only when its letters have no direction. An Arabic layout's symbols `(` key
+  types U+0029, which an Arabic paragraph draws as `(`, whichever way *Display keyboard labels in
+  subtype language* is set; an Arabic language on QWERTY types Latin letters into left-to-right
+  paragraphs, so its `(` key types U+0028.

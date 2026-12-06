@@ -182,8 +182,6 @@ internal class ImeRootView(context: Context) : FrameLayout(context) {
         FlorisImeSizing.Static.keyboardRowBaseHeightPx = next[P.ROW_PIXELS].toInt()
         FlorisImeSizing.Static.smartbarHeightPx = next[P.SMARTBAR_PIXELS].toInt()
         reads.rowHeight = next[P.ROW_HEIGHT]
-        val rtl = service.resourcesContext.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        if (reads.keyboard.activeState.isRtl != rtl) reads.keyboard.activeState.isRtl = rtl
         keyboard?.update(snapshot(next))
         val chrome = reads.theme(stateful = true)
         for ((i, panel) in panels.withIndex()) {

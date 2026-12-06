@@ -156,6 +156,9 @@ licence text).
   * the service imports no Compose. Its last import, `padding`, was unused on main too.
 * **`ImeRootView`** sets the layout direction through `KeyboardState.isRtl`, a flag over the
   same bit as Compose's `LayoutDirection`, so it names neither `IntSize` nor `LayoutDirection`.
+  Since E98 (2026-12-05) the root sets no direction. `KeyboardManager` sets the evaluator's
+  direction from the subtype's letters ([subtype-rtl-direction](subtype-rtl-direction.md)), and
+  the mutation cases below now put Compose in after `rebuild()`'s row-height line.
 * **`RendererTheme`, `ImeRootReads` and `ThemeManager`** carry colours as ARGB `Int`s.
 * **`RustKeyboardView`** takes a key's centre from its sides. `FlorisRect.center` is a Compose
   `Offset`, a reference the check found that no import showed.

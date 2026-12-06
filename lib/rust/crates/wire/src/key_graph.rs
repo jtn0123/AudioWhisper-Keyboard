@@ -233,6 +233,9 @@ pub mod info {
             ROWS,
             /// How many keys it lists.
             LISTED,
+            /// Which way its letters write, as a field's paragraph of them runs: 1 left to right,
+            /// -1 right to left, 0 when no listed key types a letter with a direction.
+            LETTERS,
         }
     }
 }
