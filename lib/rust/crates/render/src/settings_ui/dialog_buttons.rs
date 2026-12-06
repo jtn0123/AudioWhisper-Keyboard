@@ -51,7 +51,12 @@ impl App {
         } else {
             1.0
         };
-        (height, widths, height * lines + 24.0 * d)
+        // The FlowRow's `padding(top = 16.dp, bottom = 8.dp)`, each rounded to pixels.
+        (
+            height,
+            widths,
+            height * lines + self.px(16.0) + self.px(8.0),
+        )
     }
     pub(super) fn button_positions(
         &self,

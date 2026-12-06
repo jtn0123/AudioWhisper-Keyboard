@@ -18,11 +18,14 @@ impl App {
         let width = if matches!(r.kind, Kind::Time) {
             self.time_width()
         } else {
-            (window - 32.0 * d)
-                .max(280.0 * d)
-                .min(560.0 * d)
-                .min(w - 32.0 * d)
+            // Jetpref's card: `padding(all = 16.dp).widthIn(280.dp, 560.dp)`.
+            (window - 2.0 * self.px(16.0))
+                .max(self.px(280.0))
+                .min(self.px(560.0))
+                .min(w - 2.0 * self.px(16.0))
         };
+        // The content's width inside its 24 dp padding at each side.
+        let inner = width - 2.0 * self.px(24.0);
         // `Gravity.apply` centres the window in whole pixels, and the card sits in its middle.
         let left = if matches!(r.kind, Kind::Time) {
             (w - width) / 2.0
@@ -30,29 +33,35 @@ impl App {
             ((w - window) / 2.0).floor() + (window - width) / 2.0
         };
         // Compose's AlertDialog keeps 16 dp from the window edge on tall screens (measured on device: 42 px at 2.625).
-        let padding = if h < 600.0 * d { 8.0 * d } else { 16.0 * d };
+        let padding = self.px(if h < 600.0 * d { 8.0 } else { 16.0 });
         let (button_height, button_widths, footer) = self.button_metrics(width, text);
         let title = match r.kind {
             Kind::Confirm(ask) => self.label(ask.title),
             _ => self.lang_title().unwrap_or_else(|| self.label(r.label)),
         };
+        // JetPrefAlertDialog's title row, 24 dp in at each side: 24 dp above and 16 below, or
+        // with a title switch, ListPreference's 16 above, the switch's 48 dp target setting the
+        // row's height and the title centred in it. Compose rounds each dp to pixels (E104).
         let title_width = width
+            - 2.0 * self.px(24.0)
             - if r.switch.is_empty() {
-                48.0 * d
+                0.0
             } else {
-                116.0 * d
+                self.px(16.0) + self.px(52.0)
             };
         let drawn_title = self.row_text(text, &title, self.sp(24), title_width, 1);
         let title_height = self.measure(text, &drawn_title, self.sp(24), title_width);
-        let th = if r.switch.is_empty() {
-            title_height + 40.0 * d
+        let (title_top, title_row) = if r.switch.is_empty() {
+            (self.px(24.0), title_height)
         } else {
-            title_height.max(48.0 * d) + 32.0 * d
+            (self.px(16.0), title_height.max(self.px(48.0)))
         };
+        let th = title_top + title_row + self.px(16.0);
         let rows = self.dialog_rows(width, text);
         let content: f32 = rows.iter().map(|row| row.2).sum();
         let dialog_height = (th + content + footer).min((h - 2.0 * padding).max(1.0));
-        let top = (h - dialog_height) / 2.0;
+        // `Gravity.apply` centres the window in whole pixels.
+        let top = ((h - dialog_height) / 2.0).floor();
         let bottom = top + dialog_height;
         let area = rect(left, top, width, dialog_height);
         self.paint_box(p, rect(0.0, 0.0, w, h), 0x99000000, 0.0);
@@ -61,7 +70,12 @@ impl App {
         self.paint_text(
             p,
             &drawn_title,
-            rect(left + 24.0 * d, top + 24.0 * d, title_width, th),
+            rect(
+                left + self.px(24.0),
+                top + title_top + ((title_row - title_height) / 2.0).round(),
+                title_width,
+                th,
+            ),
             self.sp(24),
             self.colors[1],
             area,
@@ -146,13 +160,16 @@ impl App {
                     let key = if slot == 0 { r.key } else { s.second };
                     let pref = settings::catalogue::get(&settings::text(key)).unwrap();
                     let (orientation, value_label, row_height) = &rows[slot];
-                    y += if slot == 0 { 8.0 } else { 16.0 } * d;
-                    let rh = row_height - if slot == 0 { 60.0 } else { 68.0 } * d;
+                    // DialogSliderPreference's label 8 dp (the second's 16 dp) above and its
+                    // slider 4 dp below, each rounded to pixels.
+                    let above = self.px(if slot == 0 { 8.0 } else { 16.0 });
+                    y += above;
+                    let rh = row_height - above - self.px(4.0) - self.px(48.0);
                     let value_width = self.android(text, value_label, self.sp(16), None).width;
                     let value_x = if orientation.is_empty() {
                         left + (width - value_width) / 2.0
                     } else {
-                        left + width - 24.0 * d - value_width
+                        left + width - self.px(24.0) - value_width
                     };
                     self.paint_text(
                         p,
@@ -165,7 +182,7 @@ impl App {
                     self.paint_text(
                         p,
                         orientation,
-                        rect(left + 24.0 * d, y, width - 48.0 * d - value_width, rh),
+                        rect(left + self.px(24.0), y, inner - value_width, rh),
                         self.sp(16),
                         self.colors[2],
                         clip,
@@ -175,7 +192,7 @@ impl App {
                     } else {
                         format!("{orientation}: {value_label}")
                     };
-                    y += rh + 4.0 * d;
+                    y += rh + self.px(4.0);
                     let min: f32 = pref.min.parse().unwrap();
                     let max: f32 = pref.max.parse().unwrap();
                     let current = value
@@ -188,7 +205,7 @@ impl App {
                         p,
                         Control {
                             id: 4000 + slot as i32,
-                            bounds: rect(left + 24.0 * d, y, width - 48.0 * d, 48.0 * d),
+                            bounds: rect(left + self.px(24.0), y, inner, self.px(48.0)),
                             label: label.clone(),
                             summary: String::new(),
                             role: "slider",
@@ -201,13 +218,13 @@ impl App {
                         clip,
                         text,
                     );
-                    y += 48.0 * d;
+                    y += self.px(48.0);
                 }
             }
             Kind::Time => y = self.time_content(p, text, (left, y), width, clip),
             Kind::Confirm(..) | Kind::Backup(_) | Kind::Lang(_) => {
                 let (message, _, rh) = &rows[0];
-                let at = rect(left + 24.0 * d, y, width - 48.0 * d, *rh);
+                let at = rect(left + self.px(24.0), y, inner, *rh);
                 self.paint_text(p, message, at, self.sp(16), self.colors[2], clip);
                 // What a restore replaces, the pack a delete removes and the editor's error are
                 // read out, not only drawn.

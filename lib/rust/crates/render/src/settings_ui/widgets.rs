@@ -124,7 +124,8 @@ impl App {
             let sh = self.measure(text, &summary, self.sp(14), (right - left).max(1.0));
             let top = b.top
                 + if c.role == "radio" && !summary.is_empty() {
-                    8.0 * d
+                    // ListPreference's `padding(vertical = 8.dp)`, rounded (E104).
+                    self.px(8.0)
                 } else if screen_row && self.multiline(sh) {
                     12.0 * d
                 } else {
@@ -215,8 +216,11 @@ impl App {
                 );
             }
             if c.role == "radio" {
-                let cx = b.left + 28.0 * d;
-                let cy = b.top + 20.0 * d;
+                // The radio sits at the top of the row's 16 dp and 8 dp padding, its 20 dp
+                // circle in 2 dp of padding, each dp rounded to pixels as Compose does (E104).
+                let half = self.px(2.0) + self.px(20.0) / 2.0;
+                let cx = b.left + self.px(16.0) + half;
+                let cy = b.top + self.px(8.0) + half;
                 let ink = self.enabled_color(
                     if c.selected {
                         self.colors[3]
