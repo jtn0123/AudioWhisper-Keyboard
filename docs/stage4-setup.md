@@ -295,8 +295,12 @@ preferences byte for byte. The media volume stayed at 0.
 * **P16** in [owed-checks](owed-checks.md#phone-checks-the-docs-owe): the first run on the phone,
   where One UI's keyboard list, picker and notification page differ from the emulator's.
   TalkBack on setup is part of P6.
-* **E24** in [owed-checks](owed-checks.md#emulator-checks-the-docs-owe): the permission answer
+* ~~**E24** in [owed-checks](owed-checks.md#emulator-checks-the-docs-owe): the permission answer
   delivered to an activity recreated while the dialog was open, and the first dialog closed
-  without an answer. The code for both is in place; neither ran on a device.
+  without an answer. The code for both is in place; neither ran on a device.~~ Closed in
+  8d6344a50: `SettingsSetupDevice` recreates the activity by a rotation and by dark mode under
+  the dialog, and closes the first dialog with Back, which reads as blocked and opens the
+  notification settings ([setup-notifications-device](setup-notifications-device.md)). Android
+  16's dialog ignores a tap outside it.
 * Setup's ragged-right text and missing animation are listed with the other differences in
   [owed-checks](owed-checks.md#not-device-checks-but-still-owed).
