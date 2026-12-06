@@ -47,11 +47,26 @@ edit_trace() {
 edit_trace clear "$output/$renderer-cleared-edits.json"
 adb logcat -d -s AndroidRuntime:E > "$output/$renderer-before-runtime.log"
 adb logcat -c
-# Stream the typing's frames: a 256 KiB log buffer, aw_keyboard's, keeps only the last ~100 of them,
-# and typing_verdict.py needs every press's stamp.
-adb logcat -s aw-render:D aw-compose:D aw-profile:D AndroidRuntime:E > "$output/$renderer-typing-timing.log" &
-stream=$!
-trap 'kill "$stream" 2> /dev/null || true' EXIT
+# Stream the trial's log rather than dump it afterwards: aw_keyboard's main buffer is 256 KiB, and
+# other processes' lines filled it until a dump kept ~100 of a trial's ~900 frames. The typing has
+# a stream of its own, because typing_verdict.py needs every press's stamp and no other.
+tags=(aw-render:D aw-compose:D aw-profile:D AndroidRuntime:E)
+adb logcat -s "${tags[@]}" > "$output/$renderer-timing.log" &
+whole=$!
+adb logcat -s "${tags[@]}" > "$output/$renderer-typing-timing.log" &
+typing=$!
+trap 'kill "$whole" "$typing" 2> /dev/null || true' EXIT
+# Stop a stream once it holds the buffer's last line, so no line still on its way is lost.
+stop_stream() {
+    local last
+    last=$(adb logcat -d -s "${tags[@]}" | tail -1)
+    for _ in $(seq 50); do
+        if grep -qxF -- "$last" "$2"; then break; fi
+        sleep 0.2
+    done
+    kill "$1"
+    wait "$1" 2> /dev/null || true
+}
 positions=("60 1750" "165 1750" "275 1750" "380 1750" "110 1900" "215 1900" "325 1900" "435 1900" "220 2060" "325 2060" "435 2060" "540 2060")
 batch=0
 for position in "${positions[@]}"; do
@@ -62,8 +77,7 @@ for position in "${positions[@]}"; do
     batch=$((batch + 1))
 done
 adb shell run-as com.jtn0123.renderprobe cat files/digest.json > "$output/$renderer-typing-digest.json"
-kill "$stream"
-wait "$stream" 2> /dev/null || true
+stop_stream "$typing" "$output/$renderer-typing-timing.log"
 edit_trace publish "$output/$renderer-typing-edits.json"
 adb shell dumpsys gfxinfo com.jtn0123.audiowhisper.keyboard reset > /dev/null
 for _ in 1 2 3 4 5 6 7 8; do
@@ -76,7 +90,7 @@ if [ "${4:-}" = glide ]; then
     python3 -I scripts/render-benchmark/gestures.py "$agent" "$output/glide" --glide-only
     adb shell dumpsys gfxinfo com.jtn0123.audiowhisper.keyboard framestats > "$output/$renderer-gfx-glide.txt"
 fi
-adb logcat -d -s aw-render:D aw-compose:D aw-profile:D AndroidRuntime:E > "$output/$renderer-timing.log"
+stop_stream "$whole" "$output/$renderer-timing.log"
 if grep -Eq 'FATAL|AndroidRuntime|draw_error|post_error|hybrid_draw_error' "$output/$renderer-timing.log"; then
     echo "Runtime failure; inspect $output/$renderer-timing.log" >&2
     exit 1

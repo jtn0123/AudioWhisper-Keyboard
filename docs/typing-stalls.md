@@ -54,8 +54,8 @@ the harness's, and there is nothing of the keyboard's to compare with Gboard's.
 ## What the trials do now
 
 * **`run.sh`** keeps the probe's edit trace, which times each unit's arrival in the field and
-  never holds text, and streams the typing's frame log. `aw_keyboard`'s log buffer is 256 KiB
-  and kept only the last ~100 of a trial's 900 frames.
+  never holds text, and streams the trial's log and the typing's, where it used to dump the
+  trial's afterwards; it stops each stream once it holds the buffer's last line.
 * **`typing_verdict.py`** classifies a trial from its digests, frame log and edit trace, and
   writes `<renderer>-typing-verdict.json`. A long press types at its release, so a hinted unit
   reached the field 300 ms or more after its press's stamp: the late units are searched for up
@@ -90,6 +90,15 @@ The first idle trial ran before `run.sh` streamed the typing, and its frame log 
 300 stamps. Two of the trials during the gate typed the expected text and still failed, as
 "Insufficient rendered CPU frames": the timing log, dumped after the trial, held 95 and 96 frames
 of about 900.
+
+**The streamed log.** `aw_keyboard`'s main log buffer is 256 KiB. After these trials it held
+9,107 lines, 5,454 of them `AconfigPackage`'s and 1,317 `IPCThreadState`'s, from other
+processes, and 273 of the keyboard's. So every dump in this session had kept 95 to 108 frames,
+about a third of them the eight holds', and `cpu-trials.py` needs 100; earlier items' trials on
+this emulator counted all 600 typing frames ([cpu-p95-results](cpu-p95-results.md)). With both
+logs streamed, an idle trial (host load 7–12) and one with a busy loop on every core (load 39 at
+its end) typed the expected text, and their timing logs held 930 and 908 frames, all of which the
+CPU summary used. Their lags were 43, 54, 72 and 137, and 43, 57, 79 and 158.
 
 ## Afterwards
 
