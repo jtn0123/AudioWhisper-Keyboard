@@ -290,6 +290,12 @@ if (providers.gradleProperty("dictationFixture").orNull == "true") {
     }
 }
 
+// The drawables IconGoldenDump reads, which the app no longer draws: icons-fixture.pro keeps their R fields, and
+// this source set's keep list their resources, in the icons fixture's build only (E97).
+if (providers.gradleProperty("iconsFixture").orNull == "true") {
+    android.sourceSets.getByName("debug") { res.directories.add("src/iconsFixture/res") }
+}
+
 dependencies {
     // Enforced so the BOM's stable Compose versions win over transitive pre-releases: material-kolor 5
     // asks for material3 1.5.0-alpha22, and every material3 API it calls already exists in the BOM's 1.4.0.

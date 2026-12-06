@@ -11,7 +11,8 @@ check of what a failed settings step leaves on the device (E91).
 4. [Each fixture](#each-fixture)
 5. [The other tests' references](#the-other-tests-references)
 6. [What a failed step leaves (E91)](#what-a-failed-step-leaves-e91)
-7. [Owed](#owed)
+7. [The icons fixture's drawables (E97)](#the-icons-fixtures-drawables-e97)
+8. [Owed](#owed)
 
 ## Why
 
@@ -116,7 +117,7 @@ The icons build's two are real. `IconGoldenDump` reads `R.drawable.ic_file_blank
 the Rust `icons` crate took the icons over, no app code uses them, and R8 removes their fields: the
 icons build's `R$drawable` keeps 7. `scripts/icon-golden.sh` should therefore stop on a
 `NoSuchFieldError`. It was not run here, which needs a device, and it is outside settings, so it
-is not fixed: E97, below.
+was not fixed here. It is fixed since: see [E97](#the-icons-fixtures-drawables-e97).
 
 ## The other tests' references
 
@@ -164,10 +165,33 @@ folder, and each file's own hash), never a name. An absent tree and an empty one
 machine's shell on folders it makes, the leftover rules, `--verify` and the cleanup. The listing
 has not run on a device in this branch; the next settings run is its first.
 
+## The icons fixture's drawables (E97)
+
+2026-12-05, branch `fix/icons-fixture-fields`, from b83ce9f60. On that main, the icons fixture
+build failed `checkFixtureReferences` with the two fields above, so `icon-golden.sh` stopped before
+installing anything.
+
+`IconGoldenDump` stays as it was. It records what Android made of each drawable the app held, so
+it has to read the app's own drawables; reading them by name would not help, because resource
+shrinking had removed the two drawables from the APK as well as their fields. So the icons
+fixture's build keeps, by name, the seven drawables the test reads, whether or not the app still
+draws them:
+
+* their R fields, by a rule in `icons-fixture.pro`;
+* the drawables themselves, by a `tools:keep` list in `app/src/iconsFixture/res/raw/`, a resource
+  folder `app/build.gradle.kts` adds to the debug build only with `-PiconsFixture=true`. The file
+  has its own name, so it does not replace the main source set's `keep.xml`.
+
+Each half was tried alone. The R8 rule passed the check, but the two drawables were still missing
+from the APK (`aapt2 dump resources`); the resource list kept the drawables, and the check failed
+on the same two fields. With both, the check passes, all seven drawables are in the APK, and
+`raw/aboutlibraries` is still kept.
+
+`scripts/icon-golden.sh emulator-5556` then passed: `IconGoldenDump` reported `OK (1 test)`, the
+script rewrote the goldens from the device's dump of 130 icons, and `git diff` showed both
+`golden.tsv` and `keys.tsv` unchanged.
+
 ## Owed
 
-* **E97** (no device to fix, a device to confirm): the icons fixture's `IconGoldenDump` reads two
-  drawables' R fields that R8 removes. Keep them in `icons-fixture.pro`, fields and resources, or
-  stop reading them; then run `scripts/icon-golden.sh`.
 * The settings device runs' leftover check runs on the device for the first time at the next
   settings run.

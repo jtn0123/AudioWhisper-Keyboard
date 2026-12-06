@@ -118,12 +118,6 @@ row says so.
 
 These need no device. They are listed so they are not lost.
 
-* The icons fixture's `IconGoldenDump` reads `R.drawable.ic_file_blank` and
-  `R.drawable.ic_keyboard_keys`, which no app code uses since the Rust icons crate took them over,
-  and R8 removes both fields, so `scripts/icon-golden.sh` should stop on a `NoSuchFieldError`.
-  `:app:checkFixtureReferences` finds it without a device. Keep both in `icons-fixture.pro`, fields
-  and resources, or stop reading them; then run `icon-golden.sh` (E97). ([fixture-references, each
-  fixture](fixture-references.md#each-fixture))
 * A right-to-left line that does not wrap, in a Rust settings field, starts at the field's left edge; a full-width Compose `TextField` may right-align it. Not checked, and nothing types right-to-left text into a settings field today (E47). Wrapped right-to-left paragraphs end at the right edge since settings-owed-2. ([settings-owed-2, wrapped right-to-left paragraphs](settings-owed-2.md#wrapped-right-to-left-paragraphs-end-at-the-right-edge))
 * GIPHY live results need an API key. ([stage2-consolidation, open items](stage2-consolidation.md#open-items))
 * The settings renderer has no route transition and no dialog enter animation. TalkBack's page scroll jumps where Compose animates it. ([stage4-licences, device results](stage4-licences.md#device-results))
@@ -164,6 +158,10 @@ These need no device. They are listed so they are not lost.
   `settings-device-baseline.py --verify` and `SettingsDevice` also compare the editor, importer
   and theme trees, as counts and digests, and fail on a leftover; their listing runs on a device
   for the first time at the next settings run.
+* E97 is closed ([fixture-references, E97](fixture-references.md#the-icons-fixtures-drawables-e97)):
+  the icons fixture's build keeps the seven drawables `IconGoldenDump` reads, their R fields and
+  the resources, so `checkFixtureReferences` passes and `icon-golden.sh` passed on emulator-5556
+  with both goldens unchanged.
 * Four not-device items are closed by the Compose-free render path ([phase3-compose-free-path](phase3-compose-free-path.md)): the Material You palette is made in Rust (`crates/palette`, bit-exact with materialkolor on ART and on the desktop JVM); no class of the render package names Compose, which `:app:checkComposeFreeRender` now gates; a theme's `@font` files are drawn; and `typing-plan-mutations.py`'s `key-label-dropped` and `disabled-keys-enabled` match again, pointed at the Rust that holds their logic, and are caught ([the smartbar's cases](phase3-compose-free-path.md#the-check-no-compose-in-the-render-package)).
 * The full-screen landscape clipping of a top-row key's popup and press bubble is closed. The
   plain-View root raises the keyboard's surface above the window's extract view while a finger

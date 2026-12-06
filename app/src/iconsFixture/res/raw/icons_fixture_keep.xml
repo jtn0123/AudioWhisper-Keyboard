@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The icons fixture's build only (-PiconsFixture=true): IconGoldenDump reads these drawables,
+    which the app no longer draws, so resource shrinking would drop them (E97). Its own name, so it
+    does not replace the main source set's keep.xml.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_accessibility_one_handed,@drawable/ic_file_blank,@drawable/ic_incognito,@drawable/ic_incognito_off,@drawable/ic_keyboard_keys,@drawable/ic_keyboard_char_width_switcher_full,@drawable/ic_keyboard_char_width_switcher_half" />
