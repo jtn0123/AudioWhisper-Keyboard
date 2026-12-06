@@ -97,11 +97,38 @@ class SettingsFilesTest {
         q.attach(over.report)
         under.got.clear()
         val gate = CompletableDeferred<Unit>()
-        q.run(SettingsUiJob.EXT_SAVE) { gate.await(); done(SettingsUiJob.EXT_SAVE).toTypedArray() }
+        q.run(SettingsUiJob.EXT_SAVE, over.report) { gate.await(); done(SettingsUiJob.EXT_SAVE).toTypedArray() }
         q.detach(over.report)
         assertEquals(emptyList(), under.got)
         gate.complete(Unit)
         assertEquals(listOf(done(SettingsUiJob.EXT_SAVE)), under.got)
+    }
+
+    @Test fun aJobsReportGoesBackToTheScreenThatAskedWhileTheOneOverItCloses() {
+        val q = queue()
+        val under = Host()
+        q.attach(under.report)
+        // The theme editor's activity has closed over the extension editor's, and its screen has not left yet,
+        // when the extension editor's Save runs: the report is the extension editor's, not the closing screen's.
+        val over = Host()
+        q.attach(over.report)
+        under.got.clear(); over.got.clear()
+        q.run(SettingsUiJob.EXT_SAVE, under.report) { done(SettingsUiJob.EXT_SAVE).toTypedArray() }
+        assertEquals(listOf(done(SettingsUiJob.EXT_SAVE)), under.got)
+        assertEquals(emptyList(), over.got)
+        // Then it leaves, and says nothing runs: Save has its report, so nothing reads as lost.
+        q.detach(over.report)
+        assertEquals(listOf(done(SettingsUiJob.EXT_SAVE), idle), under.got)
+        // A second job while one runs is refused to the screen that asked for it too.
+        val gate = CompletableDeferred<Unit>()
+        q.attach(over.report)
+        under.got.clear(); over.got.clear()
+        q.run(SettingsUiJob.EXT_SAVE, over.report) { gate.await(); done(SettingsUiJob.EXT_SAVE).toTypedArray() }
+        q.run(SettingsUiJob.EXT_SAVE, under.report) { fail("ran beside another job") }
+        assertEquals(listOf(done(SettingsUiJob.EXT_SAVE, SettingsUiJobResult.FAILED)), under.got)
+        assertEquals(emptyList(), over.got)
+        gate.complete(Unit)
+        assertEquals(listOf(done(SettingsUiJob.EXT_SAVE)), over.got)
     }
 
     @Test fun oneJobRunsAtATimeAndItsReportOutlivesTheScreen() {
@@ -111,13 +138,19 @@ class SettingsFilesTest {
         host.got.clear()
         val gate = CompletableDeferred<Unit>()
         var discardSaw: String? = "never ran"
-        q.run(SettingsUiJob.RESTORE_APPLY) { gate.await(); done(SettingsUiJob.RESTORE_APPLY).toTypedArray() }
+        q.run(SettingsUiJob.RESTORE_APPLY, host.report) {
+            gate.await()
+            done(SettingsUiJob.RESTORE_APPLY).toTypedArray()
+        }
         assertEquals(SettingsUiJob.RESTORE_APPLY, q.running)
         // A second job is refused at once; the first runs on.
-        q.run(SettingsUiJob.RESTORE_READ) { fail("ran beside another job") }
+        q.run(SettingsUiJob.RESTORE_READ, host.report) { fail("ran beside another job") }
         assertEquals(listOf(done(SettingsUiJob.RESTORE_READ, SettingsUiJobResult.FAILED)), host.got)
         // Discarding runs beside it, knows what runs, and reports nothing.
-        q.run(SettingsUiJob.DISCARD) { running -> discardSaw = running; done(SettingsUiJob.DISCARD).toTypedArray() }
+        q.run(SettingsUiJob.DISCARD, host.report) { running ->
+            discardSaw = running
+            done(SettingsUiJob.DISCARD).toTypedArray()
+        }
         assertEquals(SettingsUiJob.RESTORE_APPLY, discardSaw)
         assertEquals(1, host.got.size)
         // The activity goes; a new one attaches while the work runs: no IDLE, then the report.
@@ -135,7 +168,7 @@ class SettingsFilesTest {
         val host = Host()
         q.attach(host.report)
         host.got.clear()
-        q.run(SettingsUiJob.BACKUP_PREPARE) { error("disk full") }
+        q.run(SettingsUiJob.BACKUP_PREPARE, host.report) { error("disk full") }
         assertEquals(listOf(done(SettingsUiJob.BACKUP_PREPARE, SettingsUiJobResult.FAILED)), host.got)
         assertNull(q.running)
     }

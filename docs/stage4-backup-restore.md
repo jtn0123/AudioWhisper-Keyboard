@@ -57,10 +57,11 @@ Rust asks for the picker; Kotlin opens it and says how it closed; Rust decides e
    with `failed`. `discard` runs beside a job. Copying, zipping and unzipping run off the main
    thread. Each job ends with a `done` report: the result and any facts (a file name, a
    backup's details, how many restore steps ran).
-6. **Reports outlive the activity.** The queue belongs to the process. A report goes to
-   whichever screen is attached, or waits for the next one. When a screen attaches and no work
-   runs, Kotlin sends `idle`. If Rust was still waiting for work, it knows the work was lost
-   (Android closed the app), and says so.
+6. **Reports outlive the activity.** The queue belongs to the process. A job's report goes back
+   to the screen that asked for it while that screen is attached, even under another screen
+   that is closing (E32). Otherwise a report goes to the screen attached last, or waits for the
+   next one. When a screen attaches and no work runs, Kotlin sends `idle`. If Rust was still
+   waiting for work, it knows the work was lost (Android closed the app), and says so.
 
 The waiting purpose, the running job, both screens' choices, the backup read, the note and an
 open confirmation are all in the saved state (version 3). A picker answer that arrives after

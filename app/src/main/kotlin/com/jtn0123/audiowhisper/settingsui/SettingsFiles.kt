@@ -33,7 +33,7 @@ internal class SettingsFiles(private val activity: ComponentActivity, private va
             SettingsUiFileEffect.WORK -> {
                 val context = activity.applicationContext
                 val job = p[SettingsUiWork.JOB]
-                settingsFileWork.run(job) { running ->
+                settingsFileWork.run(job, report) { running ->
                     if (job in WordFileWork.JOBS) WordFileWork.run(context, p, settingsFileWork::take)
                     else if (job in ExtensionFileWork.JOBS) ExtensionFileWork.run(context, p, settingsFileWork::take)
                     else if (job in ExtensionEditorWork.JOBS) ExtensionEditorWork.run(context, p, settingsFileWork::take)
@@ -92,8 +92,9 @@ internal fun pickedReport(outcome: String, documents: List<Pair<String, String>>
         documents.flatMap { (handle, name) -> SettingsUiDocument.row(SettingsUiDocument.HANDLE to handle, SettingsUiDocument.NAME to name).asList() }
 
 /** Runs one job at a time, and hands each report to the screen attached last when it arrives, queueing it while none
- * is, so work and its report outlive the activity. A screen over another, as the theme editor's activity is over the
- * extension editor's, hands the reports back as it leaves. [D] is a document. */
+ * is, so work and its report outlive the activity; a job's report goes back to the screen that asked while it is
+ * attached. A screen over another, as the theme editor's activity is over the extension editor's, hands the
+ * reports back as it leaves. [D] is a document. */
 internal class FileWorkQueue<D>(private val scope: CoroutineScope) {
     private val hosts = mutableListOf<(Array<String>) -> Unit>()
     private val queued = ArrayDeque<Array<String>>()
@@ -121,16 +122,24 @@ internal class FileWorkQueue<D>(private val scope: CoroutineScope) {
     /** The document under [handle], which is then forgotten. */
     fun take(handle: String): D? = documents.remove(handle)
     fun answer(block: suspend () -> Array<String>) { scope.launch { send(block()) } }
-    /** Runs [work], given the job already running; `DISCARD` runs beside one and reports nothing. */
-    fun run(job: String, work: suspend (running: String?) -> Array<String>) {
+    /**
+     * Runs [work] for the screen [from], given the job already running; `DISCARD` runs beside one and reports nothing.
+     * The report goes back to [from] while it is attached, under another screen or not: the theme editor's activity
+     * is still closing, its screen on top, when the extension editor's is back and can save. Once [from] has left,
+     * the report goes to the screen attached last, as [send]'s do.
+     */
+    fun run(job: String, from: (Array<String>) -> Unit, work: suspend (running: String?) -> Array<String>) {
         if (job == SettingsUiJob.DISCARD) { scope.launch { val _ = work(running) }; return }
-        if (running != null) return send(BackupFiles.done(job, SettingsUiJobResult.FAILED))
+        if (running != null) return back(from, BackupFiles.done(job, SettingsUiJobResult.FAILED))
         running = job
         scope.launch {
             val report = runCatching { work(null) }.getOrElse { BackupFiles.done(job, SettingsUiJobResult.FAILED) }
             running = null
-            send(report)
+            back(from, report)
         }
+    }
+    private fun back(from: (Array<String>) -> Unit, packet: Array<String>) {
+        if (from in hosts) from(packet) else send(packet)
     }
 }
 
