@@ -14,8 +14,12 @@ import android.view.inputmethod.InputConnection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.toArgb
+import com.jtn0123.audiowhisper.rust.NlpOp
+import com.jtn0123.audiowhisper.rust.NlpSnapshot
+import com.jtn0123.audiowhisper.rust.WireFlag
 import dev.patrickgold.florisboard.app.AppTheme
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.nlp.NlpState
 import dev.patrickgold.florisboard.ime.theme.ThemeMode
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.themeManager
@@ -462,19 +466,33 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
      * The keyboard's colours follow the Theme accent: with a Material You theme active, the
      * keyboard drawn under one preset, another, then the first again. The second must differ and
      * the third match the first, so the difference is the accent's and not the keyboard's own.
+     * A failure names what the strip showed at each capture: a repeat that differs by the strip
+     * alone is the keyboard's suggestions, not its colours (docs/field-start-selection.md, E96).
      */
     private fun keyboardAccent() {
         stage("theme:keyboard-accent")
-        val red = keyboardWith("#f44336", 1)
-        val blue = keyboardWith("#2196f3", 2)
-        val again = keyboardWith("#f44336", 3)
+        val strip = mutableListOf<String>()
+        val red = keyboardWith("#f44336", 1).also { strip += stripShows() }
+        val blue = keyboardWith("#2196f3", 2).also { strip += stripShows() }
+        val again = keyboardWith("#f44336", 3).also { strip += stripShows() }
         hideIme()
         val changed = difference(red, blue)
         val repeat = difference(red, again)
         result.put("keyboard_accent", JSONObject().put("changed_fraction", changed).put("repeat_fraction", repeat))
         if (changed <= 0.01 || repeat >= 0.002) {
-            h.lastStep = "keyboard colours did not follow the accent (changed %.4f, repeat %.4f)".format(changed, repeat)
+            h.lastStep = "keyboard colours did not follow the accent (changed %.4f, repeat %.4f, strip %s)"
+                .format(changed, repeat, strip.joinToString("/"))
             error("keyboard colours did not follow the accent")
+        }
+    }
+    /** The strip at a capture: words, actions, or a request still pending. */
+    private fun stripShows(): String {
+        val snapshot = NlpState.call(NlpOp.SNAPSHOT)
+        val generation = snapshot[NlpSnapshot.GENERATION]
+        return when {
+            NlpState.call(NlpOp.READY, generation, Long.MAX_VALUE.toString())[0] == WireFlag.TRUE -> "pending"
+            snapshot[NlpSnapshot.EXPANDED] == "0" -> "words"
+            else -> "actions"
         }
     }
     private fun keyboardWith(preset: String, capture: Int): IntArray {
