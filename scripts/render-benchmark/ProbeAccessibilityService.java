@@ -108,7 +108,7 @@ public final class ProbeAccessibilityService extends AccessibilityService {
                 result.put("found", node != null).put("rootClass", root.getClassName())
                     .put("rootChildren", root.getChildCount())
                     .put("visible", node != null && node.isVisibleToUser())
-                    .put("checked", checkable == null ? JSONObject.NULL : checkable.isChecked())
+                    .put("checked", checkable == null ? JSONObject.NULL : checked(checkable))
                     .put("ok", node != null && (geometryOnly || node.performAction(AccessibilityNodeInfo.ACTION_CLICK)));
             } else if (intent.hasExtra("panelTarget")) {
                 // Fixed action geometry only, even during the disposable editing fixture.
@@ -181,6 +181,11 @@ public final class ProbeAccessibilityService extends AccessibilityService {
         }
         return null;
     }
+    /** Whether a node is checked; a partly checked one is not. API 36 deprecates isChecked(). */
+    private static boolean checked(AccessibilityNodeInfo node) {
+        return node.getChecked() == AccessibilityNodeInfo.CHECKED_STATE_TRUE;
+    }
+
     /** NODE itself if it is checkable, else its first checkable descendant. */
     private AccessibilityNodeInfo checkable(AccessibilityNodeInfo node) {
         if (node.isCheckable()) return node;
@@ -204,7 +209,7 @@ public final class ProbeAccessibilityService extends AccessibilityService {
             .put("viewId", redact ? JSONObject.NULL : nullable(node.getViewIdResourceName()))
             .put("stateDescription", redact ? JSONObject.NULL : nullable(node.getStateDescription()))
             .put("bounds", new JSONArray(new int[]{bounds.left, bounds.top, bounds.right, bounds.bottom}))
-            .put("checked", node.isChecked()).put("checkable", node.isCheckable())
+            .put("checked", checked(node)).put("checkable", node.isCheckable())
             .put("selected", node.isSelected()).put("enabled", node.isEnabled())
             .put("focusable", node.isFocusable()).put("clickable", node.isClickable())
             .put("longClickable", node.isLongClickable()).put("visible", node.isVisibleToUser())
