@@ -418,6 +418,9 @@ pub fn popup_grid(native: i64, prioritized: i32, landscape: bool) -> Result<()> 
     session(native, |s| {
         let order = render::popup_scene::configure(&mut s.scene, prioritized, landscape)
             .ok_or_else(|| illegal("invalid popup grid"))?;
+        if let Some(text) = &mut s.text {
+            render::popup_scene::grow(&mut s.scene, text);
+        }
         s.popup_codes = order.iter().map(|&i| s.popup_codes[i]).collect();
         Ok(())
     })

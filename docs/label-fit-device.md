@@ -82,7 +82,8 @@ touch, so a long press leaves its popup open to be read and chooses nothing.
   the accents above the letters and the marks below them are cut at the cell's top and bottom. No
   pixel left the popup. Compose kept every line at its full size, clipped to its box, so it would
   have cut them too, but it was not tried. Whether a choice should shrink further, to its cell's
-  height, is a decision, owed below.
+  height, is a decision, owed below. (Decided since: the popup's rows grow to the choice instead,
+  [popup-grows](popup-grows.md).)
 * **A popup's frame is clipped to the popup.** The raster draws the popup inside a clip of the
   damage it repaints, which is the popup's own box. A choice given unbounded room spills only
   into its neighbours' cells, never past the box, so comparing pixels round the popup cannot see
@@ -167,4 +168,5 @@ bind the keyboard, and the next `--restore` passed.
 
 E31 is closed. No E row is new. One decision is owed, with no device check: whether a long-press
 choice still too tall for its cell after the fit's floors may shrink further, to the cell's
-height, so that its accents are not cut.
+height, so that its accents are not cut. (Decided since, 2026-12-06: the popup grows instead,
+[popup-grows](popup-grows.md).)

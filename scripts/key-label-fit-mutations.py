@@ -27,7 +27,9 @@ KEYS = RENDER / 'raster_keys.rs'
 POPUP = RENDER / 'popup_raster.rs'
 SHARED = RENDER / 'smartbar_fit.rs'
 TEXT = RENDER / 'text.rs'
-KEY, SCRIPTS = 'key_label_fit', 'key_label_fit_scripts'
+GRID = RENDER / 'popup_scene.rs'
+KEY, SCRIPTS, GROWS = 'key_label_fit', 'key_label_fit_scripts', 'popup_grows'
+ROWS = 'g.row = tallest.min(room).max(cell[1]);'
 CASES = [
     # The check that keeps a label's old drawing only while it stays inside its box.
     ('never-checked', FIT, 'at, Some((room, lines)))?', 'at, None)?', [KEY, SCRIPTS]),
@@ -78,6 +80,15 @@ CASES = [
     ('bubble-unfitted', POPUP, 'self.contained_label(&key.label, style, label, label, Place::centred(r))?;',
      'self.squeezed_label(&key.label, (style.size, style.font, style.weight), 1.0, style.foreground, label)?;',
      [SCRIPTS]),
+    # A choice too tall for its cell grows the popup's rows, which stay in the buffer (decided 2026-12-06).
+    ('rows-not-grown', GRID, ROWS, 'g.row = cell[1].max(0.0 * tallest.min(room));', [GROWS]),
+    ('rows-past-the-buffer', GRID, ROWS, 'g.row = tallest.max(cell[1]).max(0.0 * room);', [GROWS]),
+    ('top-not-raised', GRID, 'top: top - grown + down,', 'top: top + down,', [GROWS]),
+    ('not-moved-down', GRID, 'let down = (top.min(-headroom) - (top - grown)).max(0.0);',
+     'let down = 0.0 * headroom;', [GROWS]),
+    ('rules-not-asked', GRID, '.filter(|s| !s.rules.set())', '.filter(|s| s.size > 0.0)', [GROWS]),
+    ('focused-style-not-asked', GRID, '|s| &s[..]', '|s| &s[..1]', [GROWS]),
+    ('cells-keep-composes-height', GRID, 'let height = g.row;', 'let height = g.base.height() * ROW;', [GROWS]),
 ]
 
 

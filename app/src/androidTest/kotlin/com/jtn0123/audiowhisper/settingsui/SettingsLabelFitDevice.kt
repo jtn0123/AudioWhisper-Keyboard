@@ -39,8 +39,9 @@ import java.util.zip.ZipOutputStream
  *
  * On the extension each name must change the space key, and not a pixel of the keys outside the key as drawn. Its
  * line must start at the key's left for English and Chinese, and at its right for Hebrew. Each popup choice must
- * change its cell and keep clear of its sides; with the popup open, not a pixel outside the cells and the held key
- * may differ from the keyboard closed again, round the popup or over the keys.
+ * change its cell and keep clear of its sides; and, too tall for Compose's cell at the fit's floors, its row must
+ * grow so that it keeps clear of its cell's top and bottom too (decided 2026-12-06). With the popup open, not a pixel
+ * outside the cells and the held key may differ from the keyboard closed again, round the popup or over the keys.
  *
  * The extension is deleted, and the subtypes, the language names and the day theme put back, whether the test
  * passes or fails. The receipt names each step that passed by a boolean; its measures are the space key's size, the
@@ -173,6 +174,7 @@ internal class SettingsLabelFitDevice(private val h: SettingsHarness) {
         val shots = mutableListOf(read("${LOCALES.first()}_$n", popup = false) { true })
         val held = bounds(imeNodes().single { it.className?.toString() == KEY && it.text?.toString() == HELD })
         val popup = h.holdAt(held.exactCenterX(), held.exactCenterY()) { read("popup_$n", popup = true) { true } }
+        picture(popup, n)
         val closed = read("closed_$n", popup = false, also = around(popup.cells)) { true }
         for ((tag, id) in LOCALES.zip(ids).drop(1)) {
             val before = shots.last()
@@ -233,29 +235,75 @@ internal class SettingsLabelFitDevice(private val h: SettingsHarness) {
             .groupingBy { it }.eachCount().maxBy { it.value }.key
 
     /**
-     * *e*'s popup on both themes: the same cells, each choice too wide for its cell at the extension's size, drawn
-     * anew and narrowed to keep clear of its cell's sides; and on each theme, not a pixel outside the cells and the
-     * held key different from the keyboard closed again, round the popup or over the keys.
+     * *e*'s popup on both themes: as many cells, in the same columns, each choice too wide for its cell at the
+     * extension's size, drawn anew and narrowed to keep clear of its cell's sides. At the fit's floors a choice is
+     * still taller than Compose's cell, so the extension's rows are grown, the popup is on screen, and every choice
+     * keeps clear of its cell's top and bottom (decided 2026-12-06). On each theme, not a pixel outside its cells and
+     * the held key differs from the keyboard closed again, round the popup or over the keys.
      */
     private fun popup(plain: Drawn, big: Drawn) {
-        val cells = big.popup.cells
+        val (compose, cells) = plain.popup.cells to big.popup.cells
         measures.put("cells", cells.size)
-        step("cells_found", plain.popup.cells == cells && cells.size >= MIN_CELLS)
+        val columns = { c: List<Rect> -> c.map { it.left to it.right } }
+        step("cells_found", cells.size >= MIN_CELLS && columns(compose) == columns(cells))
         step("choices_too_wide", natural(HELD, POPUP_SP) > cells.maxOf { it.width() })
-        step("choices_drawn", cells.all { !same(plain.popup, big.popup, it) })
+        step("choices_too_tall", line(POPUP_SP * MIN_TEXT_SCALE) > compose.maxOf { it.height() })
+        measures.put("rows", JSONArray(listOf(compose.maxOf { it.height() }, cells.minOf { it.height() })))
+        step("rows_grown", cells.indices.all { cells[it].height() > compose[it].height() })
+        val screen = checkNotNull(runner.resumedActivity).windowManager.maximumWindowMetrics.bounds
+        step("popup_on_screen", cells.all(screen::contains))
+        step("choices_drawn", cells.all { plain.popup.area.contains(it) && !same(plain.popup, big.popup, it) })
         val clear = cells.minOf { clearance(big.popup, it) }
         measures.put("choice_clearance", clear)
-        step("choices_narrowed", clear > 0 && cells.all { clearance(plain.popup, it) > 0 })
+        step("choices_narrowed", clear > 0 && compose.all { clearance(plain.popup, it) > 0 })
+        val whole = cells.minOf { rowClearance(big.popup, it) }
+        measures.put("choice_row_clearance", whole)
+        step("choices_whole", whole > 0 && compose.all { rowClearance(plain.popup, it) > 0 })
         // Open against closed on each theme: the app behind the popup differs between the themes' shots.
-        val changed = { d: Drawn, over: Rect -> !sameOutside(d.closed, d.popup, cells + d.held, over) }
-        step("choices_inside", listOf(plain, big).none { changed(it, around(cells)) })
+        val changed = { d: Drawn, over: Rect -> !sameOutside(d.closed, d.popup, d.popup.cells + d.held, over) }
+        step("choices_inside", listOf(plain, big).none { changed(it, around(it.popup.cells)) })
         step("popup_contained", listOf(plain, big).none { changed(it, it.popup.keyArea) })
     }
 
     /**
+     * [s]'s popup, cropped to its cells, as a picture the runner takes and deletes: `files/label-fit-popup-[n].png`.
+     * Nothing but the choices is in it.
+     */
+    private fun picture(s: Shot, n: Int) {
+        val box = Rect().also { r -> s.cells.forEach(r::union) }
+        val (width, height) = box.width() to box.height()
+        val crop = IntArray(width * height) { s.at(box.left + it % width, box.top + it / width) }
+        val bitmap = Bitmap.createBitmap(crop, width, height, Bitmap.Config.ARGB_8888)
+        File(context.filesDir, "$PICTURE$n.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bitmap.recycle()
+    }
+
+    /** The height of a line at [sp], from its font's ascent to its descent, in the system's font. */
+    private fun line(sp: Float): Float {
+        val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, context.resources.displayMetrics)
+        return Paint().apply { textSize = size }.fontMetrics.let { it.descent - it.ascent }
+    }
+
+    /**
+     * How far the choice in cell [c] of [s] keeps from the cell's top and bottom, in pixels, over the cell's middle
+     * half across: 0 when its ink reaches one, as a choice cut at its cell's edge does. The edges are taken [EDGE_PX]
+     * in, clear of the cells' rounded bounds.
+     */
+    private fun rowClearance(s: Shot, c: Rect): Int {
+        val rows = (c.top + EDGE_PX) until (c.bottom - EDGE_PX)
+        val columns = (c.left + c.width() / 4) until (c.right - c.width() / 4)
+        val fill = commonest(s, c)
+        val inked = rows.filter { y -> columns.any { s.at(it, y) != fill } }
+        check(inked.isNotEmpty()) { "no choice in a popup cell" }
+        return minOf(inked.first() - rows.first, rows.last - inked.last())
+    }
+
+    /**
      * How far the choice in cell [c] of [s] keeps from the cell's sides, in pixels, over the cell's middle half: 0 when
-     * its ink reaches one. A choice too wide is narrowed to fit its cell; one too tall is cut at the cell's top and
-     * bottom, so those are not asked. The sides are taken [EDGE_PX] in, clear of the cells' rounded bounds.
+     * its ink reaches one. A choice too wide is narrowed to fit its cell ([rowClearance] asks the top and bottom). The
+     * sides are taken [EDGE_PX] in, clear of the cells' rounded bounds.
      */
     private fun clearance(s: Shot, c: Rect): Int {
         val columns = (c.left + EDGE_PX) until (c.right - EDGE_PX)
@@ -417,6 +465,9 @@ internal class SettingsLabelFitDevice(private val h: SettingsHarness) {
         const val SPACE_SP = 36
         /** The long-press box's, four times Floris Day's: a choice is twice as wide as its cell. */
         const val POPUP_SP = 96
+        /** The fit's floor on a label's size, `smartbar_fit::MIN_TEXT_SCALE`. */
+        const val MIN_TEXT_SCALE = 0.75f
+        const val PICTURE = "label-fit-popup-"
         const val HEBREW = "he-IL"
         /**
          * The added subtypes' languages, in the order the test shows them. With their countries, so that each name has

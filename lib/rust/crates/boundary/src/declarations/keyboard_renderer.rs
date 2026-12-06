@@ -211,7 +211,8 @@ pub const KEYBOARD_RENDERER: Api = Api {
         member("candidateLongPress", "Finger [pointer] held a candidate."),
         member(
             "popupGrid",
-            "The open popup's grid: [prioritized] keys first, laid out for [landscape] if so.",
+            "The open popup's grid: [prioritized] keys first, laid out for [landscape] if so, its \
+             rows grown to a choice too tall for them.",
         ),
         member(
             "headroom",

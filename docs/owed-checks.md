@@ -117,7 +117,6 @@ These need no device. They are listed so they are not lost.
 * The project licence is shaped by parley in DroidSansMono, not by Android's text stack, so glyphs can sit a pixel apart from Compose's. With the Compose screen deleted there is no picture pair to measure it. ([stage4-licences, where it differs from Compose](stage4-licences.md#where-it-differs-from-compose))
 * The LatinIME port's golden files have only been written and checked on macOS arm64, as CI runs. No `libm` function is reachable and `mul_add` rounds the same everywhere, so an x86-64 or Linux host should give the same bits, but none has run them. ([phase6-oracle-goldens, owed](phase6-oracle-goldens.md#owed))
 * The per-step NLP operations the typing plan replaced (`PICK`, `LEARN`, `KEEP`, the `FIELD` op), the learner's and tap trail's per-step natives, and `WordLearner` and `AutoCorrectionUndo` in the test sources stayed because the frozen fan-out in `TypingTraceMatchTest` called them. Phase 6 retired that fan-out (`7a92198bf`), and `14cc68f54` retired `AIM`, `TALLY` and `TALLY_CHANGED`, which then had no caller. `PICK`, `LEARN`, `KEEP` and `FIELD` are still called by `NlpMatchTest`, `NlpLearningMatchTest` and the NLP binding and harness tests. Retire each op and native once nothing calls it. ([phase3-typing-fan-out, what is owed](phase3-typing-fan-out.md#what-is-owed))
-* A long-press choice still too tall for its cell after the fit's floors (squeezed to 70% of its width, shrunk to 75% of its size) is centred and clipped to the cell, so its accents are cut at the cell's top and bottom. Floris Day's choices fit; E31's extension at 96sp showed it. Decide whether a popup choice may shrink further, to its cell's height. ([label-fit-device, what the device showed](label-fit-device.md#what-the-device-showed))
 
 ## Notes
 
@@ -405,7 +404,8 @@ These need no device. They are listed so they are not lost.
   starts at the key's right. *e*'s choices are narrowed to keep clear of their cells' sides, and
   nothing outside the cells changes when the popup opens. It passed 3 runs of 3, 35 steps each,
   and three breaks each stopped it at the step they break. Nothing new is owed on a device; a
-  choice still too tall for its cell is cut there, which is owed below as a decision.
+  choice still too tall for its cell is cut there, which is owed below as a decision. (Decided
+  since: the popup grows, [popup-grows](popup-grows.md).)
 * E19 is closed by [backup-restore-device](backup-restore-device.md), on emulator-5556.
   `SettingsBackupDevice`, the instrumentation's `backup-saf` mode, backs up from Other with every
   group ticked, saving in Downloads through Android's *Create document* picker. It swaps a theme
@@ -447,6 +447,14 @@ These need no device. They are listed so they are not lost.
   index, its popup and press bubble with it; one on a key that is gone is cancelled, as every
   finger was before. Host tests and six new mutation cases cover it. No device check ran, since
   agent-device cannot keep one finger down while another replaces the keyboard: E115 owes it.
+* A long-press choice too tall for its cell grows the popup, decided 2026-12-06
+  ([popup-grows](popup-grows.md)). Each row is as tall as its tallest choice's fitted line and
+  never shorter than Compose's; the popup grows upward from Compose's bottom row and is moved
+  down only to keep its top in the drawing buffer. A theme that sets the choices' text rules
+  keeps Compose's clip. Seven host tests and seven new mutation cases cover it. `label-fit`, with
+  four new steps, passed 3 runs of 3, 39 steps each, on emulator-5556: rows grew from 125 to
+  221 px and every accent was drawn whole. Two device breaks each stopped it. Nothing new is
+  owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

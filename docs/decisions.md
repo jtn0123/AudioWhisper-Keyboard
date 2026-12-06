@@ -1235,3 +1235,18 @@ points lie on the old keys. Decided on the owner's behalf; the owner can overrid
 change if** a replacement under a finger turned out to type or select something the user did not
 mean, such as a held letter going up as a key it no longer shows; cancelling every finger, as
 before, would then be the safe rule.
+
+## A long-press choice too tall for its cell grows the popup (2026-12-06)
+
+A long-press choice whose theme sets no text rules is fitted to its cell as a suggestion is, to
+the fit's floors of 70% of its width and 75% of its size. One still taller than its cell was
+clipped to it: on E31's extension, Floris Day with the long-press box at 96sp, *e*'s accents
+were cut at the cells' tops and bottoms. Gboard's accent popup never cuts a glyph. So each row
+of the popup is now as tall as its tallest choice's fitted line, from the font's ascent to its
+descent, and never shorter than Compose's. The popup grows upward from Compose's bottom row and
+is moved down only as far as it must be to keep its top in the drawing buffer; no row grows past
+what lets the popup fit it ([popup-grows](popup-grows.md)). A theme that sets the choices' text
+rules keeps Compose's clip, and which choice a finger is on is Compose's rule, unchanged.
+Decided on the owner's behalf; the owner can override it. **Would change if** a grown popup over
+a top-row key, moved down over the keys below it, turned out to hide what the user needs to see
+while choosing; the headroom above the keyboard would then grow with the theme's choices instead.

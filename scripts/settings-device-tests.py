@@ -258,8 +258,15 @@ def main():
         if args.mode in ('all', 'label-fit'):
             # Labels too big for their boxes: the space key's Hebrew and CJK names and a long-press popup's choices,
             # in a theme extension of the test's own (E31).
-            report = run('label-fit')
-            d.save('label-fit.json', {**report['label_fit'], 'measures': report['label_fit_measures']})
+            # The popup on each theme, cropped to its cells, is kept beside the receipt and deleted from the device.
+            pictures = [f'label-fit-popup-{n}.png' for n in (1, 2)]
+            try:
+                report = run('label-fit')
+                d.save('label-fit.json', {**report['label_fit'], 'measures': report['label_fit_measures']})
+                for picture in pictures:
+                    (d.output / picture).write_bytes(d.adb('exec-out', 'run-as', MODULE.PKG, 'cat', f'files/{picture}'))
+            finally:
+                d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', *[f'files/{picture}' for picture in pictures])
         if args.mode in ('all', 'backup-saf'):
             # Back up and Restore through Android's pickers, an archive too old to restore, and the utilities'
             # answers, against the build before the Rust port (E19).

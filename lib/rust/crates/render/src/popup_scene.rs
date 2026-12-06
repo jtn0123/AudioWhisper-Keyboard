@@ -1,5 +1,5 @@
 //! Reuse the popup crate's Compose grid for rendering, hit testing and flattened choice handles.
-use crate::scene::Scene;
+use crate::{label_fit, scene::Scene, text::Text};
 use keys::Rect;
 use popup::grid::{self, Bounds, Extended};
 #[derive(Clone, Debug, PartialEq)]
@@ -9,6 +9,34 @@ pub struct Geometry {
     pub base: Bounds,
     pub layout: Extended,
     pub order: Vec<usize>,
+    /// Each row's height: Compose's, [`ROW`] of the base's, or taller where a choice is ([`grow`]).
+    pub row: f32,
+}
+
+/// A popup row's height, as a share of the base's, as Compose laid it out.
+pub const ROW: f32 = 0.4;
+
+impl Geometry {
+    /// The popup's box in a scene whose keys start `strip` down and whose drawing buffer reaches
+    /// `headroom` above its top: Compose's, grown upward by each row's growth, then moved down as
+    /// far as it must be to keep its top in the buffer. A popup that has not grown is not moved.
+    pub fn bounds(&self, strip: f32, headroom: f32) -> Rect {
+        let r = self.layout.bounds;
+        let rows = if self.layout.grid.row1_count > 0 {
+            2.0
+        } else {
+            1.0
+        };
+        let grown = (self.row - self.base.height() * ROW).max(0.0) * rows;
+        let top = r.top + strip;
+        let down = (top.min(-headroom) - (top - grown)).max(0.0);
+        Rect {
+            left: r.left,
+            top: top - grown + down,
+            right: r.right,
+            bottom: r.bottom + strip + down,
+        }
+    }
 }
 fn bounds(r: Rect) -> Bounds {
     Bounds {
@@ -117,8 +145,41 @@ pub fn configure(scene: &mut Scene, prioritized: i32, landscape: bool) -> Option
         base,
         layout,
         order: order.clone(),
+        row: base.height() * ROW,
     });
     Some(order)
+}
+
+/// Grows the open popup's rows to its tallest choice (decided 2026-12-06). A choice whose theme
+/// sets neither `text-max-lines` nor `text-overflow` is fitted to its cell as a suggestion is, and
+/// one still taller than the cell at the fit's floors was cut at the cell's top and bottom, where
+/// Gboard's accent popup never cuts a glyph. Each row grows to the tallest such choice's fitted
+/// line, in either state's style, but no taller than lets the popup fit the drawing buffer. A
+/// theme that sets either rule keeps Compose's clip, as it asked.
+pub fn grow(scene: &mut Scene, text: &mut Text) {
+    let (Some(popup), Some(g)) = (&scene.popup, &scene.popup_geometry) else {
+        return;
+    };
+    let cell = [g.base.width(), g.base.height() * ROW];
+    let mut tallest = cell[1];
+    for (i, label) in popup.labels.iter().enumerate() {
+        let styles = scene
+            .popup_styles
+            .get(i)
+            .map_or(std::slice::from_ref(&scene.popup_style), |s| &s[..]);
+        for style in styles.iter().filter(|s| !s.rules.set()) {
+            tallest = tallest.max(label_fit::fit(text, label, style, cell).height);
+        }
+    }
+    let rows = if g.layout.grid.row1_count > 0 {
+        2.0
+    } else {
+        1.0
+    };
+    let room = (f32::from(scene.headroom) + f32::from(scene.height)) / rows;
+    if let Some(g) = &mut scene.popup_geometry {
+        g.row = tallest.min(room).max(cell[1]);
+    }
 }
 impl Scene {
     pub fn popup_choice_index(&self, selected: usize) -> usize {
@@ -141,7 +202,7 @@ impl Scene {
                 0.0
             };
             let left = bounds.left + pad + column as f32 * g.base.width();
-            let height = g.base.height() * 0.4;
+            let height = g.row;
             let y = if top {
                 bounds.top
             } else {

@@ -612,8 +612,8 @@ What remains:
 * A long-press choice too wide for its cell, and Hebrew and CJK labels too wide for their key,
   were tried on emulator-5556 on 2026-12-06 and stayed inside their boxes, Hebrew's line from
   the key's right ([label-fit-device](label-fit-device.md)); E31 is closed. A choice still too
-  tall for its cell is cut at its top and bottom, a decision owed in
-  [owed-checks](owed-checks.md#not-device-checks-but-still-owed).
+  tall for its cell was cut at its top and bottom; since 2026-12-06 the popup's rows grow to it
+  instead, and every accent is drawn whole ([popup-grows](popup-grows.md)).
 * The phone has not shown a fitted label (P19).
 
 ### A theme's own fonts (2026-11-23)

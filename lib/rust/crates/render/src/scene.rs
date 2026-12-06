@@ -132,13 +132,7 @@ impl Scene {
     pub fn popup_bounds(&self) -> Option<Rect> {
         let popup = self.popup.as_ref()?;
         if let Some(grid) = &self.popup_geometry {
-            let r = grid.layout.bounds;
-            return Some(Rect {
-                left: r.left,
-                top: r.top + self.strip,
-                right: r.right,
-                bottom: r.bottom + self.strip,
-            });
+            return Some(grid.bounds(self.strip, f32::from(self.headroom)));
         }
         let key = self.keys.get(popup.key)?.bounds.visible;
         let width = (key.width() * popup.labels.len() as f32).min(self.width as f32);
