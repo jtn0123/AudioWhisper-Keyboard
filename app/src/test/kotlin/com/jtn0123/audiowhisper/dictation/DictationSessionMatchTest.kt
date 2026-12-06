@@ -1,6 +1,7 @@
 package com.jtn0123.audiowhisper.dictation
 
 import com.jtn0123.audiowhisper.golden.GoldenTape
+import dev.patrickgold.florisboard.R
 import java.security.MessageDigest
 import kotlin.random.Random
 import kotlin.test.Test
@@ -24,7 +25,7 @@ class DictationSessionMatchTest {
         fun release() = native.release()
         fun free() = native.freeIfIdle()
         fun snapshot(): List<String> = listOf(flows.status.value, flows.warming.value, flows.level.value.toRawBits(),
-            hash(flows.preview.value), hash(editor.text.toString()), editor.problems.toList(), editor.undone, editor.ticks,
+            hash(flows.preview.value), hash(editor.text.toString()), editor.problems.map(::named), editor.undone, editor.ticks,
             platform.appSettingsOpened, platform.modelSettingsOpened, platform.model.loaded, platform.schedule(),
             platform.queued(), platform.listening.map { listOf(it.stopped, it.kept) }).map { it.toString() }
     }
@@ -106,6 +107,19 @@ class DictationSessionMatchTest {
         next.release(); nextPlatform.runAll()
     }
     companion object {
+        /** A problem by its name: a resource's id moves whenever a string is added, and goldens keep. */
+        private fun named(message: Int) = when (message) {
+            R.string.dictation__field_off -> "field off"
+            R.string.dictation__allow_mic -> "allow mic"
+            R.string.dictation__not_installed -> "not installed"
+            R.string.dictation__damaged -> "damaged"
+            R.string.dictation__mic_busy -> "mic busy"
+            R.string.dictation__model_failed -> "model failed"
+            R.string.dictation__mic_stopped -> "mic stopped"
+            R.string.dictation__failed -> "failed"
+            R.string.dictation__not_caught -> "not caught"
+            else -> "message $message"
+        }
         private fun hash(s: String): String = MessageDigest.getInstance("SHA-256")
             .digest(ByteArray(s.length * 2) { i -> (s[i / 2].code ushr (8 * (i % 2))).toByte() }).joinToString("") { "%02x".format(it) }
     }

@@ -404,7 +404,10 @@ The strip-tap fix (`fe49b7f86`) rewrote two of the nlp family's from the Rust af
 bytes longer in all, with the same counts. The zip parent fix rewrote `extension-unzips` and
 `backup-unzips` the same way, with the same counts and bytes: the frozen reference failed on an
 entry whose parent folder the archive does not list, and the extraction now makes it
-([zip-parent-dirs](zip-parent-dirs.md#goldens)).
+([zip-parent-dirs](zip-parent-dirs.md#goldens)). E99's branch wrote `dictation-session-streams`
+again at its generator `c8dfa5719`, from the reference, with the same counts and bytes. Its tape
+had recorded each dictation problem as its string resource's id, and a new string moved the ids;
+the test now tells each problem by its name. `dictation-session-editor-filters` is unchanged.
 
 | Family | Generator | Files | Bytes | Answers | Tests |
 |---|---|---:|---:|---:|---|
