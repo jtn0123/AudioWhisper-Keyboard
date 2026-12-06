@@ -321,7 +321,48 @@ The harness now checks service binding and foreground activity, can rebind its o
 and resets the existing probe editor without recreating it for the regression. The final
 installed APK hash and digest-positive controls establish the accepted runtime boundary.
 
-### Fixes, gate, regression and cleanup
+### TalkBack through the settings route (E13, 2026-12-05)
+
+Run on `emulator-5558` (`-no-audio`) at main `c58e0f0c0`, with TalkBack 16.0.0.738667889 from
+the system image.
+
+**The route works.** agent-device opened Settings, Accessibility, TalkBack and *Use TalkBack*,
+and allowed it. TalkBack bound and `touchExplorationEnabled` turned true. Its notification
+prompt was declined, so that permission stayed as it was. To see speech without audio,
+TalkBack's own *Log output level* was set to verbose for the run and back to its value after;
+only fixed words and counts were read from that log, never a line.
+
+**agent-device's input is raw touch.** With TalkBack on, one agent-device tap on the
+notification prompt's button activated it. Under touch exploration one tap would only have
+focused it. So, like the earlier `input swipe` fixture, agent-device cannot explore and lift,
+and neither can anything else allowed on this device: the touch explorer sees only real touch.
+Explore/lift, and E27, stay owed.
+
+**The replay, as raw touch with TalkBack bound.** The 35 ms control's steps through
+agent-device, on each renderer, digests as in the table above:
+
+| Step | Rust | Compose |
+|---|---|---|
+| initial | 0 / `e3b0c44298fc` | 0 / `e3b0c44298fc` |
+| key-1 | 1 / `2e7d2c03a950` | 1 / `2e7d2c03a950` |
+| key-2 | 2 / `6959097001d1` | 2 / `6959097001d1` |
+| word | 3 / `77af778b51ab` | 3 / `77af778b51ab` |
+| shift | 3 / `77af778b51ab` | 3 / `77af778b51ab` |
+| capital | 4 / `979d49ae0b00` | 4 / `979d49ae0b00` |
+| caps lock (double tap), then a letter | 5 / `fcf31f45e153` | 5 / `fcf31f45e153` |
+
+Every step matched what the keys spell, on both. On Rust, the shift key's node read *Caps lock
+enabled* after the double tap and *Shift* after the next tap; the symbols key and back worked on
+both.
+
+**What TalkBack said.** On each renderer it spoke 5 utterances, all from the editor's text
+changes, one per typed letter. The Rust renderer sent 7 state events
+(`TYPE_WINDOW_STATE_CHANGED` with *Shift enabled*, *Caps lock enabled*, *Shift*, *Symbols* or
+*Letters*, LatinIME's convention). TalkBack received all 7 and composed empty speech for each
+(its `windowStateChangedState` rule), so none was spoken. The Compose renderer sends no such
+event. Whether a user exploring the keys hears the change, from the focused key's own state
+rather than these events, needs real touch: E99.
+
 
 - `e1f3415e`: disposable accessibility/TalkBack harness, fresh capture, comparator and adb regression adapter.
 - `e57eaaac`: clip extended physical-key semantic bounds to the renderer viewport. The new native test failed before the fix and passes afterwards.
