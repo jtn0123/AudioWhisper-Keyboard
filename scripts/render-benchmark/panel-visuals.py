@@ -29,7 +29,7 @@ def main():
                 device.probe(True)
                 device.services(SERVICE)
                 device.capture('preflight')
-                panels['emoji'](device, 1)
+                panels['emoji'](device, 1, renderer)
                 panels['screenshot'](device, args.agent, 'smileys')
                 device.tap(270, 1610)
                 device.capture('people')

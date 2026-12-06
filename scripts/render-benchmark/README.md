@@ -304,6 +304,10 @@ editor, then disables the observer during typed editing input to avoid synchrono
 InputConnection/accessibility-query interference. Full trees require an empty editor. Each fixture saves
 and restores history/arrangement preferences, including absent keys, and both suggestion
 preferences. Restore the session's original accessibility values during final cleanup too.
+It reaches emoji through the keyboard's emoji key, which 985137ca4 moved beside the space bar:
+on Rust, the key with the emoji description; on Compose, whose keys have no description or view
+id, the bottom row's key just left of the space bar. Each run saves `emoji-key.json` with the
+key's class, whether it has a description and whether it is the key beside the space bar.
 
 ```sh
 ANDROID_SERIAL=<runtime> python3 -I scripts/render-benchmark/panels.py compose build/panels-compose

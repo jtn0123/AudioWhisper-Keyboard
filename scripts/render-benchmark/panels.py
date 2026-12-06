@@ -4,6 +4,7 @@ Only public, fixed fixture text enters the disposable probe. Results contain dig
 semantic panel trees, never editor contents. Pass the original preference snapshot for cleanup.
 """
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -15,6 +16,10 @@ import uuid
 
 api = runpy.run_path(str(Path(__file__).with_name('a11y_device.py')))
 SERVICE, PKG, PROBE = (api[k] for k in ('SERVICE', 'PKG', 'PROBE'))
+
+# Rust's description of the emoji key. 985137ca4 (2026-11-16) moved emoji from a Smartbar button,
+# which had the same description, to the key just before the space bar.
+EMOJI = 'Emoji'
 
 
 class Device(api['Device']):
@@ -57,6 +62,16 @@ def center(node):
 
 def tap_name(device, label, nodes=None):
     device.tap(*center(named(nodes or device.tree()['nodes'], label)))
+
+
+def shown(captures, label):
+    """The label's target in the first of the captures that shows it."""
+    for data in captures:
+        try:
+            return named(data['nodes'], label)
+        except RuntimeError:
+            continue
+    raise RuntimeError('Expected fixed panel target missing')
 
 
 def observer_off(device):
@@ -131,8 +146,41 @@ def edit(device):
     raise RuntimeError('Customize action not reachable')
 
 
-def emoji(device, category):
-    tap_name(device, 'Emoji')
+def bottom_row(nodes):
+    """The keyboard's bottom row, left to right: the lowest of the visible nodes that share the
+    parent with the most visible children, which is the key container on both renderers."""
+    visible = [n for n in nodes if n['visible']]
+    if not visible:
+        return []
+    parent = Counter(n['parent'] for n in visible).most_common(1)[0][0]
+    keys = [n for n in visible if n['parent'] == parent]
+    top = max(n['bounds'][1] for n in keys)
+    return sorted((n for n in keys if n['bounds'][1] == top), key=lambda n: n['bounds'][0])
+
+
+def beside_space(nodes):
+    """The bottom row's nearest key left of its widest key, the space bar, or None."""
+    row = bottom_row(nodes)
+    if len(row) < 4:
+        return None
+    space = max(row, key=lambda n: n['bounds'][2] - n['bounds'][0])
+    left = [n for n in row if n['bounds'][0] < space['bounds'][0]]
+    return max(left, key=lambda n: n['bounds'][0]) if left else None
+
+
+def emoji_key(nodes, renderer):
+    """The keyboard's emoji key, or None while no keyboard shows it. Every charactersMod layout
+    puts it just before the space bar (MicAndEmojiPlacementTest). Rust describes its keys, so
+    there it is the key with the emoji description. Compose's keys have no description or view
+    id, so there it is the key beside the space bar."""
+    if renderer == 'rust':
+        return next((n for n in nodes if n['visible'] and n.get('description') == EMOJI), None)
+    return beside_space(nodes)
+
+
+def emoji(device, category, renderer):
+    key = device.wait(lambda: emoji_key(device.tree()['nodes'], renderer), 'Emoji key missing')
+    device.tap(*center(key))
     device.wait(lambda: any(n.get('text') == 'ABC' or n.get('description') == 'ABC' for n in device.tree().get('nodes', [])), 'Emoji palette absent')
     # Tab cells are equal-weight across the panel, as in Compose PrimaryTabRow.
     device.tap(int((category + .5) * 108), 1610)
@@ -194,9 +242,13 @@ def main():
         device.renderer(args.renderer)
         device.probe(True)
         device.services(SERVICE)
-        device.capture("preflight", lambda ns: any("Emoji" in (n.get("text"), n.get("description")) for n in ns))
+        keyboard = device.capture("preflight", lambda ns: emoji_key(ns, args.renderer) is not None,
+                                  lambda ns: {'bottomRow': len(bottom_row(ns))})
+        key = emoji_key(keyboard['nodes'], args.renderer)
+        device.save('emoji-key.json', {'class': key.get('class'), 'described': bool(key.get('description')),
+                                       'besideSpace': key == beside_space(keyboard['nodes'])})
         # Empty-editor captures are taken before any fixture input.
-        data = emoji(device, 1)
+        data = emoji(device, 1, args.renderer)
         if args.visuals:
             screenshot(device, args.agent, 'smileys')
         positions = [center(named(data['nodes'], value)) for value in ('😀', '😃', '😄', '😁')]
@@ -209,7 +261,9 @@ def main():
         digest(device, '😀😃😄😁👋🏻', 'five-emoji')
         device.reset(True)
         device.capture('keyboard-before-recents')
-        data = emoji(device, 0)
+        data = emoji(device, 0, args.renderer)
+        if args.visuals:
+            screenshot(device, args.agent, 'recents')
         order = [n.get('text') or n.get('description') for n in data['nodes'] if n['visible']]
         seen = [value for value in order if value in ('😀', '😃', '😄', '😁', '👋🏻')]
         assert seen == ['👋🏻', '😁', '😄', '😃', '😀'], 'Recent history order differs'
@@ -219,12 +273,15 @@ def main():
         for _ in range(3):
             scroll(device)
         bottom = device.capture('editing-buttons')
+        if args.visuals:
+            screenshot(device, args.agent, 'editing-buttons')
         # Record public geometry while empty, and stop the observer for typed input.
         # A fresh probe and gutter scrolling keep old requests and editing-key holds
         # out of navigation. No tree or geometry query runs while text is selected.
-        points = {label: center(named(data['nodes'], label)) for data, labels in
-                  ((top, ('More actions', 'Arrow left', 'Arrow right')),
-                   (bottom, ('Select all', 'Copy', 'Paste'))) for label in labels}
+        # The overflow's actions changed after 2026-11-14 (no media action; clipboard mode and
+        # incognito are new), so each target is taken from whichever capture shows it.
+        points = {label: center(shown((top, bottom), label)) for label in
+                  ('More actions', 'Arrow left', 'Arrow right', 'Select all', 'Copy', 'Paste')}
         observer_off(device)
         device.tap(*points['More actions'])
         device.shell('input', 'text', 'abcd')

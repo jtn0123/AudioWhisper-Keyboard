@@ -55,6 +55,45 @@ class PanelHarnessTests(unittest.TestCase):
         nodes[1]['description'] = nodes[1]['text']
         self.assertEqual(nodes[1]['bounds'], compare['targets']({'nodes': nodes})['Sticky action (1)']['bounds'])
 
+    def keyboard(self, described):
+        """Two rows of keys under one container, as both renderers lay them out: a full top row,
+        and a bottom row whose widest key is the space bar, with the emoji key just before it."""
+        nodes = [node(-1, [0, 0, 1080, 900]), node(0, [0, 300, 1080, 900])]
+        nodes += [node(1, [x, 300, x + 108, 450], 'k') for x in range(0, 1080, 108)]
+        bottom = [(0, 160), (160, 280), (280, 400), (400, 520), (520, 800), (800, 920), (920, 1080)]
+        nodes += [node(1, [left, 750, right, 900]) for left, right in bottom]
+        nodes.append(node(1, [0, 750, 1080, 900], visible=False))
+        if described:
+            nodes[-5]['description'] = panels['EMOJI']
+        return nodes
+
+    def test_compose_emoji_key_is_the_key_just_before_the_space_bar(self):
+        nodes = self.keyboard(described=False)
+        self.assertIs(nodes[-5], panels['emoji_key'](nodes, 'compose'))
+        self.assertEqual(7, len(panels['bottom_row'](nodes)))
+
+    def test_rust_emoji_key_is_the_described_key_and_sits_beside_the_space_bar(self):
+        nodes = self.keyboard(described=True)
+        self.assertIs(nodes[-5], panels['emoji_key'](nodes, 'rust'))
+        self.assertIs(nodes[-5], panels['beside_space'](nodes))
+        self.assertIsNone(panels['emoji_key'](self.keyboard(described=False), 'rust'))
+
+    def test_no_emoji_key_without_a_keyboard_row(self):
+        self.assertIsNone(panels['emoji_key']([], 'compose'))
+        nodes = [node(-1, [0, 0, 1080, 900]), node(0, [0, 750, 500, 900]), node(0, [500, 750, 1080, 900])]
+        self.assertIsNone(panels['emoji_key'](nodes, 'compose'))
+        nodes = [node(-1, [0, 0, 1080, 900]), node(0, [0, 750, 780, 900])]
+        nodes += [node(0, [x, 750, x + 100, 900]) for x in (780, 880, 980)]
+        self.assertIsNone(panels['beside_space'](nodes))
+
+    def test_a_target_comes_from_the_first_capture_that_shows_it(self):
+        first = {'nodes': [node(-1, [0, 0, 100, 100], 'a', clickable=True)]}
+        second = {'nodes': [node(-1, [0, 0, 100, 100], 'b', clickable=True)]}
+        self.assertIs(second['nodes'][0], panels['shown']((first, second), 'b'))
+        self.assertIs(first['nodes'][0], panels['shown']((first, second), 'a'))
+        with self.assertRaises(RuntimeError):
+            panels['shown']((first, second), 'c')
+
 
 if __name__ == '__main__':
     suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(cls)
