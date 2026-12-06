@@ -574,7 +574,7 @@ behind.
   [dialog-title-switch](dialog-title-switch.md): it now sits on Compose's whole pixels, and its
   box and node match Compose's at 2.625, 3.0 and 3.5. The dialog's own width at a smallest
   width of 480 dp or more was E103, closed by [dialog-window-width](dialog-window-width.md).
-  Its height at 2.8125 is owed as E104.
+  Its height at 2.8125 was E104, closed by [dialog-height](dialog-height.md).
 * **Other, ColorPickerPreference and Theme**: deferred, [with reasons](#deferred-with-reasons).
 * **A real TalkBack session on a phone.** The suite checks nodes, roles, labels, states and
   actions through UiAutomation on the emulator. `real_talkback_phone_session` stays `owed` in

@@ -1,6 +1,6 @@
 # The settings dialog's height at 2.8125 (E104)
 
-2026-12-06. Branch `fix/e104-dialog-height`, on `fix/e103-dialog-width` (8f8b33d57).
+2026-12-06. Branch `fix/e104-dialog-height`, on `fix/e103-dialog-width` and 9d5153266.
 
 ## The question
 
@@ -84,3 +84,51 @@ The time dialog and the colour picker size their own content and are not changed
 
 On the old code the test fails at the card's top. With the old 52 dp inset it fails at the
 text, and with the old 20 dp centre it fails at the radio.
+
+## On the device
+
+2026-12-06, on emulator-5558. Rust ran from fce30ffef, installed with `scripts/install-dev.sh`.
+At 420, 450, 480 and 560 dpi it was compared with E7's pictures and node trees of the Compose
+build. E103 showed that a rebuilt Compose picture matches those pixel for pixel. Each picture
+was cut at Compose's card, 12 px out on every side, and compared as in
+[dialog-window-width](dialog-window-width.md#on-the-device).
+
+At 450 dpi, density 2.8125:
+
+| | Compose | Rust before | Rust now |
+|---|---|---|---|
+| Scroll node's top and height | 1038, 410 | 1039, 409 | 1038, 410 |
+| OK button's top and height | 1493, 135 | 1491, 136 | 1493, 135 |
+| Card's top and bottom edges, read 28 px in | 830.61, 1632.74 | 831.33, 1631.54 | 830.21, 1632.70 |
+| Pixels in the card's box that differ by more than 3 | | 37,608 | 21,478 |
+
+* Inside the card's rounded rectangle, no pixel differs by more than 3 outside the edge band.
+  The cut has 47 such pixels, all outside the card's corners and edges, where the screen behind
+  shows through the scrim. The same 47 differed before the fix.
+* The edges are read on a column 28 px inside the card, which crosses its 78.75 px corners. The
+  0.4 px left at the top is in that rim, as at 420 dpi in landscape for E103. The nodes and
+  buttons start on the same rows.
+* The title switch's node is 146 by 135 px in both, but Compose's starts on row 859 and Rust's
+  on 858. E7 found Compose's track's top edge at 880.5, so Compose's switch box starts on 858,
+  as Rust's does. That fits a node built from the 90 px track widened to 48 dp around its
+  centre: 881 + 45 - 67.5 is 858.5, rounded to 859. The track and thumb are drawn on the same
+  pixels in both, and only the node's rectangle is a pixel apart. It is left, for E10's reason:
+  Compose's screens go at step K.
+
+At 420, 480 and 560 dpi, no pixel differs by more than 3 outside the edge band, and none by more
+than 1. The left and right edges are equal. The top and bottom edges agree within 0.33, 0.06 and
+0.06 px, and the scroll and switch nodes are where they were.
+
+The session finished with the baseline restored and verified, and the settings hashes equal to
+the start's once the empty `display_density_forced` was deleted again. The dictionaries matched
+their start hashes. The default IME was ours, one accessibility service was enabled (ours, not
+TalkBack), the emulator stayed muted, and the crash buffer had no entry from the app.
+
+adb was used for:
+
+* `ime set`;
+* `wm density` and its reset;
+* `settings delete secure display_density_forced`;
+* the settings and dictionary hashes' `settings` and `run-as` reads;
+* the stream volumes;
+* the crash buffer.

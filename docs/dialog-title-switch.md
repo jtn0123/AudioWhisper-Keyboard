@@ -91,6 +91,8 @@ the rims of the shapes, all inside the edge band.
   edges, and is centred on the same middle. Its top is 1.1 to 1.4 px lower, and everything in it
   moves with it. At 2.625, 3.0 and 3.5 the tops and bottoms match. The likely cause is the
   dialog's paddings in fractional dps where Compose rounds each one, but this was not checked.
+  Closed by [dialog-height](dialog-height.md): that was the cause, and Rust now rounds each
+  padding.
 * Font scale 2.0 in a dialog title was E10's, which is closed as accepted.
 
 ## The density afterwards
