@@ -664,3 +664,15 @@ val testStopKey = tasks.register<Exec>("testStopKey") {
         "-p", "test_stop_key.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testStopKey) }
+
+// The device harnesses' pure parts: panels.py and acceptance-extras.py drive an emulator (E122), but
+// how they find the emoji key and overflow targets, and how a run reports its records, run on made-up
+// trees and phases, as do the chrome and NLP harnesses' own tests.
+val testHarnesses = tasks.register<Exec>("testHarnesses") {
+    group = "verification"
+    description = "Tests the device harnesses' target finding and run reports (test_*_harness.py)."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_*_harness.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testHarnesses) }

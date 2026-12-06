@@ -427,6 +427,10 @@ and record verification alongside the dictionary hashes. A copy left aside stays
 device it came from, so it never applies to another that reuses its runtime serial.
 
 `acceptance-extras.py OUTPUT --baseline OLD_EXTRAS` checks all 17 existing records.
+It writes `verdicts.json`, naming each record equal, differing or missing, and exits non-zero
+unless all 17 are equal. A failed phase ends the run, or with `--keep-going` is recorded by its
+error's type while the rest still run. `--visuals` has `panels.py` screenshot each panel it
+records (emoji, recents, the editing buttons, the arrangement editor) through `AGENT_DEVICE`.
 Its clipboard probe hashes rows in the app process; clipboard item labels are hashed
 before dump publication. Empty original Room files remain on-device and their exact
 restoration is verified. No clipboard payload database is exported. The disposable

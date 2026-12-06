@@ -4,6 +4,7 @@ Requires AGENT_DEVICE, ANDROID_SERIAL, DEVICE_BASELINE and rendererFixture APKs 
 through install-dev.sh. All outputs must be under ignored build/.
 """
 import argparse
+from collections import Counter
 from contextlib import contextmanager
 import json
 import os
@@ -20,6 +21,10 @@ chrome = runpy.run_path(str(HERE / 'chrome.py'))
 clipboard = runpy.run_path(str(HERE / 'clipboard-gif.py'))
 learning = runpy.run_path(str(HERE / 'nlp-learning.py'))
 PKG, PROBE = api['PKG'], api['PROBE']
+
+# The baseline's list of the records it holds, and how many it must hold.
+MANIFEST = 'comparison.json'
+RECORDS = 17
 
 
 def operation(d, op):
@@ -111,30 +116,92 @@ def controller_replay(output, renderer):
                 assert 'fixture_complete=true' in log_path.read_text(), 'Fixture controller incomplete'
 
 
+def phases(output, visuals=False):
+    """The device phases in order, as (name, run) pairs, each run under its own fixture session.
+    With visuals, panels.py also screenshots each panel it records, through AGENT_DEVICE."""
+    shots = ['--visuals', '--agent', os.environ['AGENT_DEVICE']] if visuals else []
+
+    def panel(renderer):
+        def run():
+            with stores['fixture_session'](output / ('panels-' + renderer + '-stores')):
+                with (output / ('panels-' + renderer + '.log')).open('wb') as log:
+                    subprocess.run(['python3', '-I', str(HERE / 'panels.py'), renderer,
+                        str(output / ('panels-' + renderer)), *shots], stdout=log, stderr=subprocess.STDOUT,
+                        check=True)
+        return run
+
+    def chrome_run():
+        with stores['fixture_session'](output / 'chrome-stores'):
+            with (output / 'chrome.log').open('wb') as log:
+                subprocess.run(['python3', '-I', str(HERE / 'chrome.py'), 'workflow', str(output / 'chrome')],
+                               stdout=log, stderr=subprocess.STDOUT, check=True)
+
+    def controller(renderer):
+        def run():
+            with stores['fixture_session'](output / ('controller-' + renderer + '-stores')):
+                controller_replay(output / ('controller-' + renderer), renderer)
+        return run
+
+    return ([('panels-' + r, panel(r)) for r in ('compose', 'rust')] + [('chrome', chrome_run)]
+            + [('controller-' + r, controller(r)) for r in ('compose', 'rust')])
+
+
+def run_phases(steps, keep_going):
+    """Runs each phase in order. A failed phase ends the run, or with keep_going is recorded by its
+    error's type and the next phase runs. An interrupt always ends it."""
+    failed = {}
+    for name, run in steps:
+        try:
+            run()
+        except Exception as error:
+            if not keep_going:
+                raise
+            failed[name] = type(error).__name__
+    return failed
+
+
+def compare(output, baseline, names):
+    """Each record's verdict against the baseline: equal, differs, or missing from the output."""
+    verdicts = {}
+    for name in names:
+        if not (output / name).exists():
+            verdicts[name] = 'missing'
+        elif json.loads((output / name).read_text()) == json.loads((baseline / name).read_text()):
+            verdicts[name] = 'equal'
+        else:
+            verdicts[name] = 'differs'
+    return verdicts
+
+
+def summary(failed, verdicts):
+    """A run's report: its counts, then each failed phase, then each record that is not equal."""
+    counts = Counter(verdicts.values())
+    lines = [f"records {len(verdicts)}: {counts['equal']} equal, {counts['differs']} differ, "
+             f"{counts['missing']} missing; phases failed {len(failed)}"]
+    lines += [f'failed {name} {kind}' for name, kind in failed.items()]
+    lines += [f'{verdict} {name}' for name, verdict in verdicts.items() if verdict != 'equal']
+    return lines
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--baseline', required=True, type=Path)
+    parser.add_argument('--keep-going', action='store_true',
+                        help='after a failed phase, run the rest, then report every record')
+    parser.add_argument('--visuals', action='store_true',
+                        help="screenshot each panel that panels.py records, beside its records")
     args = parser.parse_args()
     os.environ['AGENT_DEVICE']
     os.environ['DEVICE_BASELINE']
+    manifest = json.loads((args.baseline / MANIFEST).read_text())['files']
+    assert len(manifest) == RECORDS
     args.output.mkdir(parents=True, exist_ok=False)
-    for renderer in ('compose', 'rust'):
-        with stores['fixture_session'](args.output / ('panels-' + renderer + '-stores')):
-            with (args.output / ('panels-' + renderer + '.log')).open('wb') as log:
-                subprocess.run(['python3', '-I', str(HERE / 'panels.py'), renderer,
-                    str(args.output / ('panels-' + renderer))], stdout=log, stderr=subprocess.STDOUT, check=True)
-    with stores['fixture_session'](args.output / 'chrome-stores'):
-        with (args.output / 'chrome.log').open('wb') as log:
-            subprocess.run(['python3', '-I', str(HERE / 'chrome.py'), 'workflow', str(args.output / 'chrome')],
-                           stdout=log, stderr=subprocess.STDOUT, check=True)
-    for renderer in ('compose', 'rust'):
-        with stores['fixture_session'](args.output / ('controller-' + renderer + '-stores')):
-            controller_replay(args.output / ('controller-' + renderer), renderer)
-    manifest = json.loads((args.baseline / 'comparison.json').read_text())['files']
-    assert len(manifest) == 17
-    for name in manifest:
-        assert json.loads((args.output / name).read_text()) == json.loads((args.baseline / name).read_text()), name
+    failed = run_phases(phases(args.output, args.visuals), args.keep_going)
+    verdicts = compare(args.output, args.baseline, manifest)
+    (args.output / 'verdicts.json').write_text(json.dumps({'failed': failed, 'records': verdicts}, indent=2) + '\n')
+    if failed or any(verdict != 'equal' for verdict in verdicts.values()):
+        raise SystemExit('\n'.join(summary(failed, verdicts)))
     (args.output / 'comparison.json').write_text(json.dumps({'match': True, 'files': manifest}, indent=2) + '\n')
     print('All 17 extra records match; canonical preferences/stores and Room hashes restored')
 
