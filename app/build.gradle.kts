@@ -490,3 +490,39 @@ val checkComposeFreeRender = tasks.register<Exec>("checkComposeFreeRender") {
         "app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes")
 }
 tasks.named("check") { dependsOn(checkComposeFreeRender) }
+
+// A fixture build's test APK calls the shrunk app directly, so every class, method and field the fixture's own
+// tests use must survive R8, found through supertypes (E90, docs/fixture-references.md). A fixture build of the
+// test APK runs it; the gate makes no fixture build, so it runs only the script's unit tests.
+val fixtures = listOf("settings", "tts", "dictation", "renderer", "suggest", "stores", "icons", "palette")
+    .filter { providers.gradleProperty("${it}Fixture").orNull == "true" }
+val testFixtureReferences = tasks.register<Exec>("testFixtureReferences") {
+    group = "verification"
+    description = "Runs the fixture reference check's own unit tests."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts",
+        "-p", "test_fixture_references.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testFixtureReferences) }
+val checkFixtureReferences = tasks.register<Exec>("checkFixtureReferences") {
+    group = "verification"
+    description = "Rejects a class, method or field a fixture's tests use that R8 left out of the fixture app."
+    dependsOn(testFixtureReferences, "assembleDebug", "assembleDebugAndroidTest")
+    workingDir(rootDir)
+    val sdk = androidComponents.sdkComponents
+    executable("python3")
+    argumentProviders.add(CommandLineArgumentProvider {
+        check(fixtures.isNotEmpty()) { "checkFixtureReferences needs a fixture build: -P<fixture>Fixture=true" }
+        listOf("-I", "-B", "scripts/fixture_references.py") + fixtures.flatMap { listOf("--fixture", it) } + listOf(
+            "--app", "app/build/outputs/apk/debug/app-debug.apk",
+            "--test", "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+            "--lib", sdk.bootClasspath.get().first().asFile.path,
+            "--r8", com.android.tools.r8.Version::class.java.protectionDomain.codeSource.location.path,
+            "--dexdump", sdk.sdkDirectory.get().file("build-tools/${android.buildToolsVersion}/dexdump").asFile.path,
+            "--java", File(System.getProperty("java.home"), "bin/java").path,
+        )
+    })
+}
+if (fixtures.isNotEmpty()) {
+    tasks.matching { it.name == "assembleDebugAndroidTest" }.configureEach { finalizedBy(checkFixtureReferences) }
+}
