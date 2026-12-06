@@ -59,7 +59,8 @@ Three runs stopped early, and each passed when run again unchanged:
 * `input` timed out after Compose had passed, while switching to Rust: "Renderer setting was not
   persisted".
 
-The last two are not explained. Neither changed a digest.
+Neither of the last two changed a digest. E123 found and fixed their causes
+([editor-early-stops](editor-early-stops.md)).
 
 The 17 extra records (`acceptance-extras.py`) did not run. They compare against the records
 accepted on 2026-11-14, which are kept only in the main checkout's ignored `build/`, and this work
