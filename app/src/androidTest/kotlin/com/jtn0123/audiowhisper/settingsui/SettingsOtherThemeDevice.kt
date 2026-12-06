@@ -1,7 +1,6 @@
 package com.jtn0123.audiowhisper.settingsui
 
 import android.app.UiAutomation
-import android.graphics.Bitmap
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.SystemClock
@@ -14,12 +13,8 @@ import android.view.inputmethod.InputConnection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.toArgb
-import com.jtn0123.audiowhisper.rust.NlpOp
-import com.jtn0123.audiowhisper.rust.NlpSnapshot
-import com.jtn0123.audiowhisper.rust.WireFlag
 import dev.patrickgold.florisboard.app.AppTheme
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
-import dev.patrickgold.florisboard.ime.nlp.NlpState
 import dev.patrickgold.florisboard.ime.theme.ThemeMode
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.themeManager
@@ -37,7 +32,7 @@ import kotlin.math.roundToInt
  * and that the keyboard follows: its theme by the mode and times, its colours by the accent.
  * First, that a field's first suggestions survive the field's start (SettingsFieldStartDevice) and a selection
  * update before the keyboard shows (SettingsFieldUpdateDevice); last, the theme editor's Save, read back from the
- * workspace (SettingsThemeEditorDevice).
+ * workspace (SettingsThemeEditorDevice). SettingsKeyboardCapture shows, captures and hides the keyboard.
  *
  * Receipts hold booleans, counts and pixel fractions only, never typed text or a colour value.
  * The preferences it changes are put back at the end; the host restores the files as well.
@@ -49,13 +44,14 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
     private val is24 = DateFormat.is24HourFormat(context)
     private val result = JSONObject()
     private val runner get() = h.instrumentation as SettingsInstrumentation
+    private val keyboard = SettingsKeyboardCapture(h)
     private lateinit var out: JSONArray
 
     fun run(report: JSONObject, out: JSONArray) {
         this.out = out
         val restore = snapshot()
         try {
-            SettingsFieldStartDevice(h, stage, ::showOnPreview, ::hideIme).run(result)
+            SettingsFieldStartDevice(h, stage, keyboard::showOnPreview, keyboard::hideIme).run(result)
             SettingsFieldUpdateDevice(h, stage).run(result)
             other()
             theme()
@@ -472,27 +468,17 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
     private fun keyboardAccent() {
         stage("theme:keyboard-accent")
         val strip = mutableListOf<String>()
-        val red = keyboardWith("#f44336", 1).also { strip += stripShows() }
-        val blue = keyboardWith("#2196f3", 2).also { strip += stripShows() }
-        val again = keyboardWith("#f44336", 3).also { strip += stripShows() }
-        hideIme()
-        val changed = difference(red, blue)
-        val repeat = difference(red, again)
+        val red = keyboardWith("#f44336", 1).also { strip += keyboard.stripShows() }
+        val blue = keyboardWith("#2196f3", 2).also { strip += keyboard.stripShows() }
+        val again = keyboardWith("#f44336", 3).also { strip += keyboard.stripShows() }
+        keyboard.hideIme()
+        val changed = keyboard.difference(red, blue)
+        val repeat = keyboard.difference(red, again)
         result.put("keyboard_accent", JSONObject().put("changed_fraction", changed).put("repeat_fraction", repeat))
         if (changed <= 0.01 || repeat >= 0.002) {
             h.lastStep = "keyboard colours did not follow the accent (changed %.4f, repeat %.4f, strip %s)"
                 .format(changed, repeat, strip.joinToString("/"))
             error("keyboard colours did not follow the accent")
-        }
-    }
-    /** The strip at a capture: words, actions, or a request still pending. */
-    private fun stripShows(): String {
-        val snapshot = NlpState.call(NlpOp.SNAPSHOT)
-        val generation = snapshot[NlpSnapshot.GENERATION]
-        return when {
-            NlpState.call(NlpOp.READY, generation, Long.MAX_VALUE.toString())[0] == WireFlag.TRUE -> "pending"
-            snapshot[NlpSnapshot.EXPANDED] == "0" -> "words"
-            else -> "actions"
         }
     }
     private fun keyboardWith(preset: String, capture: Int): IntArray {
@@ -502,72 +488,8 @@ internal class SettingsOtherThemeDevice(private val h: SettingsHarness, private 
         h.click(preset)
         confirm(row)
         h.top()
-        showOnPreview()
-        return keyboardPixels(capture)
-    }
-    /** The keyboard on the preview field. */
-    private fun showOnPreview() {
-        // The keyboard may have just hidden, as it does when a dialog opens. Shown again within about a
-        // second of hiding, the keyboard never re-attaches its key surface and stays blank, accent or no
-        // accent (owed: docs/stage4-other-theme.md), so this waits that out to keep the check on the accent.
-        SystemClock.sleep(1500)
-        val field = checkNotNull(h.nodes().firstOrNull { it.isEditable && h.label(it) == "Try out your setup" }) {
-            "preview field absent"
-        }
-        check(field.performAction(Node.ACTION_CLICK))
-        imeShown()
-    }
-    /**
-     * The keyboard's own pixels, once its keys are drawn and two screenshots 150 ms apart agree:
-     * the band at the bottom of the app's window that the keyboard's inset covers. (The
-     * keyboard's window, and its input area, reach over the whole app, whose blinking cursor
-     * would count as a change.)
-     */
-    private fun keyboardPixels(capture: Int): IntArray {
-        var last: IntArray? = null
-        val shades = mutableListOf<Int>()
-        repeat(30) {
-            val r = Rect()
-            h.main {
-                val root = host().rootView
-                val keyboard = root.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
-                val at = IntArray(2).also(root::getLocationOnScreen)
-                if (keyboard > 0) r.set(at[0], at[1] + root.height - keyboard, at[0] + root.width, at[1] + root.height)
-            }
-            if (!r.isEmpty) {
-                val shot = checkNotNull(h.automation.takeScreenshot())
-                val soft = if (shot.config == Bitmap.Config.HARDWARE) shot.copy(Bitmap.Config.ARGB_8888, false) else shot
-                val pixels = IntArray(r.width() * r.height())
-                soft.getPixels(pixels, 0, r.width(), r.left, r.top, r.width(), r.height())
-                if (soft !== shot) soft.recycle()
-                shot.recycle()
-                // Drawn keys, not the blank window shown before the first frame: anti-aliased key
-                // labels give a drawn keyboard several hundred shades (about 870 here), a blank
-                // one only its background and the navigation icons' (about 250).
-                val drawn = pixels.distinct().size.also(shades::add) >= 500
-                if (drawn && last?.contentEquals(pixels) == true) return pixels
-                last = pixels
-            }
-            SystemClock.sleep(150)
-        }
-        h.lastStep = "keyboard capture $capture did not settle (shades ${shades.joinToString()})"
-        error("the keyboard did not settle")
-    }
-    /** The keyboard hides itself, as its own hide key does. (UiAutomation's global Back does not reach it.) */
-    private fun hideIme() {
-        h.main { checkNotNull(h.ime()).requestHideSelf(0) }
-        h.waitFor("the keyboard did not hide") {
-            var hidden = false
-            h.main {
-                hidden = h.ime()?.isInputViewShown != true &&
-                    host().rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) != true
-            }
-            hidden
-        }
-    }
-    private fun difference(a: IntArray, b: IntArray): Double {
-        check(a.size == b.size) { "the keyboard changed size" }
-        return a.indices.count { a[it] != b[it] }.toDouble() / a.size
+        keyboard.showOnPreview()
+        return keyboard.keyboardPixels(capture)
     }
 
     private fun onRust(row: String) {

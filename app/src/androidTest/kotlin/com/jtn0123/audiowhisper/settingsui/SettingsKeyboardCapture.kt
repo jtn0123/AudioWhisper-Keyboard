@@ -1,0 +1,95 @@
+package com.jtn0123.audiowhisper.settingsui
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo as Node
+import com.jtn0123.audiowhisper.rust.NlpOp
+import com.jtn0123.audiowhisper.rust.NlpSnapshot
+import com.jtn0123.audiowhisper.rust.WireFlag
+import dev.patrickgold.florisboard.ime.nlp.NlpState
+
+/**
+ * The keyboard as the Other and Theme walk and its field steps see it (from SettingsOtherThemeDevice): shown on
+ * the preview field, its own pixels once settled, what its strip shows, and hidden again.
+ */
+internal class SettingsKeyboardCapture(private val h: SettingsHarness) {
+    /** The strip at a capture: words, actions, or a request still pending. */
+    fun stripShows(): String {
+        val snapshot = NlpState.call(NlpOp.SNAPSHOT)
+        val generation = snapshot[NlpSnapshot.GENERATION]
+        return when {
+            NlpState.call(NlpOp.READY, generation, Long.MAX_VALUE.toString())[0] == WireFlag.TRUE -> "pending"
+            snapshot[NlpSnapshot.EXPANDED] == "0" -> "words"
+            else -> "actions"
+        }
+    }
+    /** The keyboard on the preview field. */
+    fun showOnPreview() {
+        // The keyboard may have just hidden, as it does when a dialog opens. Shown again within about a
+        // second of hiding, the keyboard never re-attaches its key surface and stays blank, accent or no
+        // accent (owed: docs/stage4-other-theme.md), so this waits that out to keep the check on the accent.
+        SystemClock.sleep(1500)
+        val field = checkNotNull(h.nodes().firstOrNull { it.isEditable && h.label(it) == "Try out your setup" }) {
+            "preview field absent"
+        }
+        check(field.performAction(Node.ACTION_CLICK))
+        imeShown()
+    }
+    /**
+     * The keyboard's own pixels, once its keys are drawn and two screenshots 150 ms apart agree:
+     * the band at the bottom of the app's window that the keyboard's inset covers. (The
+     * keyboard's window, and its input area, reach over the whole app, whose blinking cursor
+     * would count as a change.)
+     */
+    fun keyboardPixels(capture: Int): IntArray {
+        var last: IntArray? = null
+        val shades = mutableListOf<Int>()
+        repeat(30) {
+            val r = Rect()
+            h.main {
+                val root = host().rootView
+                val keyboard = root.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
+                val at = IntArray(2).also(root::getLocationOnScreen)
+                if (keyboard > 0) r.set(at[0], at[1] + root.height - keyboard, at[0] + root.width, at[1] + root.height)
+            }
+            if (!r.isEmpty) {
+                val shot = checkNotNull(h.automation.takeScreenshot())
+                val hardware = shot.config == Bitmap.Config.HARDWARE
+                val soft = if (hardware) shot.copy(Bitmap.Config.ARGB_8888, false) else shot
+                val pixels = IntArray(r.width() * r.height())
+                soft.getPixels(pixels, 0, r.width(), r.left, r.top, r.width(), r.height())
+                if (soft !== shot) soft.recycle()
+                shot.recycle()
+                // Drawn keys, not the blank window shown before the first frame: anti-aliased key
+                // labels give a drawn keyboard several hundred shades (about 870 here), a blank
+                // one only its background and the navigation icons' (about 250).
+                val drawn = pixels.distinct().size.also(shades::add) >= 500
+                if (drawn && last?.contentEquals(pixels) == true) return pixels
+                last = pixels
+            }
+            SystemClock.sleep(150)
+        }
+        h.lastStep = "keyboard capture $capture did not settle (shades ${shades.joinToString()})"
+        error("the keyboard did not settle")
+    }
+    /** The keyboard hides itself, as its own hide key does. (UiAutomation's global Back does not reach it.) */
+    fun hideIme() {
+        h.main { checkNotNull(h.ime()).requestHideSelf(0) }
+        h.waitFor("the keyboard did not hide") {
+            var hidden = false
+            h.main {
+                hidden = h.ime()?.isInputViewShown != true &&
+                    host().rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) != true
+            }
+            hidden
+        }
+    }
+    fun difference(a: IntArray, b: IntArray): Double {
+        check(a.size == b.size) { "the keyboard changed size" }
+        return a.indices.count { a[it] != b[it] }.toDouble() / a.size
+    }
+
+    private fun imeShown() = h.awaitIme("the keyboard did not show", multiLine = false)
+    private fun host() = h.views(RustSettingsView::class.java).single()
+}
