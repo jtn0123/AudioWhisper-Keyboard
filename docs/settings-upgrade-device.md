@@ -93,7 +93,8 @@ are `panels` records, and three faults in the harness stood in their way:
   guard now covers the store.
 
 After that all 17 were equal. The four `panels` record types are byte-equal between Compose and
-Rust and to 2026-11-14's, so the accepted records stand and no new baseline was needed.
+Rust and to 2026-11-14's, so the accepted records stand and no new baseline was needed. The lead
+looked at the run's screenshots, and E122 is closed.
 
 `acceptance-extras.py` now writes each record's verdict to `verdicts.json`. With `--keep-going` it
 runs every phase past a failed one, which replaces the scratch runners. With `--visuals`,
@@ -194,6 +195,4 @@ adb was used for what agent-device cannot do:
 
 ## What is not here
 
-* **E122's acceptance.** All 17 extra records match; the lead looks at the run's screenshots
-  before E122 closes ([Part A](#part-a)).
 * **The phone.** Nothing here ran on it.

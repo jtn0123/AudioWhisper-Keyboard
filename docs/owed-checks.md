@@ -86,7 +86,6 @@ row says so.
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Since E100's fix the field taking focus by a tap is announced as editing, and typing into it is echoed ([settings-field-announce, device](settings-field-announce.md#device)). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. That needs a switch that is an input device: agent-device's keys are injected, skip the accessibility input filter and never reach Switch Access ([settings-owed, Switch Access](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)). | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root, with E52's fixture autofill service. Main's build, whose Compose root this branch shares, missed on 2 of 58 shows on emulator-5556 on 2026-12-06, both in a run whose system log was not read. On 30 opens whose log was read the keyboard asked before the service answered and drew the 8 it was sent, and 48 shows in such runs had no miss. Owed: a miss with the log read, to tell a request made late from 8 sent and dropped. Also: on the first open after `am instrument` restarted the keyboard's process, the keyboard did not show within 15 s in 2 of 4 runs; whether a cold start does that without the restart was not tried. | [phase3-view-root, the first show again](phase3-view-root.md#inline-chips-at-the-first-show-e101-2026-12-06) |
-| E122 | The 17 extra typing records (`scripts/render-benchmark/acceptance-extras.py`) against those accepted on 2026-11-14. On 2026-12-06 all 17 were equal on emulator-5558, muted, once `panels.py` reached emoji through the key beside the space bar and found the overflow's targets where they are now, and the controller replay put back the clipboard store that phase 5 moved history to. The `panels` records are byte-equal between Compose and Rust and to 2026-11-14's, so no new baseline was needed. Owed: the lead's look at the run's screenshots of the emoji palette, recents, the overflow and the editor on both renderers before it closes. | [settings-upgrade-device, Part A](settings-upgrade-device.md#part-a) |
 | E123 | Early stops in the `editor` and `input` suites. Three causes are found and fixed: a dropped tap on the renderer switch (the harness now reads the switch's own state), keys built from a field start's half-done state (the caps wait), and a probe digest that missed composing-span changes. With all three fixes, 10 `editor` runs and one `input` run passed on emulator-5558. Owed: the one word-delete stop, which did not come back in 19 runs; a stop that keeps the probe's `edits.json` would show how much the hold removed. | [editor-early-stops](editor-early-stops.md) |
 
 ## Not device checks, but still owed
@@ -114,7 +113,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 18 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 17 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -594,7 +593,12 @@ These need no device. They are listed so they are not lost.
   utility checks are E19's. Settings seeded on 33b8db506 under a throwaway app id keep every
   stored value but `internal__version_last_use` through the upgrade to today's build, and
   removing the active subtype through the Rust screen changes exactly the two keys the old
-  build's removal did, to the same bytes. The 17 extra records are owed as E122.
+  build's removal did, to the same bytes. The 17 extra records ran later as E122.
+* E122 is closed by [settings-upgrade-device, Part A](settings-upgrade-device.md#part-a), on
+  emulator-5558. On 2026-12-06 all 17 extra records matched those accepted on 2026-11-14, once
+  `panels.py` reached emoji through the key beside the space bar and found the overflow's targets
+  where they are now, and the controller replay put back the clipboard store. The `panels`
+  records are byte-equal between Compose and Rust, and the lead looked at the run's screenshots.
 * E35 is closed by [device-steady](device-steady.md), on emulator-5556. System UI's *isn't
   responding* dialog is now waited out, never answered: agent-device refuses every touch while a
   system dialog shows, the *Wait* button included, and its `alert dismiss` chooses *Close app*.
