@@ -40,6 +40,7 @@ internal class SettingsEntryDevice(private val h: SettingsHarness) {
     private lateinit var file: Uri
 
     fun run(report: JSONObject) {
+        h.awaitPreferences()
         val setUp = prefs.internal.isImeSetUp.get()
         val notifications = prefs.internal.notificationPermissionState.get()
         val document = File(context.cacheDir, "backup-and-restore/aw-entry.flex")

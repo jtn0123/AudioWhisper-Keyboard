@@ -10,7 +10,6 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import dev.patrickgold.florisboard.FlorisApplication
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -49,10 +48,7 @@ internal class SettingsSetupDevice(private val h: SettingsHarness, private val c
     private val start = context.getString(R.string.setup__finish_up__finish_btn)
 
     fun run(report: JSONObject) {
-        // The app loads its preferences on a coroutine of its start, over whatever was set before: read or set
-        // earlier, a preference is the default, and the test's own values are lost.
-        val app = context.applicationContext as FlorisApplication
-        h.waitFor(progress("settings_loaded")) { app.preferenceStoreLoaded.value }
+        h.awaitPreferences()
         val setUp = prefs.internal.isImeSetUp.get()
         val notifications = prefs.internal.notificationPermissionState.get()
         val night = night()

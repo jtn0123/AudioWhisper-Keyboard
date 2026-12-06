@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo as Node
 import android.view.inputmethod.InputMethodManager
 import androidx.core.net.toUri
+import dev.patrickgold.florisboard.FlorisApplication
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,6 +41,14 @@ internal class SettingsHarness(val instrumentation: Instrumentation, explore: Bo
             SystemClock.sleep(40)
         }
         error(stage)
+    }
+    /**
+     * Waits until the app has loaded its preferences. It loads them on a coroutine of its start, over whatever was
+     * set before: read or set earlier, a preference is its default, and a test's own values are lost.
+     */
+    fun awaitPreferences() {
+        val app = instrumentation.targetContext.applicationContext as FlorisApplication
+        waitFor("the app's preferences did not load") { app.preferenceStoreLoaded.value }
     }
     /**
      * Waits out a navigation transition. Compose keeps the leaving screen's nodes, visible, until
