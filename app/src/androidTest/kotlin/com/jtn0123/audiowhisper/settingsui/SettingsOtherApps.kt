@@ -36,8 +36,13 @@ internal fun SettingsHarness.press(node: AccessibilityNodeInfo) {
 /** Taps [node]'s middle as a finger would: an accessibility click on a Files row leaves it closed. */
 internal fun SettingsHarness.tap(node: AccessibilityNodeInfo) {
     val at = Rect().also(node::getBoundsInScreen)
+    tapAt(at.exactCenterX(), at.exactCenterY())
+}
+
+/** Taps the screen at ([x], [y]) as a finger would, whatever is there: outside a dialog, for one. */
+internal fun SettingsHarness.tapAt(x: Float, y: Float) {
     val finger = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
-    val point = MotionEvent.PointerCoords().apply { x = at.exactCenterX(); y = at.exactCenterY(); pressure = 1f }
+    val point = MotionEvent.PointerCoords().also { it.x = x; it.y = y; it.pressure = 1f }
     val down = SystemClock.uptimeMillis()
     for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
         if (action == MotionEvent.ACTION_UP) SystemClock.sleep(TAP_MS)
