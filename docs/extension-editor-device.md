@@ -19,8 +19,9 @@ runs of 3, and each of three temporary breaks stopped it at its own step.
 3. [Runs](#runs)
 4. [Proof that it catches each break](#proof-that-it-catches-each-break)
 5. [The device afterwards](#the-device-afterwards)
-6. [What is not here](#what-is-not-here)
-7. [What is new](#what-is-new)
+6. [Paths and a picked document's type (E113)](#paths-and-a-picked-documents-type-e113)
+7. [What is not here](#what-is-not-here)
+8. [What is new](#what-is-new)
 
 ## The test
 
@@ -136,15 +137,86 @@ was 0 after every run but the first. Then `./gradlew :app:assembleDebug` put the
 back with `scripts/install-dev.sh`, and `settings-device-baseline.py emulator-5556
 .device-backup/view-start-selection --verify` passed.
 
+## Paths and a picked document's type (E113)
+
+2026-12-06. Branch `owed/e113-on`, from 68aa55fe5. The old E42 entry also named two checks that
+had been made only by hand. Both are tests now.
+
+**`inside`, on the JVM.** Every path the editor's file work takes goes through `inside`: *Add*,
+*Rename*, *Delete*, *Create component*'s copy and *Save*'s stylesheets. `ExtensionEditorInsideTest`
+has 7 tests. A path that leaves through `..`, through a symbolic link, or into a sibling folder
+whose name starts with the workspace folder's is refused, and so is the folder itself. A symbolic
+link that stays inside gives the file it leads to.
+
+An absolute path is not refused, and need not be. `File(folder, "/a/b")` reads it under the
+folder, as `folder/a/b`, so `inside` gives a file inside. The test pins that, and `/../outside`
+is refused like any other path that leaves.
+
+Each break was run once and reverted with `git checkout`:
+
+| Break in `inside` | Tests failed |
+|---|---|
+| `.absoluteFile` for the path's `.canonicalFile` | all 7 |
+| `startsWith(root.path)`, without the separator | the sibling folder and the folder itself |
+
+**A picked document's type, on the device.** `SettingsExtAddDevice`, the instrumentation's
+`editor-add` mode, drives *Add* on Fonts through Android's own picker. That picker offers only
+the folder's types, so the wrong document has to come from another app, as a person could pick
+one. `WrongTypePicker`, an activity in the test package, answers any `GET_CONTENT` with a text
+file of the app's own, through the app's file provider. The picker lists it among the other apps
+that open files, as "AW wrong-type picker". It is plain Java, because the test package's process
+holds neither the app's classes nor Kotlin's. While the test package is installed, every app's
+picker on the device lists it.
+
+1. **Open.** On the theme list, *Create extension* opens the editor with one new workspace
+   (`editor_open`), and *Manage archive files* shows Fonts and Images (`files`).
+2. **Pick.** Fonts' *Add* opens Android's picker (`picker`), whose roots list the test's picker
+   (`picker_lists`). Choosing it hands back the text file, and the import sheet names it
+   (`named`).
+3. **Add.** *Add* is pressed, and the test waits for its answer, the toast or the sheet closing
+   (`answered`). The workspace must hold the same files as before (`nothing_copied`). The toast
+   must say the file's type does not belong in the folder (`told`), and the sheet must stay
+   (`sheet_kept`).
+4. **Leave.** *Cancel* closes the sheet (`sheet_closed`), and Back goes to the editor
+   (`editor_back`). *Cancel* there closes the workspace (`cancel_closed`).
+
+Nothing is saved. A failure deletes the workspace it left and stops the picker if it is still
+open. The receipt holds 12 booleans. File names are compared, never reported.
+
+E37's helpers for another app's window, `others`, `press` and `tap`, moved unchanged from
+`SettingsImportDevice` to `SettingsOtherApps.kt`, so both tests use them.
+
+What the device showed:
+
+* **The picker passes another app's answer on.** DocumentsUI lists the test package's picker
+  under *Open from*, starts it, and hands its answer to the app. The answer is the app's own
+  file, which it reads without a grant.
+* **The toast's event.** Android's accessibility event for the toast holds the app icon's text
+  beside the message. The first run joined the event's texts, never saw the message, and stopped
+  at `answered`. The test now looks for the message among them.
+
+| Test | Runs | Passed | Steps right |
+|---|---:|---:|---:|
+| As committed | 3 | 3 | 36 of 36 |
+| With counts-only diagnostics at `answered` | 1 | 1 | 12 of 12 |
+
+| Break | File | Stopped at |
+|---|---|---|
+| *Add* without the type check: the line comparing `getType` with the folder's types deleted | `ExtensionEditorWork.kt` | `nothing_copied` |
+
+Under the break, the copy succeeded and the sheet closed, so `answered` passed and the next step
+found the new file. E37's `import` mode ran once after the helpers moved, and passed all 19 steps.
+
+After each run the runner restored the device, and a count found no editor workspace and no
+picked document left in the app. Then the gate's `assembleDebug` put the ordinary build back with
+`scripts/install-dev.sh`, and `settings-device-baseline.py emulator-5556
+.device-backup/view-start-selection --restore` and then `--verify` passed.
+
 ## What is not here
 
-* **A path that leaves the workspace, and a picked document's type.** The old E42 entry also
-  named these, and they are still checked only by hand. `inside` keeps every path the editor's
-  file work takes inside the workspace. It is plain file code, which a JVM test could cover. A
-  folder's *Add* checks the picked document's type again with `ContentResolver.getType`, which
-  needs a device. Both are E113.
-* **The editor's other file work.** These were not driven: *Add*, *Rename* and *Delete* in a
-  folder, and *Create component*'s copied stylesheet.
+* **The editor's other file work.** These were not driven: *Add* of a document of the right
+  type, *Rename* and *Delete* in a folder, and *Create component*'s copied stylesheet.
+  `inside`, which they all go through, is the JVM test's.
 * **The theme editor.** `ThemeEditorActivity` was not opened.
 * **A save cut short.** No save was interrupted. The test shows where the archive is written, which
   is what keeps the old archive whole.
@@ -152,5 +224,5 @@ back with `scripts/install-dev.sh`, and `settings-device-baseline.py emulator-55
 
 ## What is new
 
-E42 is closed. E113 is owed: a test that a path leaving the workspace is refused, and that *Add*
-checks a picked document's type again.
+E42 is closed, and so is E113: the JVM test of `inside`, and *Add* refusing a document of the
+wrong type picked through Android's picker. Nothing new is owed.

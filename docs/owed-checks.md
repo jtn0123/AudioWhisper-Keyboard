@@ -101,7 +101,6 @@ row says so.
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Since E100's fix the field taking focus by a tap is announced as editing, and typing into it is echoed ([settings-field-announce, device](settings-field-announce.md#device)). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. That needs a switch that is an input device: agent-device's keys are injected, skip the accessibility input filter and never reach Switch Access ([settings-owed, Switch Access](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)). | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root. With E52's fixture autofill service on emulator-5558, the Compose root showed none of the eight chips on 2 of 4 opens of the probe's login form, until a field took focus again; the plain-View root showed all eight on 3 of 3. The Compose root is main's code, so main's build may do the same: open the form on main's build and on this one's Compose root, ten times each, and count the chips at the first show. If main misses too, find whether the keyboard asks for inline suggestions after the service has answered. | [phase3-view-root, inline autofill on the device](phase3-view-root.md#inline-autofill-on-the-device-e52-2026-12-06) |
 | E102 | One `compose-free-device.py` run, on 2026-11-23, stopped on "System bars did not settle": the bars' frames had not held still for 2 s within 20. Unlike E53, where the bars held still at a stale height, nothing recorded what kept them moving, and it has not come back since. Find what moves the bars for that long, or show that `settle`'s 20 s is too short on a loaded host. | [status-bar-lag, what stays owed](status-bar-lag.md#what-stays-owed) |
-| E113 | The extension editor's file work: a path that leaves the workspace refused, and a folder's *Add* checking the picked document's type again before it copies it. Both are checked only by hand on the device. `inside` is plain file code, which a JVM test could cover; the type check reads `ContentResolver.getType`, which needs a device. | [extension-editor-device, what is not here](extension-editor-device.md#what-is-not-here) |
 
 ## Not device checks, but still owed
 
@@ -130,7 +129,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 32 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 31 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -377,6 +376,15 @@ These need no device. They are listed so they are not lost.
   at its own step: workspaces in `cacheDir`, the managers made on first read, and the archive
   zipped straight into the theme folder. E113 is new: the path check and *Add*'s type check, which
   the old entry also named.
+* E113 is closed by [extension-editor-device,
+  E113](extension-editor-device.md#paths-and-a-picked-documents-type-e113), on emulator-5556.
+  `ExtensionEditorInsideTest`, on the JVM, refuses a path that leaves the workspace through `..`,
+  a symbolic link or a sibling folder whose name starts with its own. An absolute path is read
+  under the workspace, so it stays inside, and the test pins that. On the device,
+  `SettingsExtAddDevice` picks a text file for Fonts' *Add* through Android's picker, from a
+  picker in the test package, and *Add* refuses it: nothing is copied, the toast says why and the
+  sheet stays. It passed 3 runs of 3, 12 steps each. With the type check deleted, it stopped at
+  `nothing_copied`. Nothing new is owed.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

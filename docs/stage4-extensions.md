@@ -831,7 +831,9 @@ The baseline profile had no lines for `FB/app/ext`.
   thread before a take-up after the process ended reads them on the file thread (fix 20).~~
   Closed in 9057458d1: `SettingsExtEditorDevice` and the runner drive the take-up, the managers
   and the archive on a device ([extension-editor-device](extension-editor-device.md)). The path
-  check and the type check are E113.
+  check and the type check were E113, now closed by `ExtensionEditorInsideTest` and
+  `SettingsExtAddDevice` ([extension-editor-device,
+  E113](extension-editor-device.md#paths-and-a-picked-documents-type-e113)).
 
 ## What remains
 
