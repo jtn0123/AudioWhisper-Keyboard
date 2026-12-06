@@ -609,7 +609,10 @@ accessibility services are as they were and the media volume stayed at 0.
 What remains:
 
 * A long-press choice too wide for its cell, and Hebrew and CJK labels too wide for their key,
-  were not tried on the emulator. The cargo tests draw them (E31).
+  were tried on emulator-5556 on 2026-12-06 and stayed inside their boxes, Hebrew's line from
+  the key's right ([label-fit-device](label-fit-device.md)); E31 is closed. A choice still too
+  tall for its cell is cut at its top and bottom, a decision owed in
+  [owed-checks](owed-checks.md#not-device-checks-but-still-owed).
 * The phone has not shown a fitted label (P19).
 
 ### A theme's own fonts (2026-11-23)
