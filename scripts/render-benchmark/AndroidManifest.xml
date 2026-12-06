@@ -15,5 +15,14 @@
         </activity>
         <!-- E52: a login form for the fixture autofill service, opened by agent-device's open with its activity flag. -->
         <activity android:name=".ProbeLoginActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
+        <!-- E49: a long synthetic list for read-aloud's follow-along, opened by renderprobe://list?start=N. -->
+        <activity android:name=".ProbeListActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="renderprobe" android:host="list" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

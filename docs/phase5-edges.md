@@ -472,7 +472,8 @@ microphone was never used.
    | While reading | the stop pill over the app, the speaker key showing stop | `reading-2-follow-along.png`, `reading-4-key-shows-stop.png` |
    | The stop button | back to IDLE | `reading-3-stopped.png` |
 
-   Follow-along while a list scrolls was not run (owed, below).
+   Follow-along while a list scrolls was not run here; E49 ran it later
+   ([through a long list](#follow-along-through-a-long-list-e49-2026-12-06)).
 5. **A crash with the library loaded.** `am crash` raised the notification, which opened the crash
    screen with Rust's report (`crash-1-notification.png`, `crash-2-screen.png`).
    * POST_NOTIFICATIONS was granted for this check, then revoked and its flags cleared.
@@ -492,6 +493,41 @@ microphone was never used.
 * POST_NOTIFICATIONS is revoked again, and the last crash time is as before.
 * The fixture files are removed. A `settings-device-prepare-death.json` from 2026-11-15 predates
   this work and was left alone.
+
+### Follow-along through a long list (E49, 2026-12-06)
+
+The probe had no long list, and another app's screen text cannot be read under the privacy
+rules, so E49 adds a synthetic one. `ProbeListActivity` (opened by `renderprobe://list?start=N`)
+is a field and a `ListView` of 30 one-sentence rows that holds only the rows in sight, as most
+apps' lists do; it writes each row's UTF-16 length and SHA-256, never its text, and the rows it
+has shown, to `files/list.json`. The renderer fixture's `reader-tap` op (`ReaderTap`) wraps the
+reader service's host, and each voice it makes, in a proxy that counts and hashes every block
+queued on its way to the voice and counts the screen's walks; `reader-heard` writes them.
+Everything else passes through, so the reading runs and scrolls as it always does. To let the
+proxy in, `ReadAloudService.host` is typed as `ReadingHost` rather than its object, and
+`acceptance-fixture.pro` keeps that field and the two interfaces in the fixture's shrunk build.
+`scripts/render-benchmark/reader-list.py` compares the two files and prints counts and yes/no
+only; `test_reader_list.py` (8 tests) covers each way a reading can go wrong.
+
+On emulator-5558, muted, with a `-PrendererFixture=true` build: the reader service was turned
+on in Android's settings through agent-device, and the speaker pressed by the centre a snapshot
+found before it was on. With suggestions on, the speaker was not in the Smartbar row over the
+list's empty field; it steps out while words show
+([decisions](decisions.md#words-show-in-gboards-row-mirrored-for-a-left-hand-2026-11-16)), so
+the check turned *Display suggestions* off, as `reader-ui.py` does.
+
+| Reading | Row at the top | Blocks queued | Rows read | List moves | Walks | Time |
+|---|---:|---:|---|---:|---:|---:|
+| From the screen (tap) | 10 | 20 | 10 to 29, each once, in order | 2 | 2 | 59 s |
+| From the screen (tap) | 0 | 30 | 0 to 29, each once, in order | 4 | 2 | 91 s |
+| From the top (hold) | 10 | 30 | 0 to 29, each once, in order | 7 | 3 | 91 s |
+| From the top (hold) | 20 | 30 | 0 to 29, each once, in order | 9 | 3 | 91 s |
+
+Every block matched its row by length and hash, none was repeated or missed, and none was
+anything but a row. Reading from the top scrolled the list back to row 0 before it read on.
+The check counts what was queued, not what was heard; the phone's ear check is P33. Afterwards
+main's build at 7f62b0f2c was installed again, the settings baseline restored and verified,
+and the settings matched their hashes from before the run.
 
 ## Kotlin files and the ledger
 
@@ -574,8 +610,10 @@ In [owed checks](owed-checks.md):
   list, and the voice freed after idle.
 * **P34**: a crash on the phone: notification, screen and report, and the crash loop stepping the
   keyboard aside.
-* **E49**: follow-along while a list scrolls on the emulator. The probe has no long list, and
-  other apps' screen text can't be inspected.
+* **E49**: follow-along while a list scrolls on the emulator. Closed since
+  [follow-along through a long list](#follow-along-through-a-long-list-e49-2026-12-06): four
+  readings of the probe's synthetic list, from the screen and from the top, queued every row
+  they should, once each and in order.
 * **E50**: the crash loop on the emulator, with two crashes inside 5 seconds. Closed since
   [settings-owed-2](settings-owed-2.md#emulator-checks): two `am crash` 1.7 s apart posted the loop's
   notification, and the previous keyboard became the default.

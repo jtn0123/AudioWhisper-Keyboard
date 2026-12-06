@@ -19,3 +19,10 @@
 -keep class com.jtn0123.audiowhisper.render.RendererFonts { *; }
 -keep class com.jtn0123.audiowhisper.render.RendererFonts$Companion { *; }
 -keep class com.jtn0123.audiowhisper.render.RendererFontsKt { *; }
+
+# The read-aloud list check (ReaderTap, E49) wraps the reader service's host and each voice it makes
+# in a proxy. Kept, the field can take the proxy and the interfaces stay unmerged with their classes.
+-keep interface com.jtn0123.audiowhisper.reader.ReadingHost { *; }
+-keep interface com.jtn0123.audiowhisper.reader.Voice { *; }
+-keepclassmembers class com.jtn0123.audiowhisper.reader.ReadAloudService { com.jtn0123.audiowhisper.reader.ReadingHost host; }
+-keepclassmembers class com.jtn0123.audiowhisper.reader.Reading { com.jtn0123.audiowhisper.reader.ReadingHost host; com.jtn0123.audiowhisper.reader.Voice voice; }

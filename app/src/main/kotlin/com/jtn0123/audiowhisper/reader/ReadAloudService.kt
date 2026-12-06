@@ -86,8 +86,11 @@ class ReadAloudService : AccessibilityService() {
         speaking = null
     }
 
-    /** What a reading does here; its steps are [Reading]'s. */
-    private val host = object : ReadingHost {
+    /**
+     * What a reading does here; its steps are [Reading]'s. Typed as the interface, not the object,
+     * so the renderer fixture's read-aloud check can wrap it to count what is queued (E49).
+     */
+    private val host: ReadingHost = object : ReadingHost {
         override fun status(reading: Boolean) = ReadAloud.reading(reading)
 
         override fun cache(on: Boolean) {

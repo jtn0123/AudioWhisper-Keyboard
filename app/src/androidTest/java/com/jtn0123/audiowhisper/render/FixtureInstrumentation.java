@@ -148,6 +148,10 @@ public final class FixtureInstrumentation extends Instrumentation {
                     AcceptanceProbe.clipboard(context);
                 } else if ("reader-state".equals(op)) {
                     readerState(context);
+                } else if ("reader-tap".equals(op)) {
+                    ReaderTap.install();
+                } else if ("reader-heard".equals(op)) {
+                    ReaderTap.write(context);
                 } else if ("learned-fixture".equals(op)) {
                     AcceptanceProbe.learnedFixture(context);
                 } else if ("backup-change-settings".equals(op)) {
