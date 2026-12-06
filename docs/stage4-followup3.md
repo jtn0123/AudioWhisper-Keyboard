@@ -410,4 +410,5 @@ Each item names what would close it.
   comparison, the group 1 gallery and its strict diff.
 * **The fixed row's switch.** The Smartbar auto-expand row draws a checked, disabled switch
   with no toggle semantics, as Compose does. Its painted geometry has been checked only by
-  the JVM tests, not against a Compose picture.
+  the JVM tests, not against a Compose picture. (Checked since: it matches one,
+  [fixed-row-switch](fixed-row-switch.md), E6.)

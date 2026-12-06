@@ -75,7 +75,6 @@ row says so.
 | E3 | Final-source pictures: the 51 keyboard pairs and the group 1 gallery in light, dark and font scale 2, with the strict diff. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed) |
 | E4 | Part B: the group 1 walk on both renderers, with the walk and preference comparison. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
 | E5 | The 23 Jetpref nodes. The classification has not run on a device, and fixing them needs a Jetpref fork. | [stage4-followup3, A4](stage4-followup3.md#still-owed) |
-| E6 | The Smartbar's auto-expand row draws a checked, disabled switch. Compare its painted geometry with a Compose picture. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
 | E7 | The switch in a dialog title, at densities other than 2.625. | [stage4-followup4, still owed](stage4-followup4.md#still-owed) |
 | E8 | Presented latency and jank: native SurfaceFrame and input-to-present timing, then a like-for-like comparison. Display-frame statistics from SurfaceFlinger are not enough. | [stage4-followup2, item 3](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-settings-results, controlled baseline](stage4-settings-results.md#controlled-baseline-timing-and-memory) |
 | E9 | Warm PSS and Perfetto on the final source, then the post-reopen baseline check. Paired PSS is below +10 MiB now, and no newer numbers exist. | [stage4-followup2, item 4](stage4-followup2.md#still-owed-before-prototype-acceptance) |
@@ -129,7 +128,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 26 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 25 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -536,3 +535,8 @@ These need no device. They are listed so they are not lost.
   finger's touches have no injector, so there is nothing to compare with Gboard's. `run.sh` now
   keeps the probe's edit trace and exits 3 for stalled touches with their units. A trial during
   the full gate typed two hints, each unit 804 ms or more after its press, and was reported so.
+* E6 is closed by [fixed-row-switch](fixed-row-switch.md), on emulator-5558. The Smartbar's
+  fixed row, a checked and disabled switch, was cut from today's Rust and from follow-up 4's
+  kept Compose pictures at 2.625, aligned at the row's top. In both themes none of the box's
+  50,820 pixels differs by more than 3, without the edge band, and the track and thumb edges
+  agree within 0.06 px. Nothing of ours differed.
