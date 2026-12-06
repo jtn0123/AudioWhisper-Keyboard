@@ -401,9 +401,68 @@ which has no size of its own, as 0 wide. The row now keeps the size each view ar
 
 The drags' different ends are the fling's: one drag moved the row by two chips or four. Compose's
 root is main's code, so its empty first show may be main's too; that was not tried and is owed
-(E101). The phone's own password manager is still owed (P35). Afterwards the autofill and
-credential-service settings were put back, each matched by its hash, main's build at 7f62b0f2c
-reinstalled, and the settings baseline restored and verified.
+(E101); on 2026-12-06 it was tried, in
+[the first show again](#inline-chips-at-the-first-show-e101-2026-12-06). The phone's own password
+manager is still owed (P35). Afterwards the autofill and credential-service settings were put
+back, each matched by its hash, main's build at 7f62b0f2c reinstalled, and the settings baseline
+restored and verified.
+
+### Inline chips at the first show (E101, 2026-12-06)
+
+E52 saw the Compose root show none of the eight chips on 2 of 4 opens, and asked whether main's
+build does the same. Main's build now has this branch's app code (`25984cb41`), so main's Compose
+root and this branch's are one build. The check opened the probe's login form on it 60 times, in
+four runs on emulator-5556, with the plain-View root as the control in the first. The build added
+the renderer and autofill fixtures to that code, the fixture was the device's autofill service,
+the emulator was muted, each run held the Gradle lock, and every open went through agent-device.
+Once the keyboard showed, the `inline-chips` and `nlp-state` ops were read every half second for
+6 s: the chips in the row and in sight, and the suggestions the keyboard held. Runs 2 to 4 also
+read the system's autofill log, keeping only the names of its inline events, their order and the
+count it sent.
+
+| Run | Root | Opens | Keyboard shown | All 8 at the first poll | 8 by 6 s | None for 6 s | Log read |
+|---|---|---|---|---|---|---|---|
+| 1 | Compose | 10 | 10 | 8 | 8 | 2 (opens 1 and 9) | no |
+| 1 | Plain View | 10 | 10 | 9 | 10 | 0 | no |
+| 2, 1 s between the hide and the open | Compose | 15 | 15 | 14 | 15 | 0 | each open |
+| 3, no pause | Compose | 15 | 14 | 13 | 14 | 0 | each open |
+| 4, run 1's loop | Compose | 20 | 19 | 18 | 19 | 0 | each open without all 8 at the first poll |
+
+The first poll came 0.11 to 0.18 s after the keyboard showed. In all, main's Compose root drew
+the eight on 56 of its 58 shows. Both misses were in run 1, whose log was not read: no
+suggestions were held and no chips drawn for the whole 6 s.
+
+**The keyboard asked first.** On all 30 opens whose log was read, the keyboard's request reached
+the system before the service answered: 0.03 to 0.79 s before, 0.13 s at the median. Each time,
+the system then sent the keyboard 8 suggestions, and the keyboard held and drew all 8. (Run 2's
+own reading missed the count's format; its 8s were counted in the log after the run.) No request
+came after the service's answer.
+
+**The first open after the controller starts** stood apart in every run. The controller is an
+`am instrument` run whose target is the keyboard's package, so it restarts the keyboard's process
+and, with it, the fixture service, which has no process of its own. Of the four Compose runs'
+first opens:
+
+* run 1's showed the keyboard and drew no chips for 6 s: one of the two misses;
+* run 2's drew them 0.93 s after the show;
+* in runs 3 and 4 the keyboard did not show within 15 s. Run 4's log has the system asking the
+  keyboard for its request, and nothing after it.
+
+The next open in runs 3 and 4 drew the chips 0.92 and 0.91 s after the show, and run 1's first
+plain-View open 0.93 s after. On the three such late opens whose log was read (runs 2, 3 and 4),
+what came late was the service's answer: 0.62 to 0.79 s after the keyboard's request, against at
+most 0.20 s on the other 27. Run 1's open 9 is the one miss among the 56 opens that were not a
+run's first.
+
+**Still owed (E101):** a miss with the log read; none came in the 48 shows of runs 2 to 4. Also
+whether a keyboard started cold fails to show without `am instrument` restarting its process.
+
+Afterwards each run put the autofill and credential-service settings back, each matched by its
+hash. It also removed the fixture's files and test package and reinstalled the normal build
+(APK `6aeeaa96`, matched by its SHA-256 on the device). The settings baseline was then restored
+and verified. The crash buffer has nothing since the first run began, and a scan of every buffer
+for the literal `FATAL` or `AndroidRuntime` found no crash line, though by then the main and
+system buffers reached back only to the fourth run.
 
 ## Intended differences
 
