@@ -14,5 +14,18 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- A picker that answers with the theme editor test's font or image (E32). -->
+        <activity
+            android:name="com.jtn0123.audiowhisper.settingsui.FixturePicker"
+            android:exported="true"
+            android:label="AW fixture picker"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

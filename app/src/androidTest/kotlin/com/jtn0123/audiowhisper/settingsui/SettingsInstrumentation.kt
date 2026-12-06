@@ -104,6 +104,7 @@ class SettingsInstrumentation : Instrumentation() {
                 "setup-rotate" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.ROTATE).run(report)
                 "setup-dark" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.DARK).run(report)
                 "setup-dismiss" -> SettingsSetupDevice(h, SettingsSetupDevice.Case.DISMISS).run(report)
+                "file-choice" -> SettingsFileChoiceDevice(h).run(report)
                 else -> error("unknown device suite")
             }
             if (stage == "text") {

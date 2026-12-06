@@ -126,7 +126,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
-                                         'entry', 'extensions', 'import', 'editor', 'editor-add', 'setup'])
+                                         'entry', 'extensions', 'import', 'editor', 'editor-add', 'setup',
+                                         'file-choice'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -246,6 +247,11 @@ def main():
             finally:
                 put_notifications(d, *saved)
             assert notifications(d) == saved, 'The notification permission was not put back'
+        if args.mode in ('all', 'file-choice'):
+            # The theme editor's file choice: a font and an image picked from the extension's files, drawn by the
+            # keyboard, and two source sets' order saved (E32).
+            report = run('file-choice')
+            d.save('file-choice.json', {**report['file_choice'], 'measures': report['file_choice_measures']})
         if args.mode in ('all', 'other-theme'):
             # Other and Theme on both clocks: the device's own 12- or 24-hour setting, then the
             # other one, which is put back afterwards (it is not in the device baseline).
@@ -284,7 +290,7 @@ def main():
                      'settings-device-editor.json', 'settings-device-editor-clean.json', 'settings-editor-made',
                      'settings-device-editor-add.json',
                      'settings-device-setup-rotate.json', 'settings-device-setup-dark.json',
-                     'settings-device-setup-dismiss.json',
+                     'settings-device-setup-dismiss.json', 'settings-device-file-choice.json',
                      'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)
