@@ -566,9 +566,10 @@ behind.
   Compose path, list entries have no radio role, and the linked switch and the dialog slider
   have no labels. `acceptance_complete` stays false until Jetpref is forked or fixed upstream.
 * **The switch in a dialog title.** JetPrefAlertDialog's `trailingIconTitle` holds a
-  `Switch(padding(start = 16.dp))`. Its whole-pixel geometry was not derived, so it keeps the
-  fractional placement it had. The input-feedback dialogs show it, and the haptic one matched
-  strictly in both themes, so the placements agree at 2.625. Other densities are unchecked.
+  `Switch(padding(start = 16.dp))`. It was owed as E7, and is closed by
+  [dialog-title-switch](dialog-title-switch.md): it now sits on Compose's whole pixels, and its
+  box and node match Compose's at 2.625, 3.0 and 3.5. The dialog's own width at a smallest
+  width of 480 dp or more, and its height at 2.8125, are owed as E103 and E104.
 * **Other, ColorPickerPreference and Theme**: deferred, [with reasons](#deferred-with-reasons).
 * **A real TalkBack session on a phone.** The suite checks nodes, roles, labels, states and
   actions through UiAutomation on the emulator. `real_talkback_phone_session` stays `owed` in

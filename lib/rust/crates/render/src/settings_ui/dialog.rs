@@ -80,11 +80,16 @@ impl App {
             range: None,
         });
         if !r.switch.is_empty() {
+            // The title Row's `Switch(Modifier.padding(start = 16.dp))`, 24 dp from the dialog's
+            // end and 16 dp below its top: the 52 dp track wide by the 48 dp touch target, each
+            // `roundToPx`, as Compose lays it out and reports its node (E7).
+            let [track, target] = [self.px(52.0), self.px(48.0)];
+            let switch_left = left + width - self.px(24.0) - track;
             self.add(
                 p,
                 Control {
                     id: 8,
-                    bounds: rect(left + width - 72.0 * d, top + 16.0 * d, 64.0 * d, 48.0 * d),
+                    bounds: rect(switch_left, top + self.px(16.0), track, target),
                     label: title.clone(),
                     summary: String::new(),
                     role: "toggle",

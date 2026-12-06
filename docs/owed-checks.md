@@ -75,7 +75,6 @@ row says so.
 | E3 | Final-source pictures: the 51 keyboard pairs and the group 1 gallery in light, dark and font scale 2, with the strict diff. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed) |
 | E4 | Part B: the group 1 walk on both renderers, with the walk and preference comparison. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
 | E5 | The 23 Jetpref nodes. The classification has not run on a device, and fixing them needs a Jetpref fork. | [stage4-followup3, A4](stage4-followup3.md#still-owed) |
-| E7 | The switch in a dialog title, at densities other than 2.625. | [stage4-followup4, still owed](stage4-followup4.md#still-owed) |
 | E8 | Presented latency and jank: native SurfaceFrame and input-to-present timing, then a like-for-like comparison. Display-frame statistics from SurfaceFlinger are not enough. | [stage4-followup2, item 3](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-settings-results, controlled baseline](stage4-settings-results.md#controlled-baseline-timing-and-memory) |
 | E9 | Warm PSS and Perfetto on the final source, then the post-reopen baseline check. Paired PSS is below +10 MiB now, and no newer numbers exist. | [stage4-followup2, item 4](stage4-followup2.md#still-owed-before-prototype-acceptance) |
 | E10 | Font scale 2.0 pixels: glyph ink about 0.12 px apart, and dialog buttons 1–3 px apart at the non-linear sizes. The owner decides legibility against parity. | [stage4-followup4, still owed](stage4-followup4.md#still-owed); [stage4-licences, device results](stage4-licences.md#device-results) |
@@ -93,6 +92,8 @@ row says so.
 | E70 | Keyboard: an E28 `cpu-trials` run with an Arabic subtype active on the Rust renderer, against main's build, on a quiet host. E46's fix adds no per-frame work: shaping and the script fallback sit behind the label and settings layout caches, and host timings put a miss's extra cost under a microsecond. But the trial did not run, because emulator-5554 and three phase 6 builds were up. | [script-fallback, CPU](script-fallback.md#cpu) |
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Since E100's fix the field taking focus by a tap is announced as editing, and typing into it is echoed ([settings-field-announce, device](settings-field-announce.md#device)). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. That needs a switch that is an input device: agent-device's keys are injected, skip the accessibility input filter and never reach Switch Access ([settings-owed, Switch Access](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)). | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root. With E52's fixture autofill service on emulator-5558, the Compose root showed none of the eight chips on 2 of 4 opens of the probe's login form, until a field took focus again; the plain-View root showed all eight on 3 of 3. The Compose root is main's code, so main's build may do the same: open the form on main's build and on this one's Compose root, ten times each, and count the chips at the first show. If main misses too, find whether the keyboard asks for inline suggestions after the service has answered. | [phase3-view-root, inline autofill on the device](phase3-view-root.md#inline-autofill-on-the-device-e52-2026-12-06) |
+| E103 | A Rust settings dialog is narrower than Compose's where the smallest width is 480 dp or more. At density 2.0 on emulator-5558 (540 dp) Compose's dialog window is 440 dp wide and Rust's 320 dp, so the dialog is 576 px across against 816. `dumpsys window` gave Compose 440 dp at densities 300 to 360 and 320 dp at 380 to 480; Rust has 320 dp at all of them. `SettingsPlatform.dialogWindowWidth` reads a platform dialog theme's `windowMinWidthMinor`; find where Compose's 440 dp comes from, take the same width, and check landscape too. | [dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves) |
+| E104 | At density 2.8125 a Rust settings dialog is 2.3 to 2.8 px shorter than Compose's, centred on the same middle, so its top and everything in it sit 1.1 to 1.4 px lower; at 2.625, 3.0 and 3.5 the edges match. The likely cause is the dialog's paddings in fractional dps where Compose rounds each one to whole pixels; find it, fix it and compare the audio dialog again at 2.8125. | [dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves) |
 | E114 | The Rust theme editor's value dropdowns have no accessible name: *Add property*'s list of the chosen kind's values, and a colour value's dropdown. Each is made with an empty title (`property_paint.rs`, `value_color.rs`), and a dropdown's title is its node's name, so the node has no text and no description; E32's device test found the list as the sheet's one unnamed button. Give both a name, then check on the emulator with TalkBack that each is read with its name and that a value can be chosen from the list. | [theme-editor-files-device, what the device showed](theme-editor-files-device.md#what-the-device-showed) |
 
 ## Not device checks, but still owed
@@ -127,7 +128,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 24 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 25 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -545,3 +546,9 @@ These need no device. They are listed so they are not lost.
   of the ten that 20 s allows. The failure did not come back, and 20 s is not too short. What
   moved the bars on 2026-11-23 is not known; if it happens again, `settle`'s error now gives
   each bar's id and frame at every read.
+* E7 is closed by [dialog-title-switch](dialog-title-switch.md), on emulator-5558. The switch
+  in a dialog title now sits on Compose's whole pixels: its box and node match Compose's at
+  2.625, 3.0 and 3.5, and no pixel of its box differs by more than 3 outside the edge band at
+  2.625, 2.8125, 3.0 or 3.5. Two differences in the dialog itself are left, as E103 (narrower
+  at a smallest width of 480 dp or more) and E104 (shorter at 2.8125). `wm density` set
+  each density, and the baseline now records the override and puts it back.

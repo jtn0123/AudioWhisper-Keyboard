@@ -105,17 +105,16 @@ impl App {
     /// ListPreference's linked switch has 8 dp of start padding in its 56 by 48 dp box `b`.
     /// Either way the track (`requiredSize`, each side `roundToPx`) is wider than the space
     /// left, so `Placeable` centres the overflow by integer division, and the rest is centred
-    /// with `Alignment.Center`'s rounding. Whole pixels, as Compose's layout always is. The
-    /// dialog's switch keeps the earlier fractional placement.
+    /// with `Alignment.Center`'s rounding. Whole pixels, as Compose's layout always is. A
+    /// dialog title's switch box is already the track's width (dialog.rs), so the track only
+    /// centres down it.
     pub(super) fn switch_track(&self, b: Rect, linked: bool) -> [f32; 4] {
         let [tw, th, target] = [self.px(52.0), self.px(32.0), self.px(48.0)];
         let centre = |space: f32, size: f32| ((space - size) / 2.0).round();
         // `(width - measuredWidth) / 2` in Int arithmetic truncates toward zero.
         let overflow = |space: f32| (space.min(tw) - tw) / 2.0;
         if self.modal.is_some() && !linked {
-            let d = self.config[2];
-            let y = (b.top + b.bottom) / 2.0 - 16.0 * d;
-            return [b.right - 68.0 * d, y, 52.0 * d, 32.0 * d];
+            return [b.left, b.top + centre(b.height(), th), tw, th];
         }
         let (left, top, x) = if linked {
             let [pad, width] = [self.px(8.0), self.px(56.0)];

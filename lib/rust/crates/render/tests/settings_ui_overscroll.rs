@@ -272,3 +272,82 @@ fn switches_sit_on_the_whole_pixels_compose_lays_them_out() {
     }
     assert!(rows > 3 && linked > 1, "{rows} rows, {linked} linked");
 }
+
+#[test]
+fn the_dialog_title_switch_sits_on_the_whole_pixels_compose_lays_it_out() {
+    // JetPrefAlertDialog's title switch, as Compose lays it out and reports its node (E7): the
+    // 52 dp track 24 dp from the dialog's end, by the 48 dp target 16 dp below its top, each
+    // rounded on its own. At 2.625 the track starts at 718 px and is 137 wide, where 76 dp from
+    // the end unrounded gave 718.5 and 136.5; at 2.8125 at 731 and 146, not 731.25 and 146.25.
+    // The track centres down the target by `Alignment.Center`'s rounding, 22.5 px to 23.
+    let cases = [
+        (2.0, 676.0, 104.0, 96.0, 16.0),
+        (2.625, 718.0, 137.0, 126.0, 21.0),
+        (2.8125, 731.0, 146.0, 135.0, 23.0),
+        (3.0, 744.0, 156.0, 144.0, 24.0),
+        (3.5, 758.0, 182.0, 168.0, 28.0),
+    ];
+    for (density, left, width, target, down) in cases {
+        let (mut a, mut text) = app("settings/keyboard/input-feedback");
+        a.config = [1080.0, 2400.0, density, 1.0];
+        a.prefs
+            .insert("input_feedback__audio_enabled".into(), "true".into());
+        a.scene(&mut text);
+        let row = a
+            .rows()
+            .iter()
+            .position(|r| r.key == "input_feedback__audio_activation_mode");
+        let id = 1000 + row.unwrap() as i32;
+        a.focus = id;
+        a.reveal_focus = true;
+        a.scene(&mut text);
+        assert!(a.activate(id), "the audio feedback row at {density}");
+        let panel = a.scene(&mut text).panel.unwrap();
+        let switch = a.controls.iter().find(|c| c.id == 8).unwrap().bounds;
+        assert_eq!(
+            (switch.left, switch.width(), switch.height()),
+            (left, width, target),
+            "{density}"
+        );
+        let boxes: Vec<_> = panel
+            .items
+            .iter()
+            .filter(|i| i.element == "settings-box")
+            .map(|i| i.bounds)
+            .collect();
+        // The dialog's surface: the smallest box around the switch (the scrim is the largest).
+        let around = boxes.iter().filter(|b| {
+            b.left < switch.left
+                && b.right > switch.right
+                && b.top < switch.top
+                && b.bottom > switch.bottom
+        });
+        let dialog =
+            around.min_by(|a, b| (a.width() * a.height()).total_cmp(&(b.width() * b.height())));
+        let dialog = dialog.unwrap_or_else(|| panic!("dialog at {density}"));
+        let [end, below] = [(24.0 * density).round(), (16.0 * density).round()];
+        assert_eq!(dialog.right - switch.right, end, "{density}");
+        assert_eq!(switch.top - dialog.top, below, "{density}");
+        let inside = |w: f32| {
+            boxes
+                .iter()
+                .filter(|b| b.left >= switch.left && b.right <= switch.right)
+                .find(|b| b.width() == w && b.top >= switch.top && b.bottom <= switch.bottom)
+        };
+        let track = inside(width).unwrap_or_else(|| panic!("track at {density}"));
+        assert_eq!(
+            (track.left, track.top),
+            (switch.left, switch.top + down),
+            "{density}"
+        );
+        assert_eq!(track.height(), (32.0 * density).round(), "{density}");
+        let size = (24.0 * density).trunc();
+        let thumb = inside(size).unwrap_or_else(|| panic!("thumb at {density}"));
+        assert_eq!(thumb.left, track.left + size, "{density}");
+        assert_eq!(
+            thumb.top,
+            track.top + ((track.height() - size) / 2.0).round(),
+            "{density}"
+        );
+    }
+}
