@@ -49,6 +49,9 @@ fake-clock tests are unchanged. Five host oracle controls cover jitter, one miss
 delete, release/admission races, missing/up-before-attempt boundaries and a 50→51 ms interval mutation.
 The actual production +1 ms mutation is tested against the unchanged JVM lifecycle reference.
 The hooked APK never reached the device, so neither renderer has accepted this new device check.
+Since E14 (2026-12-06): it reached `emulator-5556` the next day, in the fresh SSD acceptance
+below, and `repeat-timing.py` now also times each deletion as the field receives it, on both
+renderers ([repeat-timing](repeat-timing.md)).
 
 ## Native synthesis and lifetime
 

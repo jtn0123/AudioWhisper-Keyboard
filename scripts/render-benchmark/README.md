@@ -385,7 +385,10 @@ probe starts with 1,088 UTF-16 units, holds Delete for two seconds, and saves re
 digest and cursor. The longer prefix makes repeat-rate changes observable. Before/after comparison
 requires the same remaining content; a digest of the empty string alone cannot establish the rate.
 Run timed repeat fixtures with builds idle. The probe publishes `digest.json` by temporary-file
-rename so host reads cannot observe a truncated JSON record. The test APK's `editor-state` operation
+rename so host reads cannot observe a truncated JSON record. `repeat-timing.py` times Delete's
+repeats and a letter's long-press by when each edit reached the field, from the probe's `EDITS`
+trace (uptime and units only), against the `aw-delete` hook ([repeat-timing](../../docs/repeat-timing.md)).
+The test APK's `editor-state` operation
 reports only numeric field/caps/shift metadata and refuses anything except an empty probe editor.
 Before clipboard workflows, preserve the original Room files and the probe's `CLIP_STATE` snapshot;
 restore the payload with `operation=restore`, then restore Room while its owner is stopped.

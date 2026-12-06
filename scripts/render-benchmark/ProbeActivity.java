@@ -29,8 +29,17 @@ public final class ProbeActivity extends Activity {
     private int editorActions;
     private int lastEditorAction;
     private int received;
+    /** When each edit reached the field (E14): uptime ms, UTF-16 units removed and added. Never the text. */
+    private final java.util.ArrayList<long[]> edits = new java.util.ArrayList<>();
     private final BroadcastReceiver commands = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
+            if ("com.jtn0123.renderprobe.EDITS".equals(intent.getAction())) {
+                String operation = intent.getStringExtra("operation");
+                if ("clear".equals(operation)) edits.clear();
+                else if (!"publish".equals(operation)) throw new IllegalArgumentException("Unknown edit trace operation");
+                publishEdits(intent.getStringExtra("request"));
+                return;
+            }
             if ("com.jtn0123.renderprobe.CLIP_STATE".equals(intent.getAction())) {
                 android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
                 File backup = new File(getFilesDir(), "original-clipboard.parcel");
@@ -184,7 +193,9 @@ public final class ProbeActivity extends Activity {
         });
         editor.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (edits.size() < 8192) edits.add(new long[]{android.os.SystemClock.uptimeMillis(), before, count});
+            }
             public void afterTextChanged(Editable text) { editor.post(() -> saveDigest(editor.getText())); }
         });
         reset.setOnClickListener(view -> {
@@ -200,6 +211,7 @@ public final class ProbeActivity extends Activity {
         filter.addAction("com.jtn0123.renderprobe.CLIP");
         filter.addAction("com.jtn0123.renderprobe.EDITOR");
         filter.addAction("com.jtn0123.renderprobe.CLIP_STATE");
+        filter.addAction("com.jtn0123.renderprobe.EDITS");
         registerReceiver(commands, filter, Context.RECEIVER_EXPORTED);
         saveDigest(editor.getText());
         editor.requestFocus();
@@ -284,6 +296,23 @@ public final class ProbeActivity extends Activity {
         if ("caps".equals(field)) return android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
         return android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
             | (intent.getBooleanExtra("noSuggestions", false) ? android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS : 0);
+    }
+
+    /** Writes the edit trace to files/edits.json, tagged with the caller's request id. */
+    private void publishEdits(String request) {
+        if (request == null || !request.matches("[0-9a-f]{32}")) throw new IllegalArgumentException("Edit trace request id");
+        StringBuilder json = new StringBuilder("{\"request\":\"" + request + "\",\"edits\":[");
+        for (int i = 0; i < edits.size(); i++) {
+            long[] edit = edits.get(i);
+            json.append(i == 0 ? "" : ",").append('[').append(edit[0]).append(',').append(edit[1]).append(',').append(edit[2]).append(']');
+        }
+        File pending = new File(getFilesDir(), "edits.json.tmp");
+        try (FileOutputStream out = new FileOutputStream(pending)) {
+            out.write(json.append("]}").toString().getBytes(StandardCharsets.UTF_8));
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Could not save the edit trace", failure);
+        }
+        if (!pending.renameTo(new File(getFilesDir(), "edits.json"))) throw new IllegalStateException("Edit trace publish failed");
     }
 
     private void saveDigest(Editable text) {

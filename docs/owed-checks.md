@@ -82,7 +82,6 @@ row says so.
 | E10 | Font scale 2.0 pixels: glyph ink about 0.12 px apart, and dialog buttons 1–3 px apart at the non-linear sizes. The owner decides legibility against parity. | [stage4-followup4, still owed](stage4-followup4.md#still-owed); [stage4-licences, device results](stage4-licences.md#device-results) |
 | E12 | Other: a device run of the dial's plural step, which looks for "1 hour" on the 24-hour dial, after `b4b47eb0e`. The emulator would not boot again. | [stage4-other-theme, owed](stage4-other-theme.md#owed) |
 | E13 | TalkBack explore/lift on the keys: word entry, Shift, an accent and the smartbar. Since 2026-12-05 the settings route works and TalkBack binds on emulator-5558, and the replay as raw touch typed the same digests on both renderers. Explore/lift itself is still not run: agent-device's input, like `input swipe`, is raw touch that the touch explorer never sees (one tap activated a button under TalkBack). It needs real touch: the emulator's own input with leave to use it, or a person (P1 on the phone). Since E99, check three more things: whether a double tap on the focused Shift key speaks the key's own new label on top of the keyboard's spoken status; whether activating Shift twice for Caps lock is heard as *Shift enabled* then *Caps lock enabled* (agent-device's faster double tap lost the first in 2 of 4); and that swiping through the keys never lands on that status. | [stage3b, TalkBack through the settings route](stage3b-results.md#talkback-through-the-settings-route-e13-2026-12-05); [stage3b, TalkBack replay](stage3b-results.md#talkback-replay-and-limits); [keyboard-state-announce, what is left](keyboard-state-announce.md#what-is-left) |
-| E14 | Repeat deadline: the 300 ms hold and the production repeat deadline on a device. The hooked APK never reached the device, so neither renderer has accepted this check. | [stage2-tts, deterministic long delete](stage2-tts.md#deterministic-long-delete) |
 | E15 | Core package 12 on a device: PCM, cancellation, timing, the screenshot pair and the dictation replay. The old-build keyboard stop-key control is unresolved. | [stage2-tts, still owed](stage2-tts.md#still-owed--limits) |
 | E16 | Final device hold on `aw_keyboard_ssd`: corrected final volume and DND readback, a literal `FATAL` or `AndroidRuntime` logcat scan, and `shutdown`. Five stage 2 documents share this wording. The TTS document has the full hold. | [stage2-input](stage2-input.md#final-fresh-device-gate-and-hold); [stage2-editor](stage2-editor.md#final-fresh-device-gate-and-hold); [stage2-dictation](stage2-dictation.md#final-fresh-device-gate-and-hold); [stage2-settings](stage2-settings.md#final-fresh-device-gate-and-hold); [stage2-backup-utils](stage2-backup-utils.md#final-fresh-device-gate-and-hold); [stage2-tts](stage2-tts.md#final-gate-and-device-hold) |
 | E17 | Dictation: final prototype-off, Always day and Floris Day, accessibility and permission restoration. Not verified. The exact microphone and notification grant flags were seen earlier. | [stage2-dictation, final device hold](stage2-dictation.md#final-device-hold-and-recovery-state) |
@@ -131,7 +130,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 33 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 32 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -456,3 +455,8 @@ These need no device. They are listed so they are not lost.
   aside and back by hash, or from the device's own state with `--dictionary device`, and print
   which by name and hash. After a backspace had kept "teh", the device run reported that state
   and did not correct; the fixture run corrected on both renderers and put the device's files back.
+* E14 is closed by [repeat-timing](repeat-timing.md), on emulator-5558. The probe now records
+  when each edit reached its field. On both renderers, three runs each, the 300 ms hold and every
+  50 ms repeat deadline held exactly; the first deletion reached the field 304–308 ms after the
+  down and the rest 50–61 ms apart. A letter's long-press gave one edit and did not repeat. The
+  hooked APK had reached emulator-5556 on 2026-11-14; the 11-13 stall was the emulator's.

@@ -565,3 +565,14 @@ val testStoreSession = tasks.register<Exec>("testStoreSession") {
         "-p", "test_store_session.py")
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testStoreSession) }
+
+// Key repeat timing (E14): repeat-timing.py and the delete-timing.py oracle it reads need an emulator,
+// but their analysis runs on synthetic timestamps, so the gate runs those tests through `test`.
+val testRepeatTiming = tasks.register<Exec>("testRepeatTiming") {
+    group = "verification"
+    description = "Runs the unit tests of the key repeat timing checks."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_*_timing.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testRepeatTiming) }

@@ -260,6 +260,8 @@ release and a 50→51 ms production-wait mutation with an independent 50 ms Andr
 The actual source interval mutation and restored JVM results are recorded in the TTS report.
 **Both-renderer device acceptance remains missing:** the emulator stalled before installing
 the timing-hook build, and T3 shutdown failed twice. No device mutation result is claimed.
+Since E14 (2026-12-06), `repeat-timing.py` times each deletion as the field receives it, from the
+probe's edit trace, on both renderers ([repeat-timing](repeat-timing.md)).
 
 The production +1 ms mutation produces two fresh assertion failures in
 InputDispatchMatchTest (direct repeat-delay boundaries and the 50,000-event lifecycle match).
