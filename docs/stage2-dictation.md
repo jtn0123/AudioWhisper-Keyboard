@@ -272,6 +272,8 @@ The user's two-failure stop rule applies. No further device work was attempted. 
 
 - Final prototype-off / Always day / Floris Day, accessibility and permission restoration
   are **not verified**. Earlier checks showed exact microphone/notification grant flags.
+  They were read back on 2026-11-13 (below) and run again on 2026-12-06:
+  [final restoration on aw_keyboard_ssd](#final-restoration-on-aw_keyboard_ssd-2026-12-06).
 - Final literal `FATAL|AndroidRuntime` logcat and shutdown are **not verified**. The primary
   regression runners' AndroidRuntime-error checks passed before the device failures.
 - No models were downloaded or installed. Existing Parakeet/Pocket models were used.
@@ -468,3 +470,67 @@ the literal `FATAL|AndroidRuntime` scan and the shutdown it left were done on 20
 2026-12-06 ([readback](stage2-tts.md#final-hold-readback-2026-12-06)). See
 [the complete hold and diagnostic](stage2-tts.md#final-gate-and-device-hold); this does not
 alter the package-specific acceptance results above.
+
+
+## Final restoration on aw_keyboard_ssd (2026-12-06)
+
+[owed-checks](owed-checks.md) still listed E17: the restoration of prototype off, Always day,
+Floris Day, accessibility and both grants after the dictation checks, unverified since the guest
+above stalled. The 2026-11-13 recovery and the 2026-11-14 hold had read that state back on their
+guests. On 2026-12-06 the dictation fixture's own restoration was run twice on `aw_keyboard_ssd`
+(emulator-5556) and read back. No microphone and no recording were used: the fixture's receiver
+(`-PdictationFixture=true`) drives a fake platform whose `listen()` does nothing, so no step needed
+either. Only verdicts, counts, key names and digests were printed, never a setting's value or a
+grant's flags.
+
+Each state was read privately and compared part by part:
+
+* the prefs file's digest, each key's value digest, and the rows' key order;
+* the two accessibility settings and the selected IME;
+* the package's `RECORD_AUDIO` and `POST_NOTIFICATIONS` rows in `dumpsys package`, each its grant
+  and its sorted flag names;
+* the Parakeet encoder's size, and whether it was held aside.
+
+Each run installed the fixture APK with `scripts/install-dev.sh`, ran
+`store-session.py -- dictation-ui.py native` through `device_steady.py`, and put the normal debug
+APK back the same way. That APK, the gate's build, declares no `DictationUiReceiver`. Inside the
+run the fixture sets its own state (the prototype on, Always day, Floris Day, both suggestion
+switches off), turns accessibility off, holds the encoder aside for no-model, and revokes the
+microphone for no-permission and grants it back.
+
+| Run | State before | Keys the fixture changes | Right after the run | After the keyboard's next write |
+|---|---|---|---|---|
+| 1 | the guest's baseline | 2: the two suggestion switches | every part equal; prefs rows in another order | the prefs file byte-equal |
+| 2 | prototype off, Always day and Floris Day, written with `chrome.set_preferences` | 3: the prototype and the two suggestion switches | every part equal but one prefs key (below) | the prefs file byte-equal, 2.1 s after `ime set` |
+
+In both runs `dictation-ui.py` exited 0, in 24 s and 23 s, printed "Captured four UI states" once
+and caused no device event. Accessibility, the IME, both permissions' grants and flag names, and
+the encoder were equal to the state before each run as soon as it ended. Run 2 is E17's own case:
+the prototype went from off to on and back to off. After it, 5556's baseline was restored
+(`settings-device-baseline.py --restore`), the normal APK reinstalled, and `--verify` passed; the
+last reading equals the first on every part.
+
+* **Row order.** `panels.restore_preferences` writes the keys it restores at the end of the file.
+  Applied offline to the baseline's copy, it moves 14 of the 19 rows and keeps every value and the
+  length. The keyboard's next write puts them back in its own order.
+* **One key the restore does not touch.** Right after run 2,
+  `smartbar__shared_actions_expand_with_animation` differed. The fixture does not set it and the
+  restore does not put it back: the app owns it. `NlpManager.kt` sets it false when the shared
+  actions' expansion is set, and `Smartbar.kt` sets it true again when the smartbar next draws. It
+  was back 2.1 s after the IME was selected again.
+* **Logcat.** A literal `FATAL|AndroidRuntime` scan of every buffer matched 25 lines in each run.
+  All were D or I `AndroidRuntime` lines from five `am instrument` runs, five lines each, the last
+  `VM exiting with result code 0`. The device's `/system/bin/am` passes every other subcommand to
+  `cmd activity` and starts only `instrument` through `app_process`, which prints them. Each run
+  made five agent-device calls, an `open` and four screenshots. No `FATAL EXCEPTION` and no E or F
+  `AndroidRuntime` line was seen. A literal scan is not empty after agent-device has run; the crash
+  lines are the ones that matter.
+* **A file left behind.** `dictation-ui.py` removes the receiver's `files/dictation-ui.json` before
+  each state, but its final `reset` writes it again and nothing removes it. Only the receiver,
+  which the normal APK leaves out, reads it. It was removed by hand, and the baseline verified
+  after.
+
+The stalled guest's other owed checks are closed elsewhere. Its logcat scan and shutdown were
+E16's, closed by [stage2-tts](stage2-tts.md#final-hold-readback-2026-12-06). Its WAVs, Silero copy
+and held stores were removed in the 2026-11-13 recovery above. `aw_keyboard_ssd` has no
+`files/dictation-typing-held` and no encoder held aside.
