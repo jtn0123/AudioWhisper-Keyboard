@@ -34,7 +34,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
-                                         'entry'])
+                                         'entry', 'extensions'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -91,6 +91,9 @@ def main():
                 'picker_presented': report['system_ime_picker'], 'real_talkback_phone_session': 'owed'})
         if args.mode == 'metrics':
             run('metrics')
+        if args.mode in ('all', 'extensions'):
+            # The Rust extension screens, walked as their hand check was: the steps that passed (E36).
+            d.save('extensions.json', run('extensions')['extensions'])
         if args.mode in ('all', 'text'):
             # The vocabulary field: its edits saved, its text restored, its EditorInfo.
             d.save('vocabulary-field.json', run('text')['vocabulary'])
@@ -158,7 +161,8 @@ def main():
         d.cleanup()
         for name in ('settings-death-ready', 'settings-death-result.json', 'settings-death-expected.json', 'settings-death-arm',
                      'settings-device-ui.json', 'settings-device-text.json', 'settings-device-crash.json',
-                     'settings-device-other-theme.json', 'settings-device-entry.json', 'settings-device-failure.json',
+                     'settings-device-other-theme.json', 'settings-device-entry.json',
+                     'settings-device-extensions.json', 'settings-device-failure.json',
                      'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)
     print('Settings action sequences and exact file restoration passed')

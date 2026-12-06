@@ -99,7 +99,8 @@ internal class SettingsHarness(val instrumentation: Instrumentation, explore: Bo
     fun ime(): InputMethodService? = Class.forName("dev.patrickgold.florisboard.FlorisImeServiceKt").declaredFields
         .filter { Modifier.isStatic(it.modifiers) && WeakReference::class.java.isAssignableFrom(it.type) }
         .firstNotNullOfOrNull { field -> field.setAccessible(true); (field.get(null) as? WeakReference<*>)?.get() as? InputMethodService }
-    fun launch(route: String = "settings/home") {
+    /** Opens settings at [route], and waits for settings' home, or for a node labelled [ready]. */
+    fun launch(route: String = "settings/home", ready: String? = null) {
         // startActivitySync waits for a new activity. Compose's NavController restarts the task
         // for a deep link, but Rust navigates a live activity in place (onNewIntent), so the
         // wait never ended. A live activity is finished first, on both renderers.
@@ -122,7 +123,12 @@ internal class SettingsHarness(val instrumentation: Instrumentation, explore: Bo
             check(automation.injectInputEvent(event, true))
             event.recycle()
         }
-        waitFor("screen did not become accessible") { nodes().any { label(it).contains("Try out your setup") || label(it) == "Keyboard" } }
+        waitFor("screen did not become accessible") {
+            nodes().any { node ->
+                val label = label(node)
+                if (ready != null) label == ready else label.contains("Try out your setup") || label == "Keyboard"
+            }
+        }
         activity = (instrumentation as SettingsInstrumentation).resumedActivity ?: activity
     }
     fun nodes(): List<Node> {

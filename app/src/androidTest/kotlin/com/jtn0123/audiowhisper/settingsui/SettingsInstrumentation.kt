@@ -79,6 +79,7 @@ class SettingsInstrumentation : Instrumentation() {
                 }
                 "text" -> SettingsEditorDevice(h).run(report)
                 "entry" -> SettingsEntryDevice(h).run(report)
+                "extensions" -> SettingsExtensionsDevice(h).run(report)
                 "other-theme" -> {
                     val screens = JSONArray()
                     report.put("screens", screens)
