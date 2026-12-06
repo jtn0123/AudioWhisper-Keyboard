@@ -6,31 +6,34 @@ Run this file as the agent-device command, with the device_open command in AGENT
 its arguments, output and exit code through. Or load it with runpy and call agent() and adb().
 
 * agent-device's "helper output could not be parsed" is retried once, and so is a command that
-  System UI's "isn't responding" dialog blocked, after choosing Wait on the dialog, never Close app.
-  Nothing else is retried. A command that changes the screen is retried only when agent-device says
-  it was not dispatched: one that may have reached the device could type a key twice.
+  System UI's "isn't responding" dialog blocked, once the dialog has gone. Nothing else is retried.
+  A command that changes the screen is retried only when agent-device says it was not dispatched:
+  one that may have reached the device could type a key twice.
+* System UI's dialog is waited out, as its Wait button would: nothing is pressed (E35).
 * A force-stop that times out is retried once, since a second stop is the same stop.
 * Every timeout is stretched by the host's load average per core, from 1 to 8 times.
 * Each retry, and each of those failures not retried, is added to AW_DEVICE_EVENTS, the run's
   report, as an event name: never a command's arguments or output.
 """
 import json
+import math
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 SELF = Path(__file__).resolve()
 UNPARSED = re.compile(r'Android (?:automation|snapshot) helper output could not be parsed')
-SYSTEM_UI_ANR = re.compile(r'Android system dialog is blocking [\w-]+: Application Not Responding: '
-                           r'com\.android\.systemui\b')
+# System UI's ANR dialog's window, as agent-device and dumpsys window name it.
+SYSTEM_UI_DIALOG = 'Application Not Responding: com.android.systemui'
+SYSTEM_UI_ANR = re.compile(r'Android system dialog is blocking [\w-]+: ' + re.escape(SYSTEM_UI_DIALOG) + r'\b')
 NOT_DISPATCHED = 'Not dispatched.'
 # Commands that only read, or end the session: a second run changes nothing on the screen.
 READS = frozenset({'snapshot', 'screenshot', 'get', 'is', 'appstate', 'close'})
-# Android's id for the ANR dialog's Wait button (app_anr_dialog.xml); Close app is aerr_close.
-# agent-device's alert accept and dismiss pick only from their own labels, and Wait is not one.
-WAIT = ('find', 'id', 'android:id/aerr_wait', 'click')
+# How long System UI's dialog is waited out when the command gave no timeout, in seconds.
+DIALOG_WAIT = 60
 MAX_STRETCH = 8.0
 # What dumpsys accessibility lists while a UiAutomation connection is held, keeping every
 # accessibility service unbound (E30).
@@ -99,8 +102,9 @@ def agent(args, timeout=None):
     found = cause(text) if result.returncode else None
     if not found:
         return result
-    if found == 'system_ui_anr':
-        choose_wait(timeout)
+    if found == 'system_ui_anr' and not outlast(timeout):
+        record('no-retry:' + found)
+        return result
     if args[0] not in READS and NOT_DISPATCHED not in text:
         record('no-retry:' + found)
         return result
@@ -108,11 +112,22 @@ def agent(args, timeout=None):
     return run([command(), *args], timeout)
 
 
-def choose_wait(timeout):
-    result = run([command(), *WAIT], timeout)
-    if result.returncode:
-        raise RuntimeError("Wait could not be chosen on System UI's dialog: " + result.stderr)
-    record('wait:system_ui_anr')
+def outlast(timeout):
+    """Wait as the dialog's Wait button would, for System UI to answer again. Android takes an ANR
+    dialog down by itself once its app responds: on emulator-5556 a frozen probe's went 1.2 s after
+    the probe resumed (docs/device-steady.md). Nothing is pressed: agent-device refuses every touch
+    while a system dialog shows, its alert dismiss chooses Close app, and none of its commands
+    chooses Wait. Polls dumpsys window about once a second; False when ANDROID_SERIAL is unset or
+    the dialog outlasts the stretched timeout."""
+    serial = os.environ.get('ANDROID_SERIAL')
+    if not serial:
+        return False
+    for _ in range(math.ceil(stretch(timeout or DIALOG_WAIT))):
+        if SYSTEM_UI_DIALOG not in adb(serial, 'shell', 'dumpsys', 'window', 'windows', text=True):
+            record('wait:system_ui_anr')
+            return True
+        time.sleep(1)
+    return False
 
 
 def adb(serial, *args, timeout=30, **kwargs):

@@ -1,6 +1,6 @@
 # Device checks that fail only on the keyboard's faults
 
-2026-12-06. Branch `owed/device-robust`, from be4e36b0c. E30, E35 and E40 recorded device steps
+2026-12-06. Branch `owed/device-robust`, on bc9237486. E30, E35 and E40 recorded device steps
 that failed because of agent-device or a loaded host, not the keyboard. Each needed a person to
 read the error, reopen the session or retry, then run the step again. The device scripts now reach
 agent-device and adb through one helper, `scripts/render-benchmark/device_steady.py`. The helper
@@ -35,23 +35,31 @@ exactly:
   output it could not read. A helper that exits with an error says *failed before returning
   parseable output* instead, which the helper does not match.
 * **A system dialog.** `Android system dialog is blocking <command>: Application Not Responding:
-  com.android.systemui`. Only System UI's dialog is answered. The keyboard not responding is the
+  com.android.systemui`. Only System UI's dialog is waited out. The keyboard not responding is the
   keyboard's fault, and its dialog is left for the check to fail on. The dialog of the app the
   session opened never reaches the helper: agent-device closes and relaunches that app itself.
+
+System UI's dialog is waited out, as its *Wait* button would wait, and nothing is pressed.
+Android takes an ANR dialog down by itself once its app answers again. The helper reads
+`dumpsys window` about once a second until the dialog has gone, for as long as the command's own
+timeout, stretched by the load (60 s when the command has none). Pressing is not possible:
+
+* agent-device refuses every touch while a system dialog has focus, including
+  `find id android:id/aerr_wait click`, which would choose Wait ([on the device](#on-the-device)).
+* Its `alert dismiss` chooses *Close app*, which restarts System UI.
+* None of its commands chooses *Wait*, which is in neither its accept nor its dismiss labels.
+
+If the dialog outlasts the wait, or `ANDROID_SERIAL` is not set, the failure is returned as it
+came and nothing is closed.
 
 Each failure is retried at most once, and only when the retry is safe:
 
 * A command that only reads, or that ends the session (`snapshot`, `screenshot`, `get`, `is`,
-  `appstate`, `close`), runs once more.
+  `appstate`, `close`), runs once more, after System UI's dialog has gone.
 * A command that changes the screen runs once more only if agent-device's summary says it was
   *Not dispatched.* If the command may have reached the device, running it again could type a key
-  twice, so the failure is returned as it came.
-* Before any retry after System UI's dialog, the helper chooses **Wait** on it with
-  `find id android:id/aerr_wait click`. That id is the Wait button in Android's ANR dialog; *Close
-  app* is `aerr_close`. agent-device's `alert accept` and `alert dismiss` choose only from their
-  own lists of labels, and *Wait* is in neither. `find` is not one of the commands agent-device
-  refuses while a system dialog shows. If Wait cannot be chosen, the helper fails and closes
-  nothing.
+  twice, so the failure is returned as it came. agent-device says *may have reached the device*
+  of every command a system dialog refused, so such a command is waited out but not run again.
 
 It also handles three things outside agent-device's errors:
 
@@ -71,7 +79,7 @@ safely retry runs once more, in a new folder `<trial>-again`. An existing folder
 refused. A trial stopped by anything else, the keyboard included, is not run again. Neither is a
 trial that failed after the helper had already recovered.
 
-Each retry, each failure not retried, each Wait and each trial run again is written to
+Each retry, each failure not retried, each dialog waited out and each trial run again is written to
 `device-events.jsonl` in the run's output folder, and to standard error, as an event name such as
 `retry:helper_output_unparsed`, `no-retry:system_ui_anr`, `wait:system_ui_anr`,
 `retry:force_stop_timeout`, `retry:ui_automation_held` or `retry:trial`. A command's arguments and
@@ -101,16 +109,16 @@ helper's path, with `AGENT_DEVICE` set to the `device_open` command.
 
 ## Host tests
 
-`scripts/render-benchmark/test_device_steady.py` has 31 tests. They run agent-device's failures
-as synthetic error text and the host's load as a patched `os.getloadavg`, so no device or
-agent-device is needed. `:app:testDeviceSteady` runs them under `test`. `test_agent_transport.py`'s
-4 tests of `agent-ui.py`, which no task ran before, now run under `test` too, as
-`:app:testAgentTransport`.
+`scripts/render-benchmark/test_device_steady.py` has 32 tests. They run agent-device's failures
+as synthetic error text, `dumpsys window` as synthetic window lists, and the host's load as a
+patched `os.getloadavg`, so no device or agent-device is needed. `:app:testDeviceSteady` runs them
+under `test`. `test_agent_transport.py`'s 4 tests of `agent-ui.py`, which no task ran before, now
+run under `test` too, as `:app:testAgentTransport`.
 
 | Class | Tests | Asserts |
 |---|---:|---|
 | `Retries` | 7 | a read that could not be parsed, and a press *Not dispatched.*, run once more; a press that may have reached the device, or whose dispatch is not stated, does not; a second failure is returned; every other failure and every success comes back as it came |
-| `SystemUiNotResponding` | 5 | Wait is chosen, by `aerr_wait` and never `aerr_close`, before a retry and also when there is none; a Wait that cannot be chosen fails; the keyboard's own dialog is not answered |
+| `SystemUiNotResponding` | 6 | a refused command runs again once System UI's dialog has gone from `dumpsys window`; one that may have reached the device is waited out but not run again; a dialog that outlasts the timeout is polled once a second for all of it and nothing else is sent; another app's dialog does not hold the retry; without `ANDROID_SERIAL` nothing is waited for; the keyboard's own dialog is not answered |
 | `Load` | 5 | a host at one job a core or less keeps each timeout; above that, timeouts stretch by the load a core, up to 8 times; no timeout stays none; agent-device gets the stretched timeout |
 | `Adb` | 5 | a force-stop that timed out runs once more, in either form; twice, it raises; any other timeout raises at once; adb gets the stretched timeout and the caller's arguments |
 | `Report` | 2 | the report holds event names and none of the command; `report()` points this process and its children at the run's folder |
@@ -121,15 +129,18 @@ agent-device is needed. `:app:testDeviceSteady` runs them under `test`. `test_ag
 ## Breaks
 
 Each break was made by hand in the staged helper or a script it changed, the tests were run, and
-`git checkout --` restored the file. All 11 were caught. The tree matched the index afterwards.
+`git checkout --` restored the file. All 14 were caught. The tree matched the index afterwards.
 
 | Break | Fault | Failures | Errors |
 |---|---|---:|---:|
 | `parse-text` | the parse error's wording not matched | 4 | 1 |
 | `always-retry` | a screen-changing command retried whatever its dispatch | 0 | 3 |
-| `no-wait` | no Wait before the retry | 2 | 1 |
-| `close-app` | `aerr_close` chosen | 1 | 0 |
-| `any-anr` | any app's dialog answered | 0 | 1 |
+| `no-outlast` | System UI's dialog not waited out | 3 | 2 |
+| `close-app` | `alert dismiss` sent in place of reading `dumpsys window` | 3 | 0 |
+| `any-anr` | any app's refusal taken for System UI's | 0 | 1 |
+| `any-dialog` | any app's dialog waited for | 0 | 1 |
+| `timeout-ignored` | the wait not as long as the stretched timeout | 1 | 0 |
+| `serial-ignored` | a device assumed when `ANDROID_SERIAL` is not set | 0 | 1 |
 | `no-stretch` | timeouts not stretched | 4 | 0 |
 | `no-cap` | the stretch not capped | 1 | 0 |
 | `any-timeout` | any adb timeout retried | 0 | 1 |
@@ -139,19 +150,43 @@ Each break was made by hand in the staged helper or a script it changed, the tes
 
 ## On the device
 
-Owed. emulator-5556 was in use for the lead's gate when this was written. Two things need it:
+emulator-5556 (`aw_keyboard_ssd`), 2026-12-06, agent-device 0.21.41, at host load averages of 26 to
+43. The render probe stood in for System UI: it was frozen with `kill -STOP` through `run-as`,
+and pressed until Android showed its ANR dialog. The helper's System UI window was pointed at the
+probe for these checks only. agent-device's session
+was open on another app, since it answers its own app's dialog itself.
 
-* Choosing Wait with `find id android:id/aerr_wait click` while System UI's dialog blocks every
-  touch. This is the one step whose working the host tests take on trust.
-* One real run through the helper, with its report read.
+* **Wait cannot be pressed.** With the dialog up, `find id android:id/aerr_wait click` was refused
+  as a press is, by the same *Android system dialog is blocking* guard. That guard refuses every
+  touch while a system dialog has focus, on any device that is not leased or remote. The helper
+  first chose Wait this way; it now waits the dialog out instead.
+* **The dialog clears itself.** It showed after one press, and went 1.2 s after the probe was
+  resumed. The probe kept its process id: nothing had closed it.
+* **The helper waits it out.** A press the dialog refused went through `agent()`, and the probe
+  was resumed 8 s later. The helper saw the dialog go and returned after 10.7 s, with
+  `wait:system_ui_anr` and `no-retry:system_ui_anr` in its report: agent-device had said the press
+  may have reached the device, so it was not pressed again. The probe kept its process id.
+* **The held UiAutomation connection.** Every `snapshot` left a *Ui Automation* connection in
+  `dumpsys accessibility` until the session closed. With one held, `services()` still bound the
+  probe's accessibility service in 0.3 s, so the close-and-wait-again path was not needed. Its
+  host tests are what cover it.
+* **The parse error** did not happen. Its retry is covered by its host tests.
+
+Owed: one real run through the helper, `cpu-trials.py --rust-only --trials 1`, with its
+`device-events.jsonl` read. It waits for a quieter host and for Gradle builds to be allowed
+again: on 2026-12-06 the lead's gate held them, and other projects' builds kept the load near 30,
+at which a CPU trial's timings mean nothing.
 
 ## What it does not cover
 
-* **The parse error's cause.** It is agent-device's, and was not reproduced with `--debug`. A
-  trial it stops is now run again, but a script that is not `cpu-trials.py` still fails on a
+* **The parse error's cause.** It is agent-device's, and was not reproduced with `--debug` (E30).
+  A trial it stops is now run again, but a script that is not `cpu-trials.py` still fails on a
   screen-changing command that may have been dispatched.
-* **A load threshold.** No script refuses to start on a loaded host. Stretched timeouts let the
-  steps finish, but timings measured on such a host are slower: E28 and E70 already require a
+* **A screen-changing command System UI's dialog refused.** agent-device says each may have
+  reached the device, so the helper waits the dialog out and returns the failure. `cpu-trials.py`
+  runs the trial again; any other script fails, and the next run starts clean.
+* **A load threshold.** No script refuses to start on a loaded host (E40). Stretched timeouts let
+  the steps finish, but timings measured on such a host are slower: E28 and E70 already require a
   quiet host for the CPU gate.
 * **The device hub.** `device_screenshot` failing with *The device hub could not complete the
   request* (E40) is the T3 tool's, not a script's.

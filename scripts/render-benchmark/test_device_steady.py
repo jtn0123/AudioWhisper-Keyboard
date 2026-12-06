@@ -6,6 +6,7 @@ from pathlib import Path
 import runpy
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -18,6 +19,15 @@ UNPARSED = 'Android automation helper output could not be parsed'
 SYSTEM_UI = 'Android system dialog is blocking longpress: Application Not Responding: com.android.systemui (package android).'
 KEYBOARD = 'Android system dialog is blocking press: Application Not Responding: com.jtn0123.audiowhisper.keyboard.'
 OK = subprocess.CompletedProcess([], 0, 'done\n', '')
+SYSTEM_UI_WINDOW = 'Application Not Responding: com.android.systemui'
+DUMPSYS = ['-s', 'emulator-5556', 'shell', 'dumpsys', 'window', 'windows']
+
+
+def windows(*titles):
+    """dumpsys window windows, listing a launcher and the titled windows."""
+    lines = ['  Window #0 Window{1 u0 com.android.launcher3}'] + [f'  Window #{i} Window{{2 u0 {t}}}'
+                                                                for i, t in enumerate(titles, 1)]
+    return subprocess.CompletedProcess([], 0, '\n'.join(lines) + '\n', '')
 
 
 def failure(message, dispatch=''):
@@ -31,9 +41,13 @@ class Steady(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.report = Path(folder.name) / 'device-events.jsonl'
-        env = patch.dict(os.environ, {'AGENT_DEVICE': '/bound/agent-device', 'AW_DEVICE_EVENTS': str(self.report)})
+        env = patch.dict(os.environ, {'AGENT_DEVICE': '/bound/agent-device', 'AW_DEVICE_EVENTS': str(self.report),
+                                      'ANDROID_SERIAL': 'emulator-5556'})
         env.start()
         self.addCleanup(env.stop)
+        sleep = patch.object(time, 'sleep')
+        sleep.start()
+        self.addCleanup(sleep.stop)
         load = patch.object(os, 'getloadavg', return_value=(9.0, 9.0, 9.0))
         load.start()
         self.addCleanup(load.stop)
@@ -88,25 +102,47 @@ class Retries(Steady):
 
 
 class SystemUiNotResponding(Steady):
-    def test_wait_is_chosen_and_the_blocked_command_runs_again(self):
-        result, calls = self.agent(('longpress', 3, 4, 500), failure(SYSTEM_UI, 'Not dispatched.'), OK, OK)
+    """System UI's dialog is waited out, reading dumpsys window, never pressed (E35)."""
+
+    def test_the_blocked_command_runs_again_once_the_dialog_has_gone(self):
+        result, calls = self.agent(('longpress', 3, 4, 500), failure(SYSTEM_UI, 'Not dispatched.'),
+                                   windows(SYSTEM_UI_WINDOW), windows(), OK)
         self.assertEqual(0, result.returncode)
-        self.assertEqual([['longpress', '3', '4', '500'], list(steady['WAIT']), ['longpress', '3', '4', '500']], calls)
+        self.assertEqual([['longpress', '3', '4', '500'], DUMPSYS, DUMPSYS, ['longpress', '3', '4', '500']], calls)
         self.assertEqual(['wait:system_ui_anr', 'retry:system_ui_anr'], [e['event'] for e in self.events()])
 
-    def test_wait_is_chosen_even_when_the_command_is_not_run_again(self):
-        result, calls = self.agent(('longpress', 3, 4, 500), failure(SYSTEM_UI, 'May have reached the device.'), OK)
+    def test_a_command_that_may_have_reached_the_device_is_waited_out_but_not_run_again(self):
+        result, calls = self.agent(('longpress', 3, 4, 500), failure(SYSTEM_UI, 'May have reached the device.'),
+                                   windows())
         self.assertEqual(1, result.returncode)
-        self.assertEqual(list(steady['WAIT']), calls[1])
+        self.assertEqual(DUMPSYS, calls[1])
         self.assertEqual(['wait:system_ui_anr', 'no-retry:system_ui_anr'], [e['event'] for e in self.events()])
 
-    def test_wait_is_the_anr_dialogs_wait_button_never_close_app(self):
-        self.assertEqual(('find', 'id', 'android:id/aerr_wait', 'click'), steady['WAIT'])
+    def test_a_dialog_that_outlasts_the_timeout_is_not_run_again_and_nothing_is_pressed(self):
+        calls = []
 
-    def test_a_wait_that_cannot_be_chosen_fails_and_closes_nothing(self):
-        with self.assertRaisesRegex(RuntimeError, 'Wait could not be chosen'):
-            self.agent(('longpress', 3, 4, 500), failure(SYSTEM_UI, 'Not dispatched.'), failure('Element not found'))
-        self.assertEqual([], self.events())
+        def device(argv, **kwargs):
+            calls.append(argv[1:])
+            return failure(SYSTEM_UI, 'Not dispatched.') if len(calls) == 1 else windows(SYSTEM_UI_WINDOW)
+        with patch.object(os, 'cpu_count', return_value=18), patch.object(subprocess, 'run', side_effect=device):
+            result = steady['agent'](('press', 1, 2), timeout=60)
+        self.assertEqual(1, result.returncode)
+        self.assertEqual([DUMPSYS] * 60, calls[1:])
+        self.assertEqual(['no-retry:system_ui_anr'], [e['event'] for e in self.events()])
+
+    def test_another_apps_dialog_does_not_hold_the_retry(self):
+        result, calls = self.agent(('press', 1, 2), failure(SYSTEM_UI, 'Not dispatched.'),
+                                   windows('Application Not Responding: com.jtn0123.renderprobe'), OK)
+        self.assertEqual(0, result.returncode)
+        self.assertEqual(3, len(calls))
+
+    def test_without_a_serial_the_dialog_is_not_waited_for(self):
+        with patch.dict(os.environ):
+            del os.environ['ANDROID_SERIAL']
+            result, calls = self.agent(('press', 1, 2), failure(SYSTEM_UI, 'Not dispatched.'))
+        self.assertEqual(1, result.returncode)
+        self.assertEqual(1, len(calls))
+        self.assertEqual(['no-retry:system_ui_anr'], [e['event'] for e in self.events()])
 
     def test_the_keyboard_not_responding_is_its_fault_and_is_not_answered(self):
         result, calls = self.agent(('press', 1, 2), failure(KEYBOARD, 'Not dispatched.'))
