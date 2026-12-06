@@ -33,7 +33,8 @@ def known_defects(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
-    parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme'])
+    parser.add_argument('mode', choices=['all', 'ui', 'text', 'death', 'crash', 'metrics', 'other-theme',
+                                         'entry'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
     assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
@@ -142,6 +143,9 @@ def main():
                     d.adb('shell', 'settings', 'delete', 'system', 'time_12_24')
                 else:
                     d.adb('shell', 'settings', 'put', 'system', 'time_12_24', original)
+        if args.mode in ('all', 'entry'):
+            # Every way into settings, sent to the activity: which screens each opened (E43).
+            d.save('entry.json', run('entry')['entry'])
         if args.mode in ('all', 'crash'):
             assert not run('crash')['crash_theme_night']
             # The crash screen follows the system theme: repeat it in dark mode.
@@ -154,7 +158,8 @@ def main():
         d.cleanup()
         for name in ('settings-death-ready', 'settings-death-result.json', 'settings-death-expected.json', 'settings-death-arm',
                      'settings-device-ui.json', 'settings-device-text.json', 'settings-device-crash.json',
-                     'settings-device-other-theme.json', 'settings-device-failure.json', 'settings-load-failure'):
+                     'settings-device-other-theme.json', 'settings-device-entry.json', 'settings-device-failure.json',
+                     'settings-load-failure'):
             d.adb('shell', 'run-as', MODULE.PKG, 'rm', '-f', 'files/' + name)
     print('Settings action sequences and exact file restoration passed')
     if not accessibility_passed:

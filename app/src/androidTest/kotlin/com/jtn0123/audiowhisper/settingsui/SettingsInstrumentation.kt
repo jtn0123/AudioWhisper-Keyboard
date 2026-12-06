@@ -78,6 +78,7 @@ class SettingsInstrumentation : Instrumentation() {
                     SettingsTypographyFixture(h).run(report)
                 }
                 "text" -> SettingsEditorDevice(h).run(report)
+                "entry" -> SettingsEntryDevice(h).run(report)
                 "other-theme" -> {
                     val screens = JSONArray()
                     report.put("screens", screens)
