@@ -1058,12 +1058,60 @@ Added to [owed-checks](owed-checks.md):
   falls back to the face Android picks for each script, and splits a cluster no one face
   covers ([script-fallback](script-fallback.md)).
 * **E47**: no bundled layout is non-Latin or right-to-left. Install one of each and add, draw,
-  switch to and type on it, on both renderers.
+  switch to and type on it, on both renderers. Run 2026-12-05 and passed on both
+  ([below](#non-latin-and-right-to-left-layouts-on-the-device-e47-2026-12-05)); the symbols
+  direction it found is E98.
 * **E48**: `RendererAccessibility.refresh` parses the whole semantic snapshot on the main thread
   at every scene while accessibility is enabled, 18 to 28 ms a switch. Closed 2026-12-05: Rust sends
   only the nodes that changed, and Kotlin applies them to a new tree ([a11y-refresh](a11y-refresh.md)).
 
 E41 and E44 are closed by this half (above), and the [notes](owed-checks.md#notes) say so.
+
+### Non-Latin and right-to-left layouts on the device (E47, 2026-12-05)
+
+Run on `emulator-5558` at main `c58e0f0c0`. No bundled layout is non-Latin or right-to-left, so
+a local test extension gave one of each, written for the check from the character sets under
+Apache-2.0: a Russian layout (JCUKEN, rows of 11, 11 and 9 keys) and an Arabic one (PC
+arrangement, rows of 12, 11 and 10, `direction` rtl, lam-alef as one key that types two code
+points). It was imported through Add-ons, and each layout added as a subtype. It is not
+committed, as no test uses it. Typed results are compared by UTF-16 count and SHA-256 prefix;
+"exact" means the field held what the keys spell.
+
+| Check | Rust | Compose |
+|---|---|---|
+| Russian drawn | 51 keyboard nodes, 31 Cyrillic, no boxes | 81 nodes, 31 Cyrillic, no boxes |
+| Arabic drawn | 53 nodes, 33 Arabic, no boxes | 83 nodes, 33 Arabic, no boxes |
+| Russian, 6 keys | exact, `e58f1e8c55fa` | exact, `e58f1e8c55fa` |
+| Russian, then delete | exact, `f4590c47c8da` | exact, `f4590c47c8da` |
+| Arabic, 5 keys | exact, `80eff1a750bb` | exact, `80eff1a750bb` |
+| Arabic, then delete | exact, `f6bca4eb82cf` | exact, `f6bca4eb82cf` |
+
+On the Rust renderer also:
+
+* The globe key and the subtype sheet (a long press on space) both switched to each layout and
+  back to English, which then typed exact.
+* The lam-alef key typed both code points (`5f90f181a1d2`). The alef popup drew its three
+  variants beside the hint key, and a release in place typed the hint, as configured.
+* In the Arabic field the paragraph is right-aligned and the caret sits at the text's visual
+  left end, at selection 5 after five keys and 4 after a delete.
+* Rotated to landscape, the fullscreen extract editor took 3 Russian keys (`3e789f9e63ba`) and 4
+  Arabic ones (`bda1fa483453`), exact, with the Arabic text right-aligned. Portrait drew the same
+  node counts again.
+* The strip shows only its actions for both layouts. That is by design: the Latin engine has an
+  English dictionary only.
+* No crash lines. The extension and both subtypes were deleted in the settings UI, and the
+  device's settings and files compared equal to a baseline taken before, but for the strip's
+  expanded state, which the keyboard rewrites at every start by design.
+
+**Found, on both renderers alike (E98).** The keyboard's direction does not follow an Arabic
+subtype unless *Display keyboard labels in subtype language* is on. `ImeRootView.rebuild()`
+takes `isRtl` from `resourcesContext`'s layout direction, and Compose's `FlorisImeUi` takes it
+from `LocalLayoutDirection`; both come from the localized context, which follows the subtype's
+language only with that setting on. The layout's own `direction` is read nowhere. So with the
+setting off, the symbols page's `(` key, a `LayoutDirectionSelector`, types U+0028, which
+an Arabic paragraph draws as `)`; with it on, it types U+0029. Rust and Compose matched in both
+states. Taking the direction from the subtype's primary locale would fix it. Taking it from the
+layout's `direction` would not be safe: the bundled `german2` is marked `rtl`.
 
 ### What item 4 needs from the subtype side
 
