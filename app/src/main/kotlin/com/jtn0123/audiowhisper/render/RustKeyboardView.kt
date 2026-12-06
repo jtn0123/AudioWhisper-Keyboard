@@ -103,10 +103,10 @@ class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.C
 
     internal fun update(value: KeyboardSnapshot) {
         if (released) { trace(SurfaceEvent.REJECTED_UPDATE); return }
-        if (snapshot?.keyboard !== value.keyboard) {
+        val old = snapshot
+        if (old?.keyboard !== value.keyboard) {
             trace(SurfaceEvent.KEYBOARD_REPLACED)
-            cancelInput()
-            native.touch(intArrayOf(MotionEvent.ACTION_CANCEL, 0), longArrayOf(), floatArrayOf())
+            if (old == null) cancelInput() else replaceKeys(old.keys, value.keys)
         }
         if (snapshot?.theme != value.theme) {
             native.theme(value.theme.json, value.theme.paletteNames.toTypedArray(), value.theme.paletteColors.toIntArray(),
@@ -388,6 +388,26 @@ class RustKeyboardView(context: Context) : FrameLayout(context), SurfaceHolder.C
         candidateBindings.clear()
         popupSource = null
         popupChoices = emptyList()
+    }
+
+    /**
+     * The keyboard object was replaced under any fingers down (decided 2026-12-06): one on a key the new keyboard
+     * still has ([keptKeys]) goes on with it, its data at the down and its popup carried over, as upstream's pointer
+     * keeps its `TextKey`; one on a key that is gone is cancelled. Every other touch ends as [cancelInput] ends it.
+     * Called before [snapshot] changes, so a cancel names the old key.
+     */
+    private fun replaceKeys(old: List<RustKey>, new: List<RustKey>) {
+        val kept = keptKeys(old, new)
+        kept.forEachIndexed { i, at -> if (at >= 0) new[at].computedDataOnDown = old[i].computedDataOnDown }
+        val source = old.indexOfFirst { it === popupSource }
+        accessibility.clear()
+        dispatchActions(native.semanticCancel())
+        removeCallbacks(deadlineWakeup)
+        dispatchActions(native.keysReplaced(kept))
+        smartbarTouch.cancel()
+        candidateBindings.clear()
+        popupSource = popupSource?.let { kept.getOrNull(source)?.let(new::getOrNull) }
+        if (popupSource == null) popupChoices = emptyList()
     }
 
     private enum class SurfaceEvent(val code: Int) {

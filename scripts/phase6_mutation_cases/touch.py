@@ -2,7 +2,10 @@
 frozen Compose controller, ReferenceRendererTouch with its swipe, velocity and model files, caught.
 Swipes on letters, delete, space and shift, the pointers it takes, its glide handoff, and the
 velocity a lift reports. A pointer keeps the codes of its keys across a scene update, asked
-directly by the tests that put a letter where the pressed key was, run alone.
+directly by the tests that put a letter where the pressed key was, run alone. A finger goes on
+with its key when the keyboard object is replaced under it, if the new keyboard has that key
+(docs/keyboard-replaced-touch.md), asked by the tests that replace it mid-gesture and the
+matching of keys, run alone.
 
 Left out as equivalent: letting a letter's swipe fire after a move. Only a pointer that went down
 on a letter reaches the letter's arm, and none of its moves is handled (every other arm needs
@@ -11,11 +14,14 @@ SWIPE = 'lib/rust/crates/render/src/keyboard_swipe.rs'
 TOUCH = 'lib/rust/crates/render/src/keyboard_touch.rs'
 GLIDE = 'lib/rust/crates/render/src/glide_touch.rs'
 VELOCITY = 'lib/rust/crates/render/src/velocity.rs'
+KEYBOARD = 'app/src/main/kotlin/com/jtn0123/audiowhisper/render/RustKeyboard.kt'
 MODULE = ':app'
 TARGETS = {
     'touch': ['*RendererTouchMatchTest'],
     # The tests that put a letter where the pressed key was, mid-gesture.
     'update': ['*RendererTouchMatchTest.*AfterAnUpdate'],
+    # The tests that replace the keyboard object mid-gesture, and the matching of its keys.
+    'replaced': ['*RendererTouchMatchTest.*AReplacement', '*KeptKeysTest'],
 }
 CASES = [
     # Swipes: which preference a letter swipe reads, and delete, space and shift swipes.
@@ -57,6 +63,19 @@ CASES = [
     ('glide-reads-the-key-now-at-its-index', GLIDE, 'let initial = pointer.and_then(|p| p.initial);',
      'let initial = pointer.and_then(|p| p.active).and_then(|i| scene.keys.get(i)).map(|k| k.code);',
      'update'),
+    # A replaced keyboard: which fingers go on, at which index, with which held codes, by which keys.
+    ('replacement-cancels-every-finger', TOUCH, 'if p.active.is_some_and(|key| new(key).is_none()) {',
+     'if p.active.is_some() {', 'replaced'),
+    ('replacement-keeps-a-gone-finger', TOUCH, 'if p.active.is_some_and(|key| new(key).is_none()) {',
+     'if p.active.is_some_and(|key| kept.get(key).is_none()) {', 'replaced'),
+    ('replacement-keeps-the-old-index', TOUCH, 'p.active = p.active.and_then(new);',
+     'p.active = p.active.and_then(Some);', 'replaced'),
+    ('replacement-loses-the-held-codes', TOUCH, '.filter_map(|(key, code)| Some((new(key)?, code)))',
+     '.filter_map(|(key, code)| Some((key, code)))', 'replaced'),
+    ('kept-keys-by-computed-code', KEYBOARD, 'if (base != 0) base else computedData.code', 'computedData.code',
+     'replaced'),
+    ('kept-keys-last-first', KEYBOARD, 'free[old[it]]?.removeFirstOrNull()', 'free[old[it]]?.removeLastOrNull()',
+     'replaced'),
     # The glide handoff: when it leaves the keyboard, its clock and where its points are.
     ('glide-cancels-outside-on-pointer-up-only', GLIDE, '&& matches!(event.action, 1 | 2 | 6)',
      '&& matches!(event.action, 1 | 6)', 'touch'),

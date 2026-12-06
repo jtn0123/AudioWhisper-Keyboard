@@ -93,6 +93,7 @@ row says so.
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root. With E52's fixture autofill service on emulator-5558, the Compose root showed none of the eight chips on 2 of 4 opens of the probe's login form, until a field took focus again; the plain-View root showed all eight on 3 of 3. The Compose root is main's code, so main's build may do the same: open the form on main's build and on this one's Compose root, ten times each, and count the chips at the first show. If main misses too, find whether the keyboard asks for inline suggestions after the service has answered. | [phase3-view-root, inline autofill on the device](phase3-view-root.md#inline-autofill-on-the-device-e52-2026-12-06) |
 | E103 | A Rust settings dialog is narrower than Compose's where the smallest width is 480 dp or more. At density 2.0 on emulator-5558 (540 dp) Compose's dialog window is 440 dp wide and Rust's 320 dp, so the dialog is 576 px across against 816. `dumpsys window` gave Compose 440 dp at densities 300 to 360 and 320 dp at 380 to 480; Rust has 320 dp at all of them. `SettingsPlatform.dialogWindowWidth` reads a platform dialog theme's `windowMinWidthMinor`; find where Compose's 440 dp comes from, take the same width, and check landscape too. | [dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves) |
 | E104 | At density 2.8125 a Rust settings dialog is 2.3 to 2.8 px shorter than Compose's, centred on the same middle, so its top and everything in it sit 1.1 to 1.4 px lower; at 2.625, 3.0 and 3.5 the edges match. The likely cause is the dialog's paddings in fractional dps where Compose rounds each one to whole pixels; find it, fix it and compare the audio dialog again at 2.8125. | [dialog-title-switch, what it leaves](dialog-title-switch.md#what-it-leaves) |
+| E115 | A swipe going on across a keyboard replacement, on a device. Decided 2026-12-06: a finger on a key the new keyboard still has goes on with it, and one on a key that is gone is cancelled. Host tests show it, but no single finger replaces the keyboard mid-gesture, and agent-device injects one path at a time. With two fingers on an emulator: start a space swipe moving the cursor, tap the mode key (*?123*) with the other finger, and go on swiping. The cursor should go on moving on the symbols, and the lift should type nothing. Then hold a letter and switch the mode the same way: the letter, gone from the symbols, should be cancelled, typing nothing. | [keyboard-replaced-touch, what is not here](keyboard-replaced-touch.md#what-is-not-here) |
 
 ## Not device checks, but still owed
 
@@ -116,12 +117,11 @@ These need no device. They are listed so they are not lost.
 * The project licence is shaped by parley in DroidSansMono, not by Android's text stack, so glyphs can sit a pixel apart from Compose's. With the Compose screen deleted there is no picture pair to measure it. ([stage4-licences, where it differs from Compose](stage4-licences.md#where-it-differs-from-compose))
 * The LatinIME port's golden files have only been written and checked on macOS arm64, as CI runs. No `libm` function is reachable and `mul_add` rounds the same everywhere, so an x86-64 or Linux host should give the same bits, but none has run them. ([phase6-oracle-goldens, owed](phase6-oracle-goldens.md#owed))
 * The per-step NLP operations the typing plan replaced (`PICK`, `LEARN`, `KEEP`, the `FIELD` op), the learner's and tap trail's per-step natives, and `WordLearner` and `AutoCorrectionUndo` in the test sources stayed because the frozen fan-out in `TypingTraceMatchTest` called them. Phase 6 retired that fan-out (`7a92198bf`), and `14cc68f54` retired `AIM`, `TALLY` and `TALLY_CHANGED`, which then had no caller. `PICK`, `LEARN`, `KEEP` and `FIELD` are still called by `NlpMatchTest`, `NlpLearningMatchTest` and the NLP binding and harness tests. Retire each op and native once nothing calls it. ([phase3-typing-fan-out, what is owed](phase3-typing-fan-out.md#what-is-owed))
-* A swipe on the Rust renderer is cancelled when the keyboard object is replaced under it, where upstream's goes on. `RustKeyboardView.update` cancels every pointer on a replacement, which keeps each index naming the key pressed; upstream's `TextKeyboardLayoutController` keeps the pressed `TextKey` itself and cancels nothing. Rust's touch layer now keeps each pointer's key across an update, so going on would need Kotlin to stop cancelling and keep each pointer's pressed `TextKey` for its `KEY_UP`. Owed: a decision, and if yes, that Kotlin change. ([phase6-kotlin-references, a pointer keeps its key](phase6-kotlin-references.md#a-pointer-keeps-its-key))
 * A long-press choice still too tall for its cell after the fit's floors (squeezed to 70% of its width, shrunk to 75% of its size) is centred and clipped to the cell, so its accents are cut at the cell's top and bottom. Floris Day's choices fit; E31's extension at 96sp showed it. Decide whether a popup choice may shrink further, to its cell's height. ([label-fit-device, what the device showed](label-fit-device.md#what-the-device-showed))
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 23 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 24 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -441,6 +441,12 @@ These need no device. They are listed so they are not lost.
   so the import deletes it, and it is logged once, "lacks a column: deleted", not at every start.
   A fixture of version 1's table under the history's name, which main never shipped, and a device
   test cover it; both new mutation cases were caught on emulator-5556. Nothing new is owed.
+* A swipe goes on across a keyboard replacement, decided 2026-12-06
+  ([keyboard-replaced-touch](keyboard-replaced-touch.md)). A finger on a key the new keyboard
+  still has, matched by the key's identity and not its index, goes on with that key at its new
+  index, its popup and press bubble with it; one on a key that is gone is cancelled, as every
+  finger was before. Host tests and six new mutation cases cover it. No device check ran, since
+  agent-device cannot keep one finger down while another replaces the keyboard: E115 owes it.
 * E75 is closed by [render-first-frame](render-first-frame.md), on emulator-5558. The render
   thread was not the cause: it is ready within 3 ms of the attach and draws in 14 to 25 ms, then
   waits for the main thread's first frame callback, which a fresh or cold start reaches 130 to

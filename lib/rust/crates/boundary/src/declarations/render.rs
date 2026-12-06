@@ -401,6 +401,12 @@ pub const RENDER_NATIVE: Class = Class {
             ],
             ACTIONS,
         ),
+        method(
+            "keysReplaced",
+            "crate::render_input::keys_replaced",
+            &[HANDLE_PARAM, ("kept", INTS)],
+            ACTIONS,
+        ),
     ],
     ..CLASS
 };

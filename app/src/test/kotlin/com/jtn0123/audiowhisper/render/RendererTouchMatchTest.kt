@@ -238,6 +238,57 @@ class RendererTouchMatchTest {
         val outside=r.finger(2,longArrayOf(DOWN+32*MS),910f,70f)
         assertTrue(CURSOR_RIGHT in outside,"$outside")
     }
+    // A keyboard object replaced under a finger (decided 2026-12-06): one on a key the new keyboard still has goes on
+    // with it at its new index, as upstream's pointer keeps its TextKey; one on a key that is gone is cancelled.
+    // `keysReplaced` runs before the new keys' scene update, as RustKeyboardView calls it.
+    /** The keys with keys [a] and [b] swapped, and where each old key is among them. */
+    private fun swapped(a: Int,b: Int)=codes.copyOf().also {it[a]=codes[b];it[b]=codes[a]} to
+        IntArray(codes.size) {when(it) {a->b;b->a;else->it}}
+    /** Replaces the keyboard with [keys], old key i at [kept] i: the actions the replacement makes. */
+    private fun KeyboardRenderer.replace(keys: Pair<IntArray,IntArray>)=
+        keysReplaced(keys.second).toList().chunked(3).also {keys(keys.first)}
+    /** Finger 0's [action] at [x], [ms] after it went down: the actions it makes, whole. */
+    private fun KeyboardRenderer.at(action: Int,ms: Long,x: Float)=
+        touch(intArrayOf(action,0,0),longArrayOf(DOWN,DOWN+ms*MS),floatArrayOf(x,70f)).toList().chunked(3)
+    @Test fun aSpaceSwipeGoesOnAcrossAReplacement(): Unit = renderer().use {r ->
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),250f,70f)
+        assertTrue(CURSOR_RIGHT in r.finger(2,longArrayOf(DOWN+16*MS),290f,70f))
+        assertEquals(emptyList(),r.replace(swapped(2,0)))
+        // Steps of 10 dp, which only a precise swipe under way takes; the finger is over a letter now.
+        for((i,x) in listOf(300f,310f).withIndex()) {
+            val step=r.finger(2,longArrayOf(DOWN+(32+16*i)*MS),x,70f)
+            assertTrue(CURSOR_RIGHT in step,"$step")
+        }
+        val lift=r.at(1,64,310f)
+        assertTrue(listOf(KEY_CANCEL,0,0) in lift && lift.none {it[0]==SWIPE_ACTION},"$lift")
+    }
+    @Test fun aHeldLetterGoesUpAsItsOwnKeyAcrossAReplacement(): Unit = renderer().use {r ->
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),150f,70f)
+        assertEquals(emptyList(),r.replace(swapped(1,0)))
+        val lift=r.at(1,16,150f)
+        assertEquals(listOf(listOf(KEY_UP,0,0)),lift.filter {it[0]==KEY_UP||it[0]==KEY_CANCEL})
+    }
+    @Test fun aFingerOnAKeyThatIsGoneIsCancelledAtAReplacement(): Unit = renderer().use {r ->
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),50f,70f)
+        // The cancel names the key's old index, which Kotlin reads on the old keys.
+        val gone=letterAt(0) to IntArray(codes.size) {if(it==0) -1 else it}
+        assertEquals(listOf(listOf(KEY_CANCEL,0,0)),r.replace(gone))
+        assertEquals(emptyList(),r.at(2,16,150f)+r.at(1,32,150f))
+    }
+    @Test fun aHeldShiftIsLetGoOfAtItsNewIndexAcrossAReplacement(): Unit = renderer().use {r ->
+        // As aShiftLetGoOfNoLongerShiftsADeleteSwipeAfterAnUpdate, with shift moved: its release lets go of shift.
+        configure(r,defaults,false)
+        r.finger(0,longArrayOf(DOWN),450f,70f)
+        r.fingers(5,1,DOWN+16*MS,450f,70f,350f,70f)
+        r.replace(swapped(4,0))
+        assertTrue(listOf(KEY_UP,0,0) in r.fingers(6,0,DOWN+32*MS,450f,70f,350f,70f))
+        val select=r.touch(intArrayOf(2,0,1),longArrayOf(DOWN,DOWN+48*MS),floatArrayOf(310f,70f)).toList().chunked(3)
+            .single {it[0]==SELECT_CHARACTERS}
+        assertEquals(0,select[2],"$select")
+    }
     @Test fun seededMultiPointerSequencesMatchCompose(): Unit = taped("renderer-touch-seeded") {tape -> renderer().use {r ->
         val random=Random(0x3b0302)
         repeat(1800) {run ->

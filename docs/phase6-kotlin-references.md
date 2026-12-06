@@ -1204,6 +1204,9 @@ goes on across a keyboard replacement. On the Rust renderer that swipe is cancel
 would need Kotlin to stop cancelling and to keep each pointer's pressed `TextKey`, so its
 `KEY_UP` names the key pressed rather than the new keyboard's key at that index. That is beyond
 the touch code and was not built ([owed-checks](owed-checks.md#not-device-checks-but-still-owed)).
+(Decided since, 2026-12-06: it is built. A replacement now cancels only the fingers on keys the
+new keyboard lacks, and each kept key takes its old key's `computedDataOnDown`, matched by
+identity, not index: [keyboard-replaced-touch](keyboard-replaced-touch.md).)
 
 **Tests**, in `RendererTouchMatchTest`, each reasoned from the rule. Each runs a gesture, then an
 update that puts a letter (code 99) at the pressed key's index, and asserts the gesture goes on

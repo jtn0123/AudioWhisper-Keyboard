@@ -24,6 +24,20 @@ pub fn long_press(native: i64, pointer: i32, popup: bool, uninterrupted: bool) -
         Ok(actions)
     })
 }
+/// The keyboard object was replaced: old key `i` is new key `kept[i]`, or gone where negative.
+/// Called before the new keys' scene update, so a cancel names the old key.
+pub fn keys_replaced(native: i64, kept: &[i32]) -> Result<Vec<i32>> {
+    session(native, |s| {
+        let actions: Vec<_> = s
+            .touch
+            .keys_replaced(&mut s.scene, kept)
+            .into_iter()
+            .flat_map(|a| [a.0, a.1, a.2])
+            .collect();
+        s.prepare_panel();
+        Ok(actions)
+    })
+}
 pub fn touch(
     native: i64,
     metadata: &[i32],

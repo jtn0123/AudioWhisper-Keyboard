@@ -130,10 +130,29 @@ class RustKeyboard(val graph: KeyGraph, val subtype: Subtype) : Keyboard() {
     }
 }
 
+/**
+ * Where each key of the [old] keyboard is among the [new] one's, or -1 where it is gone, by [RustKey.identity]: so a
+ * finger on a key goes on with it when the keyboard is replaced under it (decided 2026-12-06).
+ */
+internal fun keptKeys(old: List<RustKey>, new: List<RustKey>): IntArray =
+    keptKeys(IntArray(old.size) { old[it].identity }, IntArray(new.size) { new[it].identity })
+
+/** Where each of the [old] identities is among the [new] ones, or -1 where it is gone; the n-th of one is its n-th. */
+internal fun keptKeys(old: IntArray, new: IntArray): IntArray {
+    val free = HashMap<Int, ArrayDeque<Int>>()
+    new.forEachIndexed { i, identity -> free.getOrPut(identity) { ArrayDeque() }.addLast(i) }
+    return IntArray(old.size) { free[old[it]]?.removeFirstOrNull() ?: -1 }
+}
+
 /** One listed key of a [RustKeyboard]: what Rust computed for it, and where it was laid out. */
-class RustKey internal constructor(base: Int) : Key(TextKeyData(code = base)) {
+class RustKey internal constructor(private val base: Int) : Key(TextKeyData(code = base)) {
     var computedData: KeyData = TextKeyData.UNSPECIFIED
         private set
+    /**
+     * The key this is on any keyboard: the code of its layout entry, as a letter's whatever case it shows, or for a
+     * selector, which has none, the code it computed, as the mode key's.
+     */
+    internal val identity get() = if (base != 0) base else computedData.code
     /** The data the key had when it went down. */
     var computedDataOnDown: KeyData = TextKeyData.UNSPECIFIED
     /** The icon token Rust picked, 0 for none. */

@@ -191,6 +191,13 @@ pub const KEYBOARD_RENDERER: Api = Api {
             "Finger [pointer] held: whether it opens a [popup], and whether it was \
              [uninterrupted]. Gives the actions it makes.",
         ),
+        member(
+            "keysReplaced",
+            "The keyboard object was replaced: old key i is new key [kept] at i, or gone where \
+             that is negative. A finger on a gone key is let go of and every other goes on with \
+             its key; every touch but the keys' ends. Gives the actions that makes, before the \
+             new keys' scene update.",
+        ),
         member("tick", "The clock reached [time]: the actions that makes."),
         member(
             "nextDeadline",

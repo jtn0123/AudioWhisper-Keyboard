@@ -1220,3 +1220,18 @@ install is known to hold one; the fixture is made to version 1's table. Decided 
 behalf; the owner can override it. **Would change if** a build turned up that wrote a history
 lacking a column, with rows worth keeping. The import would then read them with the missing
 columns defaulted, as it reads the media records at version 1 with orientation 0.
+
+## A swipe goes on across a keyboard replacement (2026-12-06)
+
+`RustKeyboardView.update` cancelled every touch when the keyboard object was replaced, on a mode,
+subtype, number row or extensions change, so a space swipe moving the cursor stopped there.
+Upstream's `TextKeyboardLayoutController` keeps each pointer's `TextKey` and cancels nothing, and
+Gboard's swipe goes on too. Now a finger on a key the new keyboard still has goes on with it at
+its new index, its popup and press bubble with it; one on a key that is gone is cancelled, as
+before. Keys are matched by identity, the code of their layout entry or, for a selector, the code
+it computed, never by index, since two keyboards put different keys at the same index
+([keyboard-replaced-touch](keyboard-replaced-touch.md)). A glide under way still ends, since its
+points lie on the old keys. Decided on the owner's behalf; the owner can override it. **Would
+change if** a replacement under a finger turned out to type or select something the user did not
+mean, such as a held letter going up as a key it no longer shows; cancelling every finger, as
+before, would then be the safe rule.

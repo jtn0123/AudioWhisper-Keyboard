@@ -69,6 +69,47 @@ impl KeyboardTouch {
         self.down_codes.clear();
         actions
     }
+    /// The keyboard object was replaced under the fingers: old key `i` is new key `kept[i]`, or
+    /// gone where that is negative or missing. A finger on a key that is gone is let go of as
+    /// [`cancel`](Self::cancel) lets go, and its touch ends. Every other goes on with its key at
+    /// the key's new index, as upstream's pointer keeps its `TextKey` (decided 2026-12-06), and
+    /// the held codes, the pressed keys, the popup and the press bubble follow their keys.
+    pub fn replaced(&mut self, scene: &mut Scene, kept: &[i32]) -> Vec<Action> {
+        let new = |key: usize| kept.get(key).and_then(|&k| usize::try_from(k).ok());
+        let mut actions = Vec::new();
+        let mut gone = Vec::new();
+        for p in &mut self.pointers {
+            if p.active.is_some_and(|key| new(key).is_none()) {
+                self.swipes.cancel(p.id);
+                Self::release(scene, p, true, &mut actions);
+                gone.push(p.id);
+            }
+        }
+        self.pointers.retain(|p| !gone.contains(&p.id));
+        Self::record(
+            &mut self.pressed_codes,
+            &mut self.down_codes,
+            scene,
+            &actions,
+        );
+        for p in &mut self.pointers {
+            p.active = p.active.and_then(new);
+        }
+        self.down_codes = std::mem::take(&mut self.down_codes)
+            .into_iter()
+            .filter_map(|(key, code)| Some((new(key)?, code)))
+            .collect();
+        scene.pressed = self.pointers.iter().filter_map(|p| p.active).collect();
+        scene.popup = scene.popup.take().and_then(|mut popup| {
+            popup.key = new(popup.key)?;
+            Some(popup)
+        });
+        scene.bubble = scene.bubble.take().and_then(|mut bubble| {
+            bubble.key = new(bubble.key)?;
+            Some(bubble)
+        });
+        actions
+    }
     pub fn long_press(
         &mut self,
         scene: &Scene,

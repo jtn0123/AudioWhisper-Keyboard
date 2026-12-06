@@ -120,6 +120,24 @@ impl Touch {
             .long_press(scene, &self.config, pointer, popup, uninterrupted)
     }
     pub fn cancel(&mut self, scene: &mut Scene) -> Vec<Action> {
+        self.end(scene, |keys, scene| keys.cancel(scene))
+    }
+    /// The keyboard object was replaced, old key `i` now new key `kept[i]`: every touch ends as
+    /// [`cancel`](Self::cancel) ends it but the keys', whose fingers go on where the new keyboard
+    /// still has their keys (`KeyboardTouch::replaced`). A glide under way ends, since its points
+    /// so far lie on the old keys.
+    pub fn keys_replaced(&mut self, scene: &mut Scene, kept: &[i32]) -> Vec<Action> {
+        let actions = self.end(scene, |keys, scene| keys.replaced(scene, kept));
+        self.trail_actions(&actions);
+        actions
+    }
+    /// Ends the glide's, the panel's, the search's, the smartbar's and the candidates' touches,
+    /// and the keys' as `keys` does, in that order.
+    fn end(
+        &mut self,
+        scene: &mut Scene,
+        keys: impl FnOnce(&mut crate::keyboard_touch::KeyboardTouch, &mut Scene) -> Vec<Action>,
+    ) -> Vec<Action> {
         let mut actions = self.glide.cancel();
         if let Some(p) = &mut scene.panel {
             actions.extend(self.panel.cancel(p));
@@ -128,7 +146,7 @@ impl Touch {
             actions.extend(self.search.cancel(p));
         }
         self.search_active = false;
-        actions.extend(self.keys.cancel(scene));
+        actions.extend(keys(&mut self.keys, scene));
         actions.extend(self.bar.cancel(scene));
         self.candidates.clear();
         scene.candidate_pressed.clear();
