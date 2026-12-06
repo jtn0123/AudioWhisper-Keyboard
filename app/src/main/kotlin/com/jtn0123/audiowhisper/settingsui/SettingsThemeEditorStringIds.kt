@@ -134,6 +134,7 @@ internal val settingsThemeEditorStringIds: Map<String, Int> = mapOf(
     "settings__theme_editor__show_keyboard" to R.string.settings__theme_editor__show_keyboard,
     "settings__theme_editor__stylesheet_error_description" to R.string.settings__theme_editor__stylesheet_error_description,
     "settings__theme_editor__stylesheet_error_title" to R.string.settings__theme_editor__stylesheet_error_title,
+    "settings__theme_editor__value" to R.string.settings__theme_editor__value,
     "snygg__property_name__background" to R.string.snygg__property_name__background,
     "snygg__property_name__background_image" to R.string.snygg__property_name__background_image,
     "snygg__property_name__border_color" to R.string.snygg__property_name__border_color,

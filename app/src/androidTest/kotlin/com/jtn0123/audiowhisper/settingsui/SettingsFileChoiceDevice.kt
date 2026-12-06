@@ -169,6 +169,9 @@ internal class SettingsFileChoiceDevice(private val h: SettingsHarness) {
         forms.addProperty(forms.onRow(forms.sets()[1], ADD_PROPERTY), WEIGHT, WEIGHT, BOLD)
         forms.addProperty(forms.onRow(forms.toTop(KEY), ADD_PROPERTY), FAMILY_PROPERTY, CUSTOM, FAMILY)
         forms.addProperty(forms.onRow(forms.toTop(WINDOW), ADD_PROPERTY), BACKGROUND, URI, "flex:/images/${image.name}")
+        // Each list of values was found by its name; a static colour's dropdown is too, and opens the picker (E114).
+        step("value_named", true)
+        step("colour_named", forms.colourValue(forms.onRow(forms.toTop(KEY), ADD_PROPERTY), FOREGROUND))
         h.click(SAVE)
         forms.on(APP, BUNDLED)
         see("saved_sets") { bold(stylesheet()) == listOf(false, true) }
@@ -406,6 +409,7 @@ internal class SettingsFileChoiceDevice(private val h: SettingsHarness) {
         const val KEY = "Key"
         const val WINDOW = "Window"
         const val FAMILY_PROPERTY = "Font family"
+        const val FOREGROUND = "Foreground"
         const val CUSTOM = "Font family (custom)"
         const val BACKGROUND = "Background image"
         const val STYLESHEETS = "stylesheets/"

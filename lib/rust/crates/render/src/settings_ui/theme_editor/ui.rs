@@ -161,10 +161,16 @@ impl App {
         let (_, active) = self.field_editor(id);
         let focused = self.focus == id || (active && self.editor.focused);
         self.outlined_field(p, b, (focused, !error.is_empty()), clip);
+        // A field with no title is named by its hint, as Android names an EditText.
+        let name = if title.is_empty() {
+            hint.clone()
+        } else {
+            title
+        };
         let field = Control {
             id,
             bounds: b,
-            label: title,
+            label: name,
             summary: error.clone(),
             role: "edit",
             enabled: true,

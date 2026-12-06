@@ -198,6 +198,7 @@
     <string name="settings__theme_editor__property_already_exists">A property with this name already exists within the current rule.</string>
     <string name="settings__theme_editor__property_name">Property name</string>
     <string name="settings__theme_editor__property_value">Property value</string>
+    <string name="settings__theme_editor__value" comment="TalkBack label of the property editor's value: the dropdown, colour or field under the Property value title">Value</string>
     <string name="settings__theme_editor__property_value_shape_apply_for_all_corners">Apply for all corners</string>
     <string name="settings__theme_editor__file_selector_no_files_text">No files have been added to this extension yet. Please use the "{action_title}" action in the previous screen to import files.</string>
     <string name="settings__theme_editor__property_search">Search properties</string>

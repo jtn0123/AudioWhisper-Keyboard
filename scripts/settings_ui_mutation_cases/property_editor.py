@@ -77,6 +77,11 @@ CASES = [
      '    theme.label = p[4]; theme.authors = authors; theme.isNightTheme = WireFlag.decode(p[6]); theme.stylesheetEditor = null\n'),
     ('theme-editor-save-old-path', SETTINGS_UI / 'SettingsThemeEditor.kt',
      'val file = extDir.subFile(saved.stylesheetPath())', 'val file = extDir.subFile(theme.stylesheetPath())'),
+    # E114: the value's dropdown, colour or field is named Value, and a field with no title by its hint.
+    ('theme-editor-value-unnamed', TE / 'property_paint.rs', '            c.label = name;\n',
+     '            let _ = name;\n'),
+    ('theme-editor-hinted-field-unnamed', TE / 'ui.rs', '            hint.clone()\n        } else {',
+     '            String::new()\n        } else {'),
     ('theme-editor-save-flags-kept', SETTINGS_UI / 'SettingsThemeEditor.kt',
      'PaletteStyle.entries.named(p[9]) ?: old.paletteStyle', 'old.paletteStyle'),
     ('theme-editor-report-path-effective', SETTINGS_UI / 'SettingsThemeEditor.kt',
@@ -103,4 +108,5 @@ RUST = dict.fromkeys([
     'theme-editor-set-up-always-enabled', 'theme-editor-set-undo-at-end', 'theme-editor-errors-box-inverted',
     'theme-editor-set-focus-disabled-up', 'theme-editor-variable-value-written',
     'theme-editor-saved-property-unheld', 'theme-editor-saved-property-dropped',
+    'theme-editor-value-unnamed', 'theme-editor-hinted-field-unnamed',
 ], 'settings_ui_theme_editor')

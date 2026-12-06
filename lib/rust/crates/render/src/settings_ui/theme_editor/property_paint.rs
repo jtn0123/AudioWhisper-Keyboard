@@ -30,6 +30,9 @@ pub const ALL_ID: i32 = 400_201;
 pub const KEYBOARD_ID: i32 = 400_202;
 pub const NO_FILES_ID: i32 = 400_203;
 pub const HINT_ID: i32 = 400_210;
+/// The value's name: its dropdown, colour or field has no title over it, since *Property value*
+/// heads the encoder above, so TalkBack reads this (E114).
+pub const VALUE: &str = "settings__theme_editor__value";
 
 impl App {
     /// Paints the property editor's part `part` at row `i`; its height.
@@ -123,7 +126,7 @@ impl App {
     }
     /// The value as its encoder edits it: a dropdown (with the note when the workspace has no
     /// files), a field with its unit, the colour opening the picker, a shape's outline, or
-    /// nothing.
+    /// nothing; the dropdown, field or colour named [`VALUE`].
     pub(super) fn value_part(
         &mut self,
         p: &mut Panel,
@@ -135,7 +138,7 @@ impl App {
         let Some(e) = f.encoder else {
             return 0.0;
         };
-        match editing(e) {
+        let h = match editing(e) {
             Editing::Line => {
                 let error = self.message(values::field_check(e, 0, &f.texts).0);
                 let field = (i, String::new(), error, String::new());
@@ -160,7 +163,13 @@ impl App {
             Editing::Picker => self.color_value(p, i, at, clip, text),
             Editing::Nothing => self.shape_outline(p, e, at, clip),
             Editing::Sides => 0.0,
+        };
+        let (name, id) = (self.label(VALUE), 1000 + i as i32);
+        let value = self.controls.iter_mut().rev().find(|c| c.id == id);
+        if let Some(c) = value.filter(|c| c.label.is_empty()) {
+            c.label = name;
         }
+        h
     }
     /// The file selector's note when the workspace has no fonts or images; its height.
     fn no_files_note(

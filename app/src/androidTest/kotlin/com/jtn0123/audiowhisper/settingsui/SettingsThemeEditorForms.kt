@@ -75,12 +75,33 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
         h.waitFor("the add property sheet did not open") { h.find(PROPERTY) != null && h.find(ADD) != null }
         choose(PROPERTY, name)
         choose(VALUE, kind)
-        // The list of values has no title over it, so it is the one button that has no label.
-        h.waitFor("the value's list did not show") { untitled() != null }
-        press(checkNotNull(untitled()))
+        // No title shows over the list of values, but it has a name (E114).
+        h.waitFor("the value's list did not show by its name") { valued() != null }
+        press(checkNotNull(valued()))
         pick(value)
         h.click(ADD)
         h.waitFor("the property was not added") { closed(PROPERTY) }
+    }
+
+    /**
+     * *Add property*'s sheet, opened by [button], with [name] a static colour (E114): its dropdown, found by its name,
+     * opens the colour picker, and the picker's OK sets the colour. Cancel then leaves the rule as it was. Whether the
+     * dropdown showed a colour after OK.
+     */
+    fun colourValue(button: Node, name: String): Boolean {
+        press(button)
+        h.waitFor("the add property sheet did not open") { h.find(PROPERTY) != null && h.find(ADD) != null }
+        choose(PROPERTY, name)
+        choose(VALUE, SOLID)
+        h.waitFor("the colour did not show by its name") { valued() != null }
+        press(checkNotNull(valued()))
+        h.waitFor("the colour picker did not open") { h.find(OK) != null }
+        h.click(OK)
+        h.waitFor("the colour picker did not close") { h.find(OK) == null && h.find(ADD) != null }
+        val chosen = valued()?.stateDescription?.isNotBlank() == true
+        h.click(CANCEL)
+        h.waitFor("the colour's sheet did not close") { closed(PROPERTY) }
+        return chosen
     }
 
     /** The dropdown labelled [dropdown] opened, and [entry] chosen from its list. */
@@ -104,8 +125,9 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
      */
     private fun closed(dropdown: String) = h.find(dropdown) == null && h.find(ADD) == null
 
-    private fun untitled(): Node? =
-        h.nodes().singleOrNull { it.isClickable && !it.isEditable && h.label(it).isBlank() }
+    /** The value's dropdown or colour, found by its name: buttons, where a typed value's field is an edit. */
+    private fun valued(): Node? =
+        h.nodes().singleOrNull { it.isClickable && !it.isEditable && h.label(it) == VALUE_NAME }
 
     private fun field(hint: String): Node? = h.nodes().firstOrNull { it.isEditable && h.label(it) == hint }
 
@@ -128,6 +150,10 @@ internal class SettingsThemeEditorForms(private val h: SettingsHarness) {
         const val FONT_NAME = "Font name"
         const val PROPERTY = "Property name"
         const val VALUE = "Property value"
+        /** The name of the value's dropdown, colour or field, under [VALUE]'s title. */
+        const val VALUE_NAME = "Value"
+        const val SOLID = "Solid color"
+        const val OK = "OK"
         /** How far below the list's top a rule is brought, and the most it may sit below that. */
         const val MARGIN_DP = 16
         /** Where the drag is made: in the list's margin, left of its cards and their buttons. */
