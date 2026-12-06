@@ -1475,7 +1475,11 @@ The second branch:
     still shown. The kept row is shown on the host, by `StripTapTest` and the trace; on a device
     it is owed ([owed-checks](owed-checks.md#emulator-checks-the-docs-owe), E55). Settings and
     learned words went back byte for byte; of the 13 files backed up, only `profileInstalled`
-    differs, which Android's profile installer rewrites at each install.
+    differs, which Android's profile installer rewrites at each install. Since 2026-12-06
+    ([strip-kept-row](strip-kept-row.md)): a second pass cannot keep the row in production,
+    because each pass publishes an empty row before its list. Only `directly` publishes without
+    one, which production calls for glide alone and the trace for every show. On emulator-5558 a
+    glide kept a row 4 times, only while the finger was down.
 * **Questions asked by name.** Key codes and predefined keys are asked in the order of their
   sorted names, not the order reflection lists fields in, which the JVM does not fix.
 * **What stayed as helpers.** `ReferenceSwipeWordsFactory` was no copy of anything: it builds the
