@@ -70,7 +70,7 @@ row says so.
 
 | # | What | Owed by |
 |---|---|---|
-| E3 | Final-source pictures: the 51 keyboard pairs and the group 1 gallery in light, dark and font scale 2, with the strict diff. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed) |
+| E3 | Final-source pictures, strict-diffed on `aw_keyboard_ssd`. The 51 keyboard pairs and the group 1 gallery were captured on Rust in light, dark and font scale 2 on `aw_keyboard`, whose status bar is 69 px taller, so every page sits 69 px lower: the strict diff matches none of 198 pairs, and with each band aligned, home and Smartbar match in light and dark. Owed: the same capture on `aw_keyboard_ssd`, strict-diffed against follow-up 4's Compose pictures, or acceptance after looking at the pictures. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed); [settings-final-source, E3](settings-final-source.md#e3-the-final-source-pictures) |
 | E4 | Part B's preference comparison, with Rust the only renderer. The group 1 walk itself passed on the final source twice, row for row as in follow-up 4's receipts for both renderers. From follow-up 4's start, `ui` left a preference file of 5324 bytes where both of follow-up 4's renderers left 5289, and `text` 676 where they left 714; follow-up 4 kept only sizes and digests. `text`'s 38 bytes are the length of the removed renderer switch's line. Owed: a `ui` run from that start that keeps its end file's lines by key and length, showing the two new Typing rows' lines make up the other 73 bytes. | [settings-final-source, E4](settings-final-source.md#e4-the-group-1-walk) |
 | E8 | Presented latency and jank: native SurfaceFrame and input-to-present timing, then a like-for-like comparison. Display-frame statistics from SurfaceFlinger are not enough. | [stage4-followup2, item 3](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-settings-results, controlled baseline](stage4-settings-results.md#controlled-baseline-timing-and-memory) |
 | E9 | Warm PSS and Perfetto on the final source, then the post-reopen baseline check. Paired PSS is below +10 MiB now, and no newer numbers exist. | [stage4-followup2, item 4](stage4-followup2.md#still-owed-before-prototype-acceptance) |
@@ -668,3 +668,7 @@ These need no device. They are listed so they are not lost.
 * E4 stays owed, narrowed by [settings-final-source, E4](settings-final-source.md#e4-the-group-1-walk).
   The group 1 walk passed on the final source, on Rust, twice, row for row as in follow-up 4's
   receipts for both renderers. Only the preference comparison is left.
+* E3 stays owed, narrowed by [settings-final-source, E3](settings-final-source.md#e3-the-final-source-pictures).
+  The capture ran on the final source, on Rust, in light, dark and font scale 2, 198 pairs. The
+  strict diff can't match on `aw_keyboard`, whose cutout moves every page 69 px, so only the
+  diff on `aw_keyboard_ssd`, or acceptance after looking at the pictures, is left.

@@ -20,10 +20,11 @@ learned words or clipboard contents.
 2. [E2: the suite](#e2-the-suite)
 3. [Three modes that fail on this AVD (E124, E125)](#three-modes-that-fail-on-this-avd-e124-e125)
 4. [Preference bytes with one renderer](#preference-bytes-with-one-renderer)
-5. [E4: the group 1 walk](#e4-the-group-1-walk)
-6. [Restoring after a reinstall on API 36 (E126)](#restoring-after-a-reinstall-on-api-36-e126)
-7. [E5: the 23 Jetpref nodes](#e5-the-23-jetpref-nodes)
-8. [The device afterwards](#the-device-afterwards)
+5. [E3: the final-source pictures](#e3-the-final-source-pictures)
+6. [E4: the group 1 walk](#e4-the-group-1-walk)
+7. [Restoring after a reinstall on API 36 (E126)](#restoring-after-a-reinstall-on-api-36-e126)
+8. [E5: the 23 Jetpref nodes](#e5-the-23-jetpref-nodes)
+9. [The device afterwards](#the-device-afterwards)
 
 ## What had to change first
 
@@ -138,6 +139,55 @@ it at once. The walks matched those above. The preference files ended at:
 when on, which follow-up 4's runs set to choose the renderer. `ui` lacks that line too, so it
 gained 73 bytes, which fits the group 2 walk's two new Typing rows. Without follow-up 4's files
 neither can be shown by key. That stays owed, as [E4](#e4-the-group-1-walk).
+
+## E3: the final-source pictures
+
+E3 owed the 51 keyboard pairs (17 pictures in each of light, dark and font scale 2) and the group 1
+gallery, with the strict diff. `settings-pictures.py --sections keyboard group-one --appearance all`
+captured them on Rust at 18:10:09–18:41:17, from follow-up 4's starting preferences, with exit
+code 0: 66 pictures per theme, the 17 and 49 of group 1, of which 14 are pages and 52 dialogs. With
+no Compose screens left, each was paired with its Compose picture from follow-up 4's final capture
+(`build/stage4-followup4/pictures-final`, on `6d379a9c`), where Rust had matched Compose 76 of 76
+in light and in dark.
+
+**The strict diff matches none of the 198 pairs**, with maximum channel errors of 207 to 247. It
+cannot match on this AVD. aw_keyboard has a display cutout, so its status bar is 132 px tall where
+aw_keyboard_ssd's, which took the reference, is 63 px. Everything below it sits 69 px lower and the
+page is cut 69 px sooner at the bottom, and the strict rule does no alignment.
+
+So the same rule (3/255 per channel, outside a one-pixel edge band) was run a second time with
+each 40-row band of the new picture moved to the vertical shift where it agrees best with the
+reference, searched within 100 rows. The status bars and the bottom 72 rows were left out. Most
+bands landed 69 to 71 rows up. The script, `aligned.py`, is with the receipts, not committed.
+
+| Theme | Pages that match | Dialogs that match | Pairs failing in one band only | Median failing pixels, pages / dialogs |
+| --- | ---: | ---: | ---: | ---: |
+| Light | 2 of 14 | 0 of 52 | 11 | 4,648 / 19,740 |
+| Dark | 2 of 14 | 0 of 52 | 11 | 4,634 / 20,553 |
+| Font 2 | 0 of 14 | 0 of 52 | 0 | 103,182 / 78,274 |
+
+* **Pages.** Home and Smartbar match in light and dark. In the three one-band pages looked at
+  (input feedback, media and the lower gestures page, light), the failing pixels are one
+  full-width line, 7 to 17 rows tall, along the edge of a row's background: once the band's text
+  is aligned, that edge is still a few rows off.
+* **Dialogs.** In light, 24,559 failing pixels are inside the dialog's own rectangle and
+  1,452,092 outside it, behind the scrim; in dark, 31,228 and 1,517,341. Inside, 4 light and 3
+  dark dialogs have none, the medians are 52 and 252, and the most is 2,529 and 3,570. Those over
+  1,000 are the five input-feedback dialogs, clipboard auto-clean, and the keyboard section's
+  dialogs 00, 01 and 02, with clipboard history size and dialog 13 in light only. In the one
+  dialog looked at, the page behind the scrim is scrolled to a different
+  offset, which a viewport 69 px shorter would explain. That it explains them all is not shown.
+* **Font 2** matches nowhere, as in follow-up 4, where Rust wraps titles that Compose ellipsizes.
+  Against follow-up 4's Rust font-2 pictures instead, home matches and the medians fall by more than
+  half (45,825 and 34,889), but the 69 px still moves every scrolled page, so this AVD cannot show the drawing
+  is unchanged at font 2 either.
+
+E3 stays owed. What would close it is the same capture on aw_keyboard_ssd, strict-diffed against
+these Compose pictures, or the lead's acceptance after looking at the pictures. All of them are in
+`/Volumes/2TB/aw-scratch/e3-pictures-1810/{light,dark,font2}/`: `rust-X.png` beside `compose-X.png`,
+with `diff-X.png` (strict) and `aligned-X.png` (aligned) showing the failing pixels in red.
+`comparison.json`, `aligned.json` and `in-dialog.json` hold the counts. The capture restored this
+AVD's baseline after it, and the verify found only the strip's state changed.
 
 ## E4: the group 1 walk
 

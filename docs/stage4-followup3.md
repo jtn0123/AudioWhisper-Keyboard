@@ -396,7 +396,8 @@ Each item names what would close it.
   [prefs-restore](prefs-restore.md), E1.)
 * **A2. Final-source pictures.** A fresh capture of the 51 keyboard pairs and the group 1
   gallery, with the strict diff. The last full capture predates the font-2 row rules and the
-  slow-scroll helper.
+  slow-scroll helper. (Captured since on Rust, the only renderer left; the strict diff is
+  still owed as E3: [settings-final-source](settings-final-source.md#e3-the-final-source-pictures).)
 * **A3. The whole instrumented suite** on the final source: ui on both renderers with
   preference-byte parity, text, death and crash. (Run since on Rust, the only renderer left:
   [settings-final-source](settings-final-source.md#e2-the-suite), E2.)
@@ -412,7 +413,8 @@ Each item names what would close it.
 * **Part B on a device.** The group 1 walk on both renderers with the walk and preference
   comparison, the group 1 gallery and its strict diff. (The walk passed since, on Rust, the only
   renderer left; the preference comparison is still owed as E4:
-  [settings-final-source](settings-final-source.md#e4-the-group-1-walk).)
+  [settings-final-source](settings-final-source.md#e4-the-group-1-walk). The gallery was
+  captured since too, and its strict diff is still owed as E3: [settings-final-source](settings-final-source.md#e3-the-final-source-pictures).)
 * **The fixed row's switch.** The Smartbar auto-expand row draws a checked, disabled switch
   with no toggle semantics, as Compose does. Its painted geometry has been checked only by
   the JVM tests, not against a Compose picture. (Checked since: it matches one,

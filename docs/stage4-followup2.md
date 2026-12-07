@@ -309,6 +309,8 @@ verified before SIGTERM. The process is confirmed absent (`device-stop.json`,
 
 1. Fresh final-source light/dark/font-2 pictures and the strict control/glyph comparison;
    resolve the measured font-instance/advance difference. Current gallery is not accepted.
+   (Captured since on Rust; the strict diff is still owed as E3:
+   [settings-final-source](settings-final-source.md#e3-the-final-source-pictures).)
 2. Final-source installed UI/text/death suite rerun after the last drawing/handle refinements;
    fix or explicitly resolve the retained Compose path's 23 unlabeled accessibility controls.
    (Run since on Rust, the only renderer left:
