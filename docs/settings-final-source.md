@@ -245,3 +245,10 @@ still owed, as P6.
 
 Each mode's restore put the app's files, the secure settings and the font scale back, and
 `settings-device-baseline.py --verify` found only the strip's state changed.
+
+At the end, the gate's debug build of `4503c0869`, whose app code is main's, was installed with
+`install-dev.sh` at 19:06:43, the keyboard was rebound as in
+[E126](#restoring-after-a-reinstall-on-api-36-e126) and the baseline restored. The verify
+again found only the strip's state changed. This app is the default keyboard and its process
+is running. The test APK stays installed, the agent-device session is closed, and the emulator
+is left running.
