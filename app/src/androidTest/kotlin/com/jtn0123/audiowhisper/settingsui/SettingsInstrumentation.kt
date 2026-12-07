@@ -133,6 +133,7 @@ class SettingsInstrumentation : Instrumentation() {
             })).put("visible_nodes", JSONArray(h.nodes().map { node ->
                 JSONObject().put("class", node.className).put("clickable", node.isClickable).put("important", node.isImportantForAccessibility).put("bounds", android.graphics.Rect().also(node::getBoundsInScreen).toShortString()).put("label", if (node.isEditable) "<editable>" else h.label(node))
             }))
+            h.noteOtherWindow(report)
             File(targetContext.filesDir, "settings-device-failure.json").writeText(report.toString(2))
             h.close()
             finish(Activity.RESULT_CANCELED, Bundle().apply { putString("settings_result", "FAIL $stage (${failure.javaClass.simpleName})") })

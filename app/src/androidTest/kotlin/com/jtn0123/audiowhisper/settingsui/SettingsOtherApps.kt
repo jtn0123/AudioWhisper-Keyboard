@@ -6,6 +6,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import org.json.JSONArray
+import org.json.JSONObject
 
 /*
  * Another app's window over settings, as the device tests that go through Android's own apps drive it: the system's
@@ -26,6 +28,44 @@ internal fun SettingsHarness.others(): List<AccessibilityNodeInfo> {
     }
     walk(root)
     return out
+}
+
+/**
+ * What the topmost app window shows when it is another app's, for a failed run's receipt: its package and title, and
+ * each visible node's class, view id, whether it is clickable, and its label (E125). A label that could name a file is
+ * given only as its length: one inside the Files app's list, or longer than [SAFE_LABEL], or with a digit or a dot.
+ */
+internal fun SettingsHarness.otherWindow(): JSONObject {
+    automation.clearCache()
+    val window = automation.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        .sortedByDescending { it.layer }.firstOrNull { it.root != null } ?: return JSONObject()
+    val root = checkNotNull(window.root)
+    if (root.packageName?.toString() == instrumentation.targetContext.packageName) return JSONObject().put("app", true)
+    fun shown(text: String, listed: Boolean) =
+        if (text.isEmpty() || !listed && text.length <= SAFE_LABEL && text.none { it.isDigit() || it == '.' }) text
+        else "<${text.length}>"
+    val nodes = JSONArray()
+    fun walk(node: AccessibilityNodeInfo?, listed: Boolean) {
+        if (node == null) return
+        val id = node.viewIdResourceName?.substringAfter(":id/")
+        val inList = listed || id == FILES_LIST
+        if (node.isVisibleToUser) {
+            nodes.put(JSONObject().put("class", node.className?.toString()?.substringAfterLast('.')).put("id", id)
+                .put("clickable", node.isClickable).put("label", shown(label(node), inList)))
+        }
+        for (i in 0 until node.childCount) walk(node.getChild(i), inList)
+    }
+    walk(root, listed = false)
+    return JSONObject().put("package", root.packageName).put("title", shown(window.title?.toString().orEmpty(), false))
+        .put("nodes", nodes)
+}
+
+/**
+ * Records [otherWindow] in a failed run's [report], once: a mode that closes another app's window after a failure
+ * records it before that, and what is on top afterwards does not replace it.
+ */
+internal fun SettingsHarness.noteOtherWindow(report: JSONObject) {
+    if (!report.has(OTHER_WINDOW)) report.put(OTHER_WINDOW, runCatching { otherWindow() }.getOrElse { JSONObject() })
 }
 
 /** Clicks [node], a button of another app's. */
@@ -87,6 +127,12 @@ private fun SettingsHarness.finger(down: Long, action: Int, x: Float, y: Float) 
     event.recycle()
 }
 
+/** The receipt's key for what another app's window showed when a run failed. */
+private const val OTHER_WINDOW = "other_window"
+/** The Files app's list of a folder's files, whose rows are named after them. */
+private const val FILES_LIST = "dir_list"
+/** The longest label a receipt gives: a control's or a window's, never a sentence. */
+private const val SAFE_LABEL = 40
 private const val TAP_MS = 60L
 private const val DRAG_STEPS = 12
 private const val FRAME_MS = 16L

@@ -39,7 +39,9 @@ through its `FileProvider`. Each step waits for what it names, then for the scre
    (`exported`). Then the extension is deleted (`made_deleted`).
 4. **The export opened from Files.** Settings is closed, and Files is opened at Downloads, where it
    must list the export (`files_lists`). A tap on that row must bring Android's *Open with*, naming
-   this app (`open_with_this_app`), and the test answers *Just once* (`opened_with`). The importer
+   this app in its title or, when another app opens the type too (Google Wallet on `aw_keyboard`),
+   listing it in a row, which the test chooses (`open_with_this_app`, E125). The test answers
+   *Just once* (`opened_with`). The importer
    must show the file's name and the extension's title, an enabled *Import*, and no *Select files*
    (`importer`). *Import* must install the extension and leave the importer (`imported`), and the
    importer's directory must be as before (`import_left_nothing`).

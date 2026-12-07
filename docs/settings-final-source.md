@@ -77,8 +77,8 @@ rest on the build with all three; the third changes only the editor walk.
 | `file-choice` | 17:58:36–17:59:48 | passed. |
 | `label-fit` | 17:59:49–18:00:13 | passed. |
 | `backup-saf` | 18:00:14–18:00:59 | passed. |
-| `entry` | 17:51:45–17:52:36, 17:54:31–17:55:18, and 18:02:19–18:03:13 with `7d189caa9` reverted | failed: E124, [below](#three-modes-that-fail-on-this-avd-e124-e125). |
-| `import` | 17:55:56–17:56:16, again 18:41:50–18:42:16 | failed: E125. |
+| `entry` | 17:51:45–17:52:36, 17:54:31–17:55:18, and 18:02:19–18:03:13 with `7d189caa9` reverted | failed: E124, [below](#three-modes-that-fail-on-this-avd-e124-e125). Passed once the test was fixed, 19:49:57–19:50:15. |
+| `import` | 17:55:56–17:56:16, again 18:41:50–18:42:16 | failed: E125. Passed once the step was fixed, 19:58:33–19:58:55. |
 | `editor-add` | 17:57:07–17:57:32, again 18:42:17–18:42:46 | failed: E125. |
 
 E2 asked for `ui`, `text`, `death` and `crash`, and those passed. The other modes of `all` ran
@@ -122,18 +122,30 @@ app's content Uri. The importer reads it through the content resolver into a wor
 own, under the cache's `importer` folder (`CacheManager.readFromUriIntoCache`), and closing
 settings empties only `backup-and-restore`.
 
-**`import`** (E125) stopped at `open_with_this_app`, after 11 steps had passed. Android's *Open
-with* came up, since the step found its button for answering just once, but no node in it was
-labelled exactly with the app's name. **`editor-add`** (E125) stopped at `picker_lists`, after 3
-steps. DocumentsUI came up and its roots button was pressed, but no node in it carried the fixture
-picker's label within the wait. The test package does provide both `GET_CONTENT` pickers
-(`query-activities` finds 2), and `file-choice` and `backup-saf`, which also go through
-DocumentsUI, passed. Both stops look like Android 16's system windows naming things differently
-from the ones the steps were written against. A look at those windows at the failing step would
-show it; the runs did not keep one.
+**`import`** (E125) stopped at `open_with_this_app`, after 11 steps had passed, and
+**`editor-add`** (E125) at `picker_lists`, after 3. Each was run again at 18:41:50–18:42:46, once
+the pictures were done, in case the host's load (E40) had stopped them, and stopped at the same
+step. So that a stop like these shows what the other window held, a failure file now has
+`other_window`: that window's package and title, and each node's class, id, whether it is
+clickable and its label. A label inside a file list, longer than 40 characters, or with a digit or
+a dot, which a file's name could be, is kept as its length only.
 
-Each of the two was run again at 18:41:50–18:42:46, once the pictures were done, in case the host's
-load (E40) had stopped them. Both stopped at the same step again.
+* **`import`'s stop is this AVD's.** The step expected the *Open with* that names the one app able
+  to open a `.flex` in its title and asks just once or always, which is what aw_keyboard_ssd shows.
+  Here Android lists two, the keyboard and Google Wallet, so it shows the list kind: titled *Open
+  with*, a row for each app, ours labelled with the app's name over the importer's, and *Just
+  once* off until a row is chosen. The step now takes either kind. It finds our row by its label's
+  first line, presses it, waits for *Just once* to be on and presses that. `import` passed all 19
+  steps at 19:58:33–19:58:55, and the baseline verified after it. It was not run on aw_keyboard_ssd
+  with the change.
+* **`editor-add`'s stop is the test's**, as the bisect on aw_keyboard_ssd found (below). Its window
+  at the stop on this AVD, at 19:59:14, shows what that bisect inferred: Google's DocumentsUI listed
+  the test package once among its roots, by the fixture picker's label, and not the wrong-type
+  picker the step wants. Its fix belongs with E32's and E113's tests and is not made here.
+
+The phone is not affected by either: both were the tests' steps. On a phone with Google Wallet,
+though, opening a `.flex` will offer Wallet beside the keyboard, so the owner picks the keyboard
+from a list instead of confirming the one app.
 
 Later the same day, on aw_keyboard_ssd, only `import`'s stop proved to be this AVD's. `entry` and
 `editor-add` fail there too, since `1a3bd19c7` and `3a1241697`, each pinned against a parent that

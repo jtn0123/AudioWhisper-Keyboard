@@ -66,6 +66,10 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
             reads()
             importFromFiles(exportMade())
             unreadable()
+        } catch (failure: Throwable) {
+            // What another app's window showed at the failed step, before it is closed below (E125).
+            h.noteOtherWindow(report)
+            throw failure
         } finally {
             // A failure names its step; what is undone here leaves that name in place.
             val failedAt = h.lastStep
@@ -157,16 +161,28 @@ internal class SettingsImportDevice(private val h: SettingsHarness) {
         see("import_left_nothing") { listed() == kept }
     }
 
-    /** Answers Android's *Open with* for this app, just once; Android may also open the importer without asking. */
+    /**
+     * Answers Android's *Open with* for this app, just once; Android may also open the importer without asking.
+     * With this app the only one for the file, Android names it in the title. With others too (Google Wallet on a
+     * Play image, E125), it lists them all under a plain title, and this app's row is chosen before *Just once* can
+     * be pressed.
+     */
     private fun openWith() {
-        val app = "Open with ${context.applicationInfo.loadLabel(context.packageManager)}"
+        val label = context.applicationInfo.loadLabel(context.packageManager).toString()
+        val app = "Open with $label"
         h.waitFor(progress("open_with")) { shows(IMPORTER) || h.others().any { h.label(it) == ONCE } }
         if (!shows(IMPORTER)) {
-            step("open_with_this_app", h.others().any { h.label(it) == app })
-            h.press(h.others().first { it.isClickable && h.label(it) == ONCE })
+            val row = h.others().firstOrNull { it.isClickable && h.label(it).substringBefore('\n') == label }
+            step("open_with_this_app", row != null || h.others().any { h.label(it) == app })
+            row?.let { h.press(it) }
+            h.waitFor(progress("open_with_once")) { shows(IMPORTER) || once() != null }
+            once()?.let { h.press(it) }
         }
         steps.put("opened_with", true)
     }
+
+    /** *Open with*'s *Just once*, once it can be pressed. */
+    private fun once() = h.others().firstOrNull { it.isClickable && it.isEnabled && h.label(it) == ONCE }
 
     /** A shared file that cannot be read: the importer says so, and the failed read keeps nothing. */
     private fun unreadable() {
