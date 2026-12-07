@@ -259,10 +259,17 @@ class SettingsInstrumentation : Instrumentation() {
             .put("accessibility_passed", violations == 0)
         h.waitFor("preference writes pending") { h.views(RustSettingsView::class.java).none { it.pendingWrites > 0 } }
         stage = "picker"
+        h.waitFor(stage) { h.focusedWindow().startsWith(targetContext.packageName + "/") }
         val priorWindows = h.automation.windows.map { it.id }.toSet()
         h.click("Switch Keyboard")
+        // Android 16 (API 36) reports its keyboard picker, the window "IME Switcher Menu", to no
+        // accessibility service, and while this screen is up the menu does not take the input focus, so
+        // Back cannot reach it; it took the focus once the screen was gone. There it is known by Window
+        // Manager's window list, and dismissed after this screen closes. The wait is waitFor's.
+        val menu = "IME Switcher Menu"
         var pickerShown = false
-        val pickerDeadline = SystemClock.uptimeMillis()+2000
+        var listedOnly = false
+        val pickerDeadline = SystemClock.uptimeMillis()+12000
         while (SystemClock.uptimeMillis()<pickerDeadline && !pickerShown) {
             pickerShown = h.automation.windows.any { window ->
                 val title = window.title?.toString().orEmpty()
@@ -270,10 +277,19 @@ class SettingsInstrumentation : Instrumentation() {
                     title.contains("inputmethod",true) || title.contains("input method",true) ||
                     title.contains("keyboard",true) || window.id !in priorWindows
             }
+            if (!pickerShown) {
+                listedOnly = h.windowListed(menu)
+                pickerShown = listedOnly
+            }
             if (!pickerShown) SystemClock.sleep(40)
         }
         report.put("system_ime_picker", pickerShown)
-        if (pickerShown) {
+        if (pickerShown && listedOnly) {
+            h.close()
+            h.waitFor(stage) { h.focusedWindow() == menu }
+            check(h.automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+            h.waitFor(stage) { !h.windowListed(menu) }
+        } else if (pickerShown) {
             val pickerWindows = h.automation.windows.map { it.id }.toSet()-priorWindows
             check(h.automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
             h.waitFor("picker did not dismiss") { h.automation.windows.none { it.id in pickerWindows } && h.find("Keyboard") != null }

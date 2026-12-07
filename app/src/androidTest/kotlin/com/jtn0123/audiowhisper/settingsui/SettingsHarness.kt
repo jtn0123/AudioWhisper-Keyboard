@@ -5,6 +5,7 @@ import android.app.UiAutomation
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.text.InputType
 import android.view.View
@@ -369,6 +370,19 @@ internal class SettingsHarness(val instrumentation: Instrumentation, explore: Bo
     }
     fun back() { main { checkNotNull((instrumentation as SettingsInstrumentation).resumedActivity ?: activity).onBackPressedDispatcher.onBackPressed() }; SystemClock.sleep(150); activity = (instrumentation as SettingsInstrumentation).resumedActivity ?: activity }
     fun close() { main { activity?.finish() }; activity = null }
+    /** dumpsys window, read here and never kept or logged, as it names other apps' windows. */
+    private fun windowDump(): String =
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("dumpsys window")).use { String(it.readBytes()) }
+    private val windowName = Regex("""Window\{\S+ u\d+ (.*?)\}""")
+    /** The window with the input focus: its title, or package/activity for an app's; empty when none has it. */
+    fun focusedWindow(): String {
+        val line = windowDump().lineSequence().firstOrNull { it.trimStart().startsWith("mCurrentFocus=") } ?: return ""
+        return windowName.find(line)?.groupValues?.get(1).orEmpty()
+    }
+    /** Whether Window Manager lists a window with this title, focused or not. */
+    fun windowListed(title: String): Boolean = windowDump().lineSequence().any { line ->
+        line.trimStart().startsWith("Window #") && windowName.find(line)?.groupValues?.get(1) == title
+    }
     fun progress(value: Float, slot: Int = 0) {
         val slider = nodes().filter { it.rangeInfo != null }[slot]
         check(slider.performAction(Node.AccessibilityAction.ACTION_SET_PROGRESS.id,
