@@ -664,6 +664,15 @@ shrinks onto two. One too wide even at 75% is cut exactly as before. The overflo
 panel's own layout and raster, puts each name's ink as far from both sides of its tile. The
 centring tests fail with the alignment set after the break.
 
+On emulator-5558 on 2026-12-06 the dev build (APK `3d95ecd88232`) drew both grids by this
+rule. In the overflow and in the editor every name sits centred under its icon. The names of
+two words that the E122 screenshots showed cut or overrunning wrap between their words onto
+two lines, and no name breaks inside a word. In the editor a one-word name too wide for its
+cell shrinks onto one line, and the hyphenated one breaks at its hyphen. The one name of four
+words fits two lines in the overflow's wider tiles; in the editor it cannot even at 75%, so
+there it is cut to an ellipsis on its second line as before. The screenshots are in `/Volumes/2TB/aw-scratch/e124-grids-1620/`: `overflow.png`,
+then `overflow-3.png` and `overflow-4.png` scrolled down a row each, and `edit.png`.
+
 ### A theme's own fonts (2026-11-23)
 
 A theme's `@font` rules now reach the renderer. Kotlin lists each rule's `src` URI and the
