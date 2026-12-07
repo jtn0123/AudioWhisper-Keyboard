@@ -336,3 +336,11 @@ At the end, the gate's debug build of `4503c0869`, whose app code is main's, was
 again found only the strip's state changed. This app is the default keyboard and its process
 is running. The test APK stays installed, the agent-device session is closed, and the emulator
 is left running.
+
+After E124, E125's `import`, E126 and E4, with this branch rebased onto main `2238e57c9`,
+`entry` (25 of 25 cases) and `import` (19 of 19 steps) passed again on its build at
+20:36:11–20:36:48, each with a clean verify. The keyboard is the settings fixture debug build that
+`install-dev.sh` installed at 19:57:56 for E126, whose app code is main's. The test APK was
+uninstalled at 20:39:31, after which the baseline verified, this app is the default keyboard with
+its process running, and TalkBack is off. agent-device was not opened for any of this, and the
+emulator is left running.
