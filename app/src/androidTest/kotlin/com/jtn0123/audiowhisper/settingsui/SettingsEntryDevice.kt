@@ -38,15 +38,15 @@ internal class SettingsEntryDevice(private val h: SettingsHarness) {
     private val failures = mutableListOf<String>()
     private var sent = 0
     private lateinit var file: Uri
+    /** Where the app's FileProvider serves the fixture from, a folder closing settings empties (BackupWork.closed). */
+    private val document = File(context.cacheDir, "backup-and-restore/aw-entry.flex")
 
     fun run(report: JSONObject) {
         h.awaitPreferences()
         val setUp = prefs.internal.isImeSetUp.get()
         val notifications = prefs.internal.notificationPermissionState.get()
-        val document = File(context.cacheDir, "backup-and-restore/aw-entry.flex")
         try {
-            checkNotNull(document.parentFile).mkdirs()
-            document.writeBytes(FIXTURE.toByteArray())
+            writeFixture()
             file = FileProvider.getUriForFile(context, "${context.packageName}.provider.file", document)
             setUp(true, NotificationPermissionState.GRANTED)
             fresh()
@@ -152,8 +152,16 @@ internal class SettingsEntryDevice(private val h: SettingsHarness) {
     private fun send(intent: Intent, from: Activity?): Int {
         val mark = ++sent
         intent.putExtra(MARK, mark)
+        // Each finish closed settings, which deletes the fixture's folder with Restore's copies in it
+        // (BackupWork.closed), so the fixture is written again just before an intent hands it over (E124).
+        if (intent.data == file || intent.hasExtra(Intent.EXTRA_STREAM)) writeFixture()
         h.main { (from ?: context).startActivity(intent) }
         return mark
+    }
+
+    private fun writeFixture() {
+        checkNotNull(document.parentFile).mkdirs()
+        document.writeBytes(FIXTURE.toByteArray())
     }
 
     /** Back from the open activity's top screen, as the system's Back does. */

@@ -104,7 +104,23 @@ plain route, which Rust sets when the read fails, the import is lost, or no file
 21 cases passed. Our process logged no exception. Android logged `Bundle` class-cast warnings
 about `EXTRA_STREAM` from `system_server`, which are its own. A third run on a build with
 `7d189caa9` reverted, the newest change to the settings file work, failed the same way, so it is
-not that. The cause is still open.
+not that.
+
+The cause was the test, as the bisect on aw_keyboard_ssd also found
+([settings-final-source-ssd](settings-final-source-ssd.md#two-of-the-three-modes-are-regressions-e124-e125)). Its `.flex` is one of the
+app's own files, in the cache's `backup-and-restore` folder, which with `gifs` is all the app's
+FileProvider serves. Since `1a3bd19c7`, settings empties that folder when it closes for good
+(`BackupWork.closed`, from `FlorisAppActivity.onDestroy`), and the cases before each `.flex` one
+close it. So the file was gone when the intent came, the read failed, and Rust took the plain
+route, as it should for a file it cannot read. The extras were never the problem: the opened and
+the shared cases failed alike, and both reach the same read. The test now writes the fixture
+again just before an intent hands it over (`SettingsEntryDevice.send`). With that, `entry` passed
+all 25 cases on emulator-5558 at 19:49:57–19:50:15, and the baseline verified after it.
+
+The phone is not affected. A `.flex` opened from Files or shared from another app comes as that
+app's content Uri. The importer reads it through the content resolver into a workspace of its
+own, under the cache's `importer` folder (`CacheManager.readFromUriIntoCache`), and closing
+settings empties only `backup-and-restore`.
 
 **`import`** (E125) stopped at `open_with_this_app`, after 11 steps had passed. Android's *Open
 with* came up, since the step found its button for answering just once, but no node in it was
