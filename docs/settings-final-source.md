@@ -20,9 +20,10 @@ learned words or clipboard contents.
 2. [E2: the suite](#e2-the-suite)
 3. [Three modes that fail on this AVD (E124, E125)](#three-modes-that-fail-on-this-avd-e124-e125)
 4. [Preference bytes with one renderer](#preference-bytes-with-one-renderer)
-5. [Restoring after a reinstall on API 36 (E126)](#restoring-after-a-reinstall-on-api-36-e126)
-6. [E5: the 23 Jetpref nodes](#e5-the-23-jetpref-nodes)
-7. [The device afterwards](#the-device-afterwards)
+5. [E4: the group 1 walk](#e4-the-group-1-walk)
+6. [Restoring after a reinstall on API 36 (E126)](#restoring-after-a-reinstall-on-api-36-e126)
+7. [E5: the 23 Jetpref nodes](#e5-the-23-jetpref-nodes)
+8. [The device afterwards](#the-device-afterwards)
 
 ## What had to change first
 
@@ -136,7 +137,20 @@ it at once. The walks matched those above. The preference files ended at:
 `text` is 38 bytes shorter, exactly the length of the line the removed Rust settings switch took
 when on, which follow-up 4's runs set to choose the renderer. `ui` lacks that line too, so it
 gained 73 bytes, which fits the group 2 walk's two new Typing rows. Without follow-up 4's files
-neither can be shown by key. That stays owed, as E4.
+neither can be shown by key. That stays owed, as [E4](#e4-the-group-1-walk).
+
+## E4: the group 1 walk
+
+Part B owed the group 1 walk on both renderers, with the walk and preference comparison. The walk
+runs inside `ui`, so it ran twice on Rust: in E2's run from this AVD's baseline, and from follow-up
+4's start at 18:06:14–18:09:23. Both times it exercised the same rows, entry for entry and in the
+same order, as follow-up 4's receipt for Compose and for Rust: input feedback 17, Smartbar 7,
+gestures 20, clipboard 24, media 13, with none never enabled. The vibrator facts were the same: a
+vibrator with amplitude control, and the duration and strength rows enabled.
+
+The preference comparison is [above](#preference-bytes-with-one-renderer). With one renderer it
+can only be made against follow-up 4's files, and `ui`'s 73 bytes are not shown by key, so E4 stays
+owed for that alone.
 
 ## Restoring after a reinstall on API 36 (E126)
 
