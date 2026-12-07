@@ -412,7 +412,7 @@ Each item names what would close it.
   through UiAutomation, which is not TalkBack.
 * **Part B on a device.** The group 1 walk on both renderers with the walk and preference
   comparison, the group 1 gallery and its strict diff. (The walk passed since, on Rust, the only
-  renderer left; the preference comparison is still owed as E4:
+  renderer left; the preference comparison closed as E4:
   [settings-final-source](settings-final-source.md#e4-the-group-1-walk). The gallery was
   captured since too, and its strict diff is still owed as E3: [settings-final-source](settings-final-source.md#e3-the-final-source-pictures).)
 * **The fixed row's switch.** The Smartbar auto-expand row draws a checked, disabled switch

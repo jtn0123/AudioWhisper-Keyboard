@@ -117,6 +117,7 @@ class SettingsInstrumentation : Instrumentation() {
                 SystemClock.sleep(200)
                 val bytes = File(targetContext.dataDir, "jetpref_datastore/florisboard-app-prefs.jetpref").readBytes()
                 report.put("preference_bytes", bytes.size).put("preference_sha256", digest(bytes))
+                    .put("preference_lines", lines(bytes))
             }
             report.put("passed", true)
             File(targetContext.filesDir, "settings-device-${stage}.json").writeText(report.toString(2))
@@ -300,6 +301,7 @@ class SettingsInstrumentation : Instrumentation() {
         SystemClock.sleep(200)
         val bytes = File(targetContext.dataDir, "jetpref_datastore/florisboard-app-prefs.jetpref").readBytes()
         report.put("preference_bytes", bytes.size).put("preference_sha256", digest(bytes))
+            .put("preference_lines", lines(bytes))
         stage = "ui"
     }
     /** Every audit item's violations, summed. */
@@ -342,5 +344,21 @@ class SettingsInstrumentation : Instrumentation() {
         /** In the app's files: crash mode's library failure, asked for (see newApplication). */
         const val LOAD_FAILURE = "settings-load-failure"
         fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+        /**
+         * A preference file's lines, each as its key and its length in bytes with its line break, never its value:
+         * what a walk changed can be named by key against another run's file of a different size (E4).
+         */
+        fun lines(bytes: ByteArray): JSONArray {
+            val lines = String(bytes).split('\n')
+            val out = JSONArray()
+            lines.forEachIndexed { i, line ->
+                val broken = i < lines.lastIndex
+                val key = line.split(';', limit = 3).getOrElse(1) { "" }
+                val bytes = line.toByteArray().size + if (broken) 1 else 0
+                if (line.isNotEmpty() || broken) out.put(JSONArray().put(key).put(bytes))
+            }
+            return out
+        }
     }
 }

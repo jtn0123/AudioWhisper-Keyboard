@@ -170,8 +170,8 @@ it at once. The walks matched those above. The preference files ended at:
 
 `text` is 38 bytes shorter, exactly the length of the line the removed Rust settings switch took
 when on, which follow-up 4's runs set to choose the renderer. `ui` lacks that line too, so it
-gained 73 bytes, which fits the group 2 walk's two new Typing rows. Without follow-up 4's files
-neither can be shown by key. That stays owed, as [E4](#e4-the-group-1-walk).
+gained 73 bytes, which fits the group 2 walk's two new Typing rows. Follow-up 4's files are gone,
+so the 38 bytes cannot be shown by key; the 73 are, [in E4](#e4-the-group-1-walk).
 
 ## E3: the final-source pictures
 
@@ -237,8 +237,42 @@ gestures 20, clipboard 24, media 13, with none never enabled. The vibrator facts
 vibrator with amplitude control, and the duration and strength rows enabled.
 
 The preference comparison is [above](#preference-bytes-with-one-renderer). With one renderer it
-can only be made against follow-up 4's files, and `ui`'s 73 bytes are not shown by key, so E4 stays
-owed for that alone.
+can only be made against follow-up 4's sizes, so `ui`'s receipt now keeps its end file's lines as
+`preference_lines`: each line's key and its length in bytes with its line break, never its value.
+Run from follow-up 4's start at 20:23:45–20:26:29, `ui` passed with the same group 1 walk, and its
+file ended at 5324 bytes in 123 lines, as at 18:06.
+
+| Lines | Bytes |
+|---|---:|
+| `correction__auto_correct` (*autocorrect*, new in Typing) | 40 |
+| `suggestion__learn_tap_aim` (*learn tap aim*, new in Typing) | 33 |
+| The other 121 | 5251 |
+
+5251 is follow-up 4's 5289 less the 38 of the removed renderer line. All 16 of the start file's keys
+are still there, and no key appears twice. So the two new Typing rows make up the 73 bytes, and
+E4 is closed.
+
+Three things came up on the way:
+
+* **The start's restore.** At 19:59 and 20:13 the run stopped before the walk. At 20:13, the one
+  compared by key, the restored file differed in
+  `smartbar__shared_actions_expand_with_animation`. The keyboard writes it at each start, as it
+  does `smartbar__shared_actions_expanded`, and follow-up 4's start holds the value the strip
+  leaves once drawn. The 18:06 run passed only because the keyboard's write came after the check.
+  The check now leaves out that key too
+  ([settings-device-runs](settings-device-runs.md#the-restore-check-and-the-strips-state)).
+* **Two stops at the keyboard picker.** The runs at 19:51:02–19:53:52 and 20:19:55–20:22:44
+  walked all 102 screens and then stopped at the last step: the keyboard picker had not closed
+  within the wait after Back. Each time the picker's window was focused and settings' was gone, so
+  the Back most likely reached settings before the picker took the focus. Each run's own clean-up
+  restore then found the keyboard's process not started (*The original IME did not start*), and
+  the baseline verified after the restore that followed. Host load was about 12 to 15 at the
+  second. The step passed at 17:39, 18:06 and 20:23, so 3 of the 5 `ui` runs on this AVD that
+  reached it. That is owed as E127.
+* **The digest.** The end file's digest differs from the 18:06 run's, at the same size. The
+  installed build differs between the two, and `internal__version_last_use`, which holds the
+  build's version, is one of the two start lines whose length changed, so it is the likely line.
+  18:06 kept no lines to show it.
 
 ## Restoring after a reinstall on API 36 (E126)
 
