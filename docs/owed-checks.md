@@ -70,7 +70,6 @@ row says so.
 
 | # | What | Owed by |
 |---|---|---|
-| E2 | The whole instrumented suite on the final source: `ui` on both renderers with preference-byte parity, `text`, `death` and `crash`. The retained Compose path has 23 unlabeled controls to fix or explain. | [stage4-followup2, item 2](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A3](stage4-followup3.md#still-owed) |
 | E3 | Final-source pictures: the 51 keyboard pairs and the group 1 gallery in light, dark and font scale 2, with the strict diff. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed) |
 | E4 | Part B: the group 1 walk on both renderers, with the walk and preference comparison. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
 | E5 | The 23 Jetpref nodes. The classification has not run on a device, and fixing them needs a Jetpref fork. | [stage4-followup3, A4](stage4-followup3.md#still-owed) |
@@ -87,6 +86,9 @@ row says so.
 | E71 | A Rust settings field with TalkBack heard and with Switch Access. Since the E33 fix an edit node reports input focus and takes `ACTION_FOCUS`, `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` as an `EditText` does, and agent-device's `fill` works on Select language's search with TalkBack on and bound. Since E100's fix the field taking focus by a tap is announced as editing, and typing into it is echoed ([settings-field-announce, device](settings-field-announce.md#device)). Still not checked: the field reached by exploring and a double tap, which needs real touch (E13); TalkBack's editing options there, which need its menu gesture; and that Switch Access can focus the field and type into it. That needs a switch that is an input device: agent-device's keys are injected, skip the accessibility input filter and never reach Switch Access ([settings-owed, Switch Access](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33)). | [settings-owed, E33](settings-owed.md#edit-nodes-take-accessibility-actions-as-an-edittext-does-e33) |
 | E101 | Inline autofill chips missing at the keyboard's first show on the Compose root, with E52's fixture autofill service. Main's build, whose Compose root this branch shares, missed on 2 of 58 shows on emulator-5556 on 2026-12-06, both in a run whose system log was not read. On 30 opens whose log was read the keyboard asked before the service answered and drew the 8 it was sent, and 48 shows in such runs had no miss. Owed: a miss with the log read, to tell a request made late from 8 sent and dropped. Also: on the first open after `am instrument` restarted the keyboard's process, the keyboard did not show within 15 s in 2 of 4 runs; whether a cold start does that without the restart was not tried. | [phase3-view-root, the first show again](phase3-view-root.md#inline-chips-at-the-first-show-e101-2026-12-06) |
 | E123 | Early stops in the `editor` and `input` suites. Three causes are found and fixed: a dropped tap on the renderer switch (the harness now reads the switch's own state), keys built from a field start's half-done state (the caps wait), and a probe digest that missed composing-span changes. With all three fixes, 10 `editor` runs and one `input` run passed on emulator-5558. Owed: the one word-delete stop, which did not come back in 19 runs; a stop that keeps the probe's `edits.json` would show how much the hold removed. | [editor-early-stops](editor-early-stops.md) |
+| E124 | `entry`'s four `.flex` cases on `aw_keyboard` (emulator-5558, API 36). Each wants the importer on its route with `uuid=` and sees its plain route, in two runs and in a third with `7d189caa9` reverted. The other 21 cases pass, and all passed on `aw_keyboard_ssd` for E43. Owed: which way to the plain route the importer takes (a failed read, a lost import or no file opened), then why on this AVD. | [settings-final-source, three modes](settings-final-source.md#three-modes-that-fail-on-this-avd-e124-e125) |
+| E125 | `import`'s *Open with* step and `editor-add`'s picker roots on `aw_keyboard` (API 36), twice each. Android's *Open with* comes up but no node in it is labelled exactly with the app's name; DocumentsUI's roots open but no node carries the fixture picker's label. Both passed on `aw_keyboard_ssd` (E37, E113), and `file-choice` and `backup-saf`, which also use DocumentsUI, pass here. Owed: what those windows show at each failing step, then steps that find it there. | [settings-final-source, three modes](settings-final-source.md#three-modes-that-fail-on-this-avd-e124-e125) |
+| E126 | `settings-device-baseline.py --restore` after an APK is reinstalled on `aw_keyboard` (API 36) fails with *The original keyboard did not start*: `ime set` to the IME already selected does not bind it again. Opening settings once with agent-device, `ime set` and restoring again works. Owed: a restore that starts the app's process itself. | [settings-final-source, restoring after a reinstall](settings-final-source.md#restoring-after-a-reinstall-on-api-36-e126) |
 
 ## Not device checks, but still owed
 
@@ -113,7 +115,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 17 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 19 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -652,3 +654,9 @@ These need no device. They are listed so they are not lost.
   recording was needed. Right after a run the restored rows sit at the file's end, and the app's
   own `smartbar__shared_actions_expand_with_animation` can differ until the smartbar draws. The
   literal logcat scan's 25 lines are five `am instrument` starts, with no crash line.
+* E2 is closed by [settings-final-source, E2](settings-final-source.md#e2-the-suite), on
+  emulator-5558 (`aw_keyboard`). On the final source `ui`, `text`, `death` and `crash` passed on
+  Rust, the only settings renderer since compose-removal step 12, so preference-byte parity between
+  renderers has nothing left to compare. The closest check, against follow-up 4's files from its
+  start, is E4's. The rest of `all` ran too: `entry`, `import` and `editor-add` fail on this AVD, as E124 and E125.
+  The retained Compose path's 23 unlabeled controls are E5's.

@@ -398,7 +398,8 @@ Each item names what would close it.
   gallery, with the strict diff. The last full capture predates the font-2 row rules and the
   slow-scroll helper.
 * **A3. The whole instrumented suite** on the final source: ui on both renderers with
-  preference-byte parity, text, death and crash.
+  preference-byte parity, text, death and crash. (Run since on Rust, the only renderer left:
+  [settings-final-source](settings-final-source.md#e2-the-suite), E2.)
 * **A4. The 23 Jetpref nodes.** They are named and owed by design, but the classification
   has not run on a device yet. Fixing them needs a Jetpref fork.
 * **A5. Phone numbers.** The presenter breakdown (buffer wait, lock, copy, apply) on a device

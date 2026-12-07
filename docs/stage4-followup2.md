@@ -311,6 +311,8 @@ verified before SIGTERM. The process is confirmed absent (`device-stop.json`,
    resolve the measured font-instance/advance difference. Current gallery is not accepted.
 2. Final-source installed UI/text/death suite rerun after the last drawing/handle refinements;
    fix or explicitly resolve the retained Compose path's 23 unlabeled accessibility controls.
+   (Run since on Rust, the only renderer left:
+   [settings-final-source](settings-final-source.md#e2-the-suite), E2.)
 3. Native app SurfaceFrame/input-to-present observability, then a like-for-like presented
    latency/jank comparison. SF display-frame statistics are insufficient.
 4. Final-source warm PSS/Perfetto refresh and post-reopen complete baseline verification.

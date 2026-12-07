@@ -1,0 +1,151 @@
+# Settings on the final source (E2 to E5)
+
+2026-12-06. Branch `fix/e123-harness-waits`, from main `4d038f9b1`. E2 to E5 owed the settings
+device suite, the pictures, the group 1 walk and the Jetpref nodes on the final source. The app's
+code is main's: the branch changes only the instrumented harness, the runner scripts and their
+tests ([what had to change first](#what-had-to-change-first)). Everything ran on emulator-5558
+(`aw_keyboard`, Android 16, API 36, 1080×2400 at 420 dpi), muted, under the Gradle lock, at host
+load averages of about 18 to 48 on 18 cores with another session's emulator up.
+
+The Compose settings screens are gone ([compose-removal](compose-removal.md), steps 2 to 12), so
+"both renderers" now means Rust alone. The last run on both was
+[stage4-followup4, Part 1](stage4-followup4.md#part-1-the-device-suite-and-the-gallery), on
+`6d379a9c`; its receipts are the reference here.
+
+Receipts are under ignored `/Volumes/2TB/aw-scratch/`: `e2-suite-1701/` for the suite and
+`e2-parity-f4start/` for the run from follow-up 4's start. None holds typed text, field text,
+learned words or clipboard contents.
+
+1. [What had to change first](#what-had-to-change-first)
+2. [E2: the suite](#e2-the-suite)
+3. [Three modes that fail on this AVD (E124, E125)](#three-modes-that-fail-on-this-avd-e124-e125)
+4. [Preference bytes with one renderer](#preference-bytes-with-one-renderer)
+5. [Restoring after a reinstall on API 36 (E126)](#restoring-after-a-reinstall-on-api-36-e126)
+6. [The device afterwards](#the-device-afterwards)
+
+## What had to change first
+
+None of these is in the app.
+
+* **The AVD** (`414603f82`). `settings-device-baseline.py` has recorded `aw_keyboard` as well as
+  `aw_keyboard_ssd` since it began recording the AVD, but the settings runners still refused
+  anything but `aw_keyboard_ssd`. `SettingsDevice` now takes the AVD its baseline records, and
+  `aw_keyboard_ssd` for a baseline that records none; `settings-device-tests.py`,
+  `settings-pictures.py` and the wrapper follow it. emulator-5554 is still refused first.
+  `test_settings_ui.py` gains six cases and now runs in the gate as `testSettingsUi`.
+* **Android 16's keyboard picker** (`ebb7e8d91`). The `ui` walk's last step asks for the keyboard
+  picker and checks it appears. On this AVD it never passed, and it left the picker up, so the
+  cleanup then failed with *The original IME did not start*. API 36 shows the picker as the window
+  *IME Switcher Menu*, which no accessibility service is told of. While the settings screen is up
+  the menu does not take the input focus either: a window list sampled every half second beside
+  one run had it on screen for 12 s with the focus on the screen throughout, and it took the focus
+  only once the screen was gone. The walk now also looks for the menu in Window Manager's window
+  list, read inside the test and never kept or logged. When only that shows it, the screen is
+  closed first, then Back dismisses the menu, and the walk waits until the window is gone.
+* **The editor walk's saved-state version** (`6dc598aaf`). `SettingsEditorDevice` reads Rust's
+  saved settings state by slot and pinned its version at 6, while `render_settings_state.rs`
+  writes 11. The slots it reads are unchanged, so only the pin was stale, and `text` failed at its
+  first check. Only a device run checked the pin; a host test in `test_settings_ui.py` now reads
+  both files and fails when they disagree. It failed against the old pin.
+
+The emulator's clock runs 11.1 s behind the host's. Logcat times here are converted to the host's.
+
+## E2: the suite
+
+The fixture build (`./gradlew -PsettingsFixture=true assembleDebug assembleDebugAndroidTest`) was
+installed with `scripts/install-dev.sh` and the test APK with `adb install -r -t`. Each mode was its
+own run of `scripts/settings-device-tests.py BASELINE MODE` under the lock, followed by
+`settings-device-baseline.py --verify`. `ui` ran on the build with the first two fixes, and the
+rest on the build with all three; the third changes only the editor walk.
+
+| Mode | Host time | Result |
+|---|---|---|
+| `ui` | 17:39:08–17:41:44 | passed. 102 audit checkpoints (follow-up 4's Rust run had 94: 93 the same, 9 new, 1 gone) and 1015 audited nodes, 0 violations, 0 known defects; 12 home routes; the keyboard picker presented; preference file 5438 bytes. |
+| group 1 walk | (in `ui`) | Rows exercised: input feedback 17, Smartbar 7, gestures 20, clipboard 24, media 13; none never enabled; the vibrator facts match. The same rows in the same order as follow-up 4's receipt for each renderer. |
+| group 2 walk | (in `ui`) | Rows exercised: Typing 17, user dictionaries 4, physical keyboard 1, About 6, Dictation 1. Typing has two rows follow-up 4 did not, both added since: *learn tap aim* (a switch) and *autocorrect* (a dialog). About's changelog row names the build's commit, so its link differs. |
+| `text` | 17:46:21–17:46:34 | passed. 18 InputConnection operations, 2 selection handles, handle drag, recreate mid-composition. The dictation vocabulary field took 9 operations, is multi-line and was restored. Follow-up 4's Rust run had the same counts. |
+| `death` | 17:46:34–17:46:47 | passed. New pid, bundle restored. |
+| `crash` | 17:46:48–17:47:11 | passed, light and dark. Native-load failure, sanitized copy details, clipboard restored, IME fallback notice, 3 show/hide cycles, spell checker inert. |
+| `metrics` | 17:48:25–17:48:36 | passed. |
+| `other-theme` | 17:48:37–17:51:44 | passed. |
+| `extensions` | 17:55:26–17:55:56 | passed. |
+| `editor` | 17:56:41–17:57:07 | passed. |
+| `setup` | 17:58:02–17:58:35 | passed. |
+| `file-choice` | 17:58:36–17:59:48 | passed. |
+| `label-fit` | 17:59:49–18:00:13 | passed. |
+| `backup-saf` | 18:00:14–18:00:59 | passed. |
+| `entry` | 17:51:45–17:52:36, 17:54:31–17:55:18, and 18:02:19–18:03:13 with `7d189caa9` reverted | failed: E124, [below](#three-modes-that-fail-on-this-avd-e124-e125). |
+| `import` | 17:55:56–17:56:16, again 18:41:50–18:42:16 | failed: E125. |
+| `editor-add` | 17:57:07–17:57:32, again 18:42:17–18:42:46 | failed: E125. |
+
+E2 asked for `ui`, `text`, `death` and `crash`, and those passed. The other modes of `all` ran
+too, one at a time, because `all` stops at its first failure. E2 also owed the retained Compose
+path's 23 unlabeled controls; they are E5's.
+
+Of the 19 verifies after a mode, 7 passed and 12 failed with *Baseline mismatch: files*. The file
+diff after 11 of those found one changed key, `smartbar__shared_actions_expanded`, and no other
+difference; after `crash` it printed nothing. That is the keyboard's own state, which it writes
+from what the strip shows each time it starts, and the suite's own check leaves it out
+([settings-device-runs](settings-device-runs.md#the-restore-check-and-the-strips-state)).
+
+## Three modes that fail on this AVD (E124, E125)
+
+All three passed on emulator-5556 (`aw_keyboard_ssd`, also Android 16) when they were written:
+`entry` for E43, `import` for E37 and `editor-add` for E113.
+
+**`entry`** (E124) failed the same four cases in each of two runs: a `.flex` opened and a `.flex`
+shared, fresh and later. Each wants the importer on its route with `uuid=`, which it takes once it
+has read the file into a workspace
+([settings-entry-device](settings-entry-device.md#how-a-case-is-judged)). Each saw the importer's
+plain route, which Rust sets when the read fails, the import is lost, or no file opened. The other
+21 cases passed. Our process logged no exception. Android logged `Bundle` class-cast warnings
+about `EXTRA_STREAM` from `system_server`, which are its own. A third run on a build with
+`7d189caa9` reverted, the newest change to the settings file work, failed the same way, so it is
+not that. The cause is still open.
+
+**`import`** (E125) stopped at `open_with_this_app`, after 11 steps had passed. Android's *Open
+with* came up, since the step found its button for answering just once, but no node in it was
+labelled exactly with the app's name. **`editor-add`** (E125) stopped at `picker_lists`, after 3
+steps. DocumentsUI came up and its roots button was pressed, but no node in it carried the fixture
+picker's label within the wait. The test package does provide both `GET_CONTENT` pickers
+(`query-activities` finds 2), and `file-choice` and `backup-saf`, which also go through
+DocumentsUI, passed. Both stops look like Android 16's system windows naming things differently
+from the ones the steps were written against. A look at those windows at the failing step would
+show it; the runs did not keep one.
+
+Each of the two was run again at 18:41:50–18:42:46, once the pictures were done, in case the host's
+load (E40) had stopped them. Both stopped at the same step again.
+
+## Preference bytes with one renderer
+
+Follow-up 4 compared the preference file the Compose run left with the Rust run's, from the same
+start, and they were byte-identical. With one renderer there is nothing to compare at the same
+time, and follow-up 4 kept only each file's size and digest.
+
+So `ui` and `text` ran again at 18:06:14–18:09:40 from follow-up 4's own start: its starting
+preference file, 647 bytes. The app writes the same lines in a different order now, so the file
+was put in today's order first; an exact restore of the old order fails, because the app rewrites
+it at once. The walks matched those above. The preference files ended at:
+
+| Mode | Follow-up 4 (both renderers) | Now |
+|---|---:|---:|
+| `ui` | 5289 bytes | 5324 bytes |
+| `text` | 714 bytes | 676 bytes |
+
+`text` is 38 bytes shorter, exactly the length of the line the removed Rust settings switch took
+when on, which follow-up 4's runs set to choose the renderer. `ui` lacks that line too, so it
+gained 73 bytes, which fits the group 2 walk's two new Typing rows. Without follow-up 4's files
+neither can be shown by key. That stays owed, as E4.
+
+## Restoring after a reinstall on API 36 (E126)
+
+After an APK is reinstalled, `settings-device-baseline.py --restore` fails on this AVD with *The
+original keyboard did not start*. `ime set` to the IME already selected does not bind it again, and
+nothing starts the app's process. Opening the settings screen once with agent-device, `ime set`,
+closing agent-device and restoring again worked each of the four times. A restore that starts the
+process itself when its pid does not appear would remove that step; it is not built.
+
+## The device afterwards
+
+Each mode's restore put the app's files, the secure settings and the font scale back, and
+`settings-device-baseline.py --verify` found only the strip's state changed.
