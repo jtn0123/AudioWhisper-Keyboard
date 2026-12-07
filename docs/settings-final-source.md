@@ -119,6 +119,11 @@ show it; the runs did not keep one.
 Each of the two was run again at 18:41:50–18:42:46, once the pictures were done, in case the host's
 load (E40) had stopped them. Both stopped at the same step again.
 
+Later the same day, on aw_keyboard_ssd, only `import`'s stop proved to be this AVD's. `entry` and
+`editor-add` fail there too, since `1a3bd19c7` and `3a1241697`, each pinned against a parent that
+passes, as [settings-final-source-ssd](settings-final-source-ssd.md) records
+[there](settings-final-source-ssd.md#two-of-the-three-modes-are-regressions-e124-e125).
+
 ## Preference bytes with one renderer
 
 Follow-up 4 compared the preference file the Compose run left with the Rust run's, from the same
