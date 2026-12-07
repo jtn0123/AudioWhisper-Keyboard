@@ -194,6 +194,11 @@ with `diff-X.png` (strict) and `aligned-X.png` (aligned) showing the failing pix
 `comparison.json`, `aligned.json` and `in-dialog.json` hold the counts. The capture restored this
 AVD's baseline after it, and the verify found only the strip's state changed.
 
+The same capture on aw_keyboard_ssd later that day matched none either: its status bar had become
+74 px, not follow-up 4's 63. Row by row it narrows to that bar, a changed default and a renamed
+row on the keyboard pages, and the dialogs' half-pixel move
+([settings-final-source-ssd, E3](settings-final-source-ssd.md#e3-the-pictures-on-aw_keyboard_ssd)).
+
 ## E4: the group 1 walk
 
 Part B owed the group 1 walk on both renderers, with the walk and preference comparison. The walk
