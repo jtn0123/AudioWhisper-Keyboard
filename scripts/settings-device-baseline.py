@@ -23,7 +23,10 @@ for, and so is any serial but emulator-PORT: a network serial could reach it und
                         stream is not muted. Changes nothing, so it can't fix a difference.
   SERIAL DIR --restore  put back whatever differs from DIR, mute every stream, then check as
                         --verify does. Leave any text field first: the app is stopped when its
-                        files are put back.
+                        files are put back. After the app is installed again, Android 16 may
+                        start no keyboard until the app has run once (E126), so when the
+                        keyboard's process does not appear, the app is opened once and sent
+                        home, and its files and the keyboard are put back again.
 """
 import argparse
 import hashlib
@@ -32,6 +35,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import time
 
 PKG = 'com.jtn0123.audiowhisper.keyboard'
@@ -169,13 +173,42 @@ def verify(device, original):
     return 'Baseline verified'
 
 
-def wait(check, message, timeout):
+def waited(check, timeout):
     until = time.monotonic() + timeout
     while time.monotonic() < until:
         if check():
-            return
+            return True
         time.sleep(.2)
-    raise RuntimeError(message)
+    return False
+
+
+def wait(check, message, timeout):
+    if not waited(check, timeout):
+        raise RuntimeError(message)
+
+
+# The app's launcher entry, opened as the launcher opens it, by its component, then the home screen. An intent
+# naming only the package resolves to nothing: a launcher entry's filter has no DEFAULT category.
+LAUNCHER = 'dev.patrickgold.florisboard.SettingsLauncherAlias'
+LAUNCH = ('am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
+          '-n', PKG + '/' + LAUNCHER)
+HOME = ('am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.HOME')
+
+
+def start_keyboard(device, original, directory):
+    """Waits for the keyboard's process once it is set. After its APK is installed again, Android 16
+    (API 36) may start no keyboard until the app has run once, and setting the keyboard it already
+    has changes nothing (E126). So when the process does not appear, the app is opened once and sent
+    home, which is what it took by hand; then its files are put back again, as opening it can
+    write them, and the keyboard is set again."""
+    if waited(device.pid, timeout=12):
+        return
+    print('The keyboard did not start, so the app is opened once to start it (E126).', file=sys.stderr)
+    device.shell(*LAUNCH)
+    device.shell(*HOME)
+    restore_files(device, original, directory)
+    device.shell('ime', 'set', IME)
+    wait(device.pid, 'The original keyboard did not start, even after the app was opened once', timeout=12)
 
 
 def restore_settings(device, original):
@@ -234,7 +267,7 @@ def restore(device, directory, original):
     ime = original['secure']['default_input_method']
     device.shell('ime', 'set', ime)
     if ime == IME:
-        wait(device.pid, 'The original keyboard did not start', timeout=12)
+        start_keyboard(device, original, directory)
     def settled():
         before = [device.read(path) for path in FILES]
         time.sleep(1.5)

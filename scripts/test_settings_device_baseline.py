@@ -5,7 +5,9 @@ baseline is its own, and the display density it keeps (E7).
 
 Run with: python3 -I -B -m unittest discover -s scripts -p test_settings_device_baseline.py
 """
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -14,6 +16,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest import mock
+import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
 SCRIPTS = Path(__file__).resolve().parent
@@ -239,6 +242,84 @@ class AvdTest(unittest.TestCase):
         with self.assertRaises(ValueError) as refused:
             baseline.load(StubDevice('aw_keyboard_ssd'), directory)
         self.assertNotIn('aw_keyboard', str(refused.exception))
+
+
+class KeyboardDevice:
+    """A device whose keyboard's process appears at once, once the app has been opened, or never."""
+
+    serial = 'emulator-5558'
+
+    def __init__(self, starts):
+        self.starts, self.calls, self.opened = starts, [], False
+
+    def shell(self, *words, input=None):
+        self.calls.append(words)
+        self.opened = self.opened or words == baseline.LAUNCH
+        return ''
+
+    def pid(self):
+        return '1' if self.starts == 'now' or self.starts == 'opened' and self.opened else ''
+
+    def read(self, path):
+        return b''
+
+
+class StartKeyboardTest(unittest.TestCase):
+    """After a reinstall, API 36 starts no keyboard until the app has run once (E126)."""
+
+    SET = ('ime', 'set', baseline.IME)
+
+    def restore(self, starts, ime=baseline.IME):
+        device = KeyboardDevice(starts)
+        original = {'serial': device.serial, 'secure': {'default_input_method': ime}}
+        clock = [0.0]
+        fake_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+        with mock.patch.object(baseline, 'time', fake_time), \
+                mock.patch.object(baseline, 'restore_settings'), \
+                mock.patch.object(baseline, 'restore_files') as files, \
+                mock.patch.object(baseline, 'mute'), \
+                mock.patch.object(baseline, 'verify', return_value='ok'):
+            try:
+                with contextlib.redirect_stderr(io.StringIO()) as said:
+                    baseline.restore(device, Path('unused'), original)
+            finally:
+                self.files = files.call_count
+                self.said = said.getvalue()
+        return device.calls
+
+    def test_a_keyboard_that_starts_is_only_set(self):
+        self.assertEqual(self.restore('now'), [self.SET])
+        self.assertEqual(self.said, '')
+        self.assertEqual(self.files, 1)
+
+    def test_one_that_does_not_start_is_started_by_opening_the_app_once(self):
+        self.assertEqual(self.restore('opened'), [self.SET, baseline.LAUNCH, baseline.HOME, self.SET])
+        self.assertIn('opened once', self.said)
+        # Opening the app can write its files, so they are put back again.
+        self.assertEqual(self.files, 2)
+
+    def test_one_that_never_starts_fails_naming_it(self):
+        with self.assertRaisesRegex(RuntimeError, 'did not start, even after the app was opened once'):
+            self.restore('never')
+        self.assertEqual(self.files, 2)
+
+    def test_another_keyboard_is_set_without_waiting_for_ours(self):
+        self.assertEqual(self.restore('never', ime='other/.Ime'), [('ime', 'set', 'other/.Ime')])
+
+    def test_the_app_is_opened_by_its_launcher_entry_then_sent_home(self):
+        self.assertEqual(baseline.LAUNCH[:2], ('am', 'start'))
+        self.assertEqual(baseline.LAUNCH[-2:], ('-n', baseline.PKG + '/' + baseline.LAUNCHER))
+        self.assertIn('android.intent.category.LAUNCHER', baseline.LAUNCH)
+        self.assertIn('android.intent.category.HOME', baseline.HOME)
+
+
+    def test_the_launcher_entry_is_the_apps(self):
+        # The alias is named in the app's manifest with the launcher's filter, so a rename there fails here.
+        manifest = ET.parse(SCRIPTS.parent / 'app/src/main/AndroidManifest.xml').getroot()
+        name = '{http://schemas.android.com/apk/res/android}name'
+        entries = [alias.get(name) for alias in manifest.iter('activity-alias')
+                   if any(c.get(name) == 'android.intent.category.LAUNCHER' for c in alias.iter('category'))]
+        self.assertEqual(entries, [baseline.LAUNCHER])
 
 
 class CleanupTest(unittest.TestCase):

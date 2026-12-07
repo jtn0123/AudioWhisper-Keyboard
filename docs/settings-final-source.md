@@ -230,11 +230,23 @@ owed for that alone.
 
 ## Restoring after a reinstall on API 36 (E126)
 
-After an APK is reinstalled, `settings-device-baseline.py --restore` fails on this AVD with *The
+After an APK is reinstalled, `settings-device-baseline.py --restore` failed on this AVD with *The
 original keyboard did not start*. `ime set` to the IME already selected does not bind it again, and
 nothing starts the app's process. Opening the settings screen once with agent-device, `ime set`,
-closing agent-device and restoring again worked each of the four times. A restore that starts the
-process itself when its pid does not appear would remove that step; it is not built.
+closing agent-device and restoring again worked each of the four times.
+
+`--restore` now takes that step itself. When the keyboard's process has not appeared 12 s after
+`ime set`, it says so, opens the app by its launcher entry, sends it to the home screen, puts the
+app's files back again, since opening the app may write them, sets the keyboard again and waits
+12 s more. The launcher entry is named by its component, `SettingsLauncherAlias`: an intent that
+names only the package resolves to nothing, as a launcher filter has no `DEFAULT` category, which
+is how the first device try of this failed. Host tests cover a keyboard that starts at once, one
+that starts only once the app is opened, one that never starts, another keyboard as the
+baseline's, and the alias against the manifest's launcher entry.
+
+On emulator-5558 at 19:57:55 the app was reinstalled with `install-dev.sh`, after which the
+keyboard had no process. `--restore` alone, with no agent-device step, opened the app once and
+returned 0 after 16 s with the keyboard's process up, and the verify after it passed.
 
 ## E5: the 23 Jetpref nodes
 
@@ -273,8 +285,8 @@ Each mode's restore put the app's files, the secure settings and the font scale 
 `settings-device-baseline.py --verify` found only the strip's state changed.
 
 At the end, the gate's debug build of `4503c0869`, whose app code is main's, was installed with
-`install-dev.sh` at 19:06:43, the keyboard was rebound as in
-[E126](#restoring-after-a-reinstall-on-api-36-e126) and the baseline restored. The verify
+`install-dev.sh` at 19:06:43, the keyboard was rebound by hand, as before
+[E126](#restoring-after-a-reinstall-on-api-36-e126) was built, and the baseline restored. The verify
 again found only the strip's state changed. This app is the default keyboard and its process
 is running. The test APK stays installed, the agent-device session is closed, and the emulator
 is left running.

@@ -87,7 +87,6 @@ row says so.
 | E123 | Early stops in the `editor` and `input` suites. Three causes are found and fixed: a dropped tap on the renderer switch (the harness now reads the switch's own state), keys built from a field start's half-done state (the caps wait), and a probe digest that missed composing-span changes. With all three fixes, 10 `editor` runs and one `input` run passed on emulator-5558. Owed: the one word-delete stop, which did not come back in 19 runs; a stop that keeps the probe's `edits.json` would show how much the hold removed. | [editor-early-stops](editor-early-stops.md) |
 | E124 | `entry`'s four `.flex` cases, on `aw_keyboard` and `aw_keyboard_ssd` alike since `1a3bd19c7`: a settings activity that finishes for good now empties `cache/backup-and-restore/`, where the test kept its `.flex`, so the importer's read failed and it stayed on its plain route. The test now writes the file again just before each `.flex` intent, and `entry` passed 25 of 25 on aw_keyboard (emulator-5558). The phone is not affected: a file opened or shared there comes as another app's content Uri, which the importer reads into its own `importer` workspace. Owed: `entry` on aw_keyboard_ssd with the fix. | [settings-final-source, three modes](settings-final-source.md#three-modes-that-fail-on-this-avd-e124-e125); [settings-final-source-ssd](settings-final-source-ssd.md#two-of-the-three-modes-are-regressions-e124-e125) |
 | E125 | `import`'s *Open with* step on `aw_keyboard` (API 36), twice: Android's *Open with* comes up but no node in it is labelled exactly with the app's name. It passes on `aw_keyboard_ssd` at `34cdd66b9`. `editor-add`'s stop at `picker_lists` is not the AVD: it fails on aw_keyboard_ssd too, since `3a1241697` gave the test package a second `GET_CONTENT` picker and DocumentsUI lists one per package; `19cff58cf`, its parent, passes. Owed: what *Open with* shows at the failing step on aw_keyboard, then a step that finds it there; one test picker, or each test enabling only its own, then `editor-add` and `file-choice` on both AVDs. | [settings-final-source, three modes](settings-final-source.md#three-modes-that-fail-on-this-avd-e124-e125); [settings-final-source-ssd](settings-final-source-ssd.md#two-of-the-three-modes-are-regressions-e124-e125) |
-| E126 | `settings-device-baseline.py --restore` after an APK is reinstalled on `aw_keyboard` (API 36) fails with *The original keyboard did not start*: `ime set` to the IME already selected does not bind it again. Opening settings once with agent-device, `ime set` and restoring again works. Owed: a restore that starts the app's process itself. | [settings-final-source, restoring after a reinstall](settings-final-source.md#restoring-after-a-reinstall-on-api-36-e126) |
 
 ## Not device checks, but still owed
 
@@ -114,7 +113,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 18 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 17 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -691,3 +690,7 @@ These need no device. They are listed so they are not lost.
   emulator-5558. A file opened or shared on the phone comes as another app's content Uri, read into
   the importer's own workspace, so the phone was not affected. Only `entry` on aw_keyboard_ssd with
   the fix is left.
+* E126 is closed by [settings-final-source](settings-final-source.md#restoring-after-a-reinstall-on-api-36-e126).
+  When the keyboard's process does not appear after `ime set`, `--restore` now opens the app once by
+  its launcher entry, puts its files back and sets the keyboard again. After a reinstall on
+  emulator-5558 it restored with no agent-device step.
