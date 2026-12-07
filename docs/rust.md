@@ -616,6 +616,54 @@ What remains:
   instead, and every accent is drawn whole ([popup-grows](popup-grows.md)).
 * The phone has not shown a fitted label (P19).
 
+#### A tile's name under its icon (fixed 2026-12-06)
+
+The E122 run's screenshots showed the quick-action tiles' names drawn differently from Compose's,
+in the overflow and in the action-order editor. Each name started at its tile's left, under a
+centred icon. In the editor two names of two words each, which Compose wraps onto two lines,
+were cut to an ellipsis on the second. Both renderers also broke some one-word names inside the
+word.
+
+| | Compose | Gboard | Rust before | Rust now |
+|---|---|---|---|---|
+| Where a name sits | Centred under the icon | Centred under the icon | From the tile's left | Centred under the icon |
+| A word a pixel too wide for its tile | Fits: Android's hinted advances are a pixel narrower | — | Broken inside the word; the name then needs a third line and is cut to an ellipsis | Shrinks by about 1% and breaks between words |
+| A word much too wide for its tile | Broken inside the word | — | Broken inside the word | Shrinks, down to 75% of its size; past that, as before |
+| A hyphenated name too wide for one line | Broken inside the word after the hyphen | — | Broken at the hyphen | Broken at the hyphen |
+
+Gboard was looked at on emulator-5558 on 2026-12-06. Its feature grid has four columns. Each
+name sits centred in a box as wide as the cell less about 13 px a side, on one line, and every
+name fits. It kept its size at font scale 2.0, and a German locale for Gboard alone did not take
+without restarting it, so no name too wide for its tile could be shown. Its rule for one is
+unknown. The locale and font scale were put back, and the settings matched the session's start.
+
+There were two causes:
+
+* `panel_text` set parley's alignment after breaking the lines. Parley 0.13 aligns only while it
+  breaks them (`Layout::set_alignment`), so every panel text that asked to be centred drew from
+  its start. That was every tile's name, and the clipboard and GIF panels' messages, which
+  Compose centres too.
+* The text box is as wide as Compose's. Measured on the screenshots, it is about 145 px wide in
+  the editor, and Compose's longest second-line word fills its box to the pixel. Parley lays that
+  word out a pixel wider than Android's hinted text does, so Rust broke it inside the word.
+
+What Rust does now (`render/src/tile_label.rs`):
+
+* The alignment is set before the lines are broken, for the tiles and for the centred messages.
+* A name that breaks only between words, onto two lines at most, draws at its size as before.
+* A name that would break inside a word, or need a third line, shrinks instead. It takes the
+  largest size at which it breaks only between words onto two lines, down to 75% of its own: as
+  far as a suggestion shrinks. Halving the gap five times finds that size to within 1%.
+* A name that cannot fit even at 75% draws as it always did, at its size. It is broken where the
+  width ends each line, and cut to an ellipsis on the second.
+
+`tests/tile_label.rs` lays names out with Roboto. A name that fits keeps its size and centres
+each line. A word a pixel too wide shrinks the name instead of cutting it, to the largest size
+that fits. A one-word name too wide shrinks onto one line, and a name needing three lines
+shrinks onto two. One too wide even at 75% is cut exactly as before. The overflow, drawn by the
+panel's own layout and raster, puts each name's ink as far from both sides of its tile. The
+centring tests fail with the alignment set after the break.
+
 ### A theme's own fonts (2026-11-23)
 
 A theme's `@font` rules now reach the renderer. Kotlin lists each rule's `src` URI and the

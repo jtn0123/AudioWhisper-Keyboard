@@ -1,5 +1,6 @@
 //! A grid tile's name, as the quick-action overflow and the action-order editor draw it
-//! (`render::tile_label`): centred in its tile.
+//! (`render::tile_label`): centred, broken only between words onto two lines, and shrunk
+//! rather than broken inside a word or cut, down to a floor past which it draws as it always did.
 use render::{
     arrangement::Arrangement,
     panels::{Entry, Panel},
@@ -7,7 +8,7 @@ use render::{
     scene::Scene,
     style::Style,
     text::Text,
-    tile_label::{TileLabel, cut},
+    tile_label::{FLOOR, MAX_LINES, TileLabel, centred, cut, fit, fits},
 };
 
 const ROBOTO: &[u8] = include_bytes!("../../../../../fastlane/staging/fonts/Roboto-Light.ttf");
@@ -51,14 +52,85 @@ fn centred_in(f: &TileLabel, width: f32) -> bool {
 }
 
 #[test]
-fn a_name_centres_each_line_in_its_tile() {
+fn a_name_that_fits_keeps_its_size_and_centres_each_line() {
     let mut text = text();
     let label = "Switch language";
     let width = wide(&mut text, "language") + 1.0;
-    let f = cut(&mut text, label, &style(), SIZE, width);
+    let f = fit(&mut text, label, &style(), width);
+    assert_eq!(f.size, SIZE);
     assert!(f.text == label, "the name was changed");
     assert_eq!(line_count(&f), 2);
     assert_eq!(breaks(&f), vec!["Switch ".len()]);
+    assert!(fits(&f.layout, width));
+    assert!(centred_in(&f, width), "a line is off centre");
+}
+
+#[test]
+fn a_word_a_hair_too_wide_shrinks_the_name_instead_of_cutting_it() {
+    let mut text = text();
+    for (label, word) in [
+        ("Switch language", "language"),
+        ("Hide keyboard", "keyboard"),
+    ] {
+        let width = wide(&mut text, word) - 2.0;
+        // As it was drawn: the word broke inside itself, a third line was cut to an ellipsis.
+        let mut whole = centred(&mut text, label, &style(), SIZE, width);
+        assert!(!fits(&whole, width));
+        let f = fit(&mut text, label, &style(), width);
+        assert!(f.size < SIZE && f.size >= SIZE * FLOOR, "size {}", f.size);
+        assert!(f.text == label, "the name was cut");
+        assert_eq!(line_count(&f), 2);
+        assert_eq!(breaks(&f), vec![label.find(' ').unwrap() + 1]);
+        assert!(fits(&f.layout, width));
+        assert!(centred_in(&f, width), "a line is off centre");
+        // The largest size that fits, to within one percent.
+        whole = centred(&mut text, label, &style(), f.size + SIZE / 100.0, width);
+        assert!(!fits(&whole, width), "{} was not the largest size", f.size);
+    }
+}
+
+#[test]
+fn a_single_word_too_wide_shrinks_onto_one_line_instead_of_breaking_inside_itself() {
+    let mut text = text();
+    for word in ["Incognito", "Clipboard"] {
+        let width = wide(&mut text, word) - 3.0;
+        let f = fit(&mut text, word, &style(), width);
+        assert!(f.size < SIZE && f.size >= SIZE * FLOOR, "size {}", f.size);
+        assert!(f.text == word, "the name was cut");
+        assert_eq!(line_count(&f), 1);
+        assert!(fits(&f.layout, width));
+    }
+}
+
+#[test]
+fn a_name_needing_three_lines_shrinks_onto_two() {
+    let mut text = text();
+    let label = "Undo Undo Undo";
+    let width = wide(&mut text, "Undo Undo") - 2.0;
+    assert_eq!(
+        centred(&mut text, label, &style(), SIZE, width)
+            .lines()
+            .count(),
+        3
+    );
+    let f = fit(&mut text, label, &style(), width);
+    assert!(f.size < SIZE && f.size >= SIZE * FLOOR, "size {}", f.size);
+    assert!(f.text == label, "the name was cut");
+    assert_eq!(line_count(&f), MAX_LINES);
+    assert!(fits(&f.layout, width));
+}
+
+#[test]
+fn a_name_too_wide_even_at_the_floor_draws_as_it_always_did() {
+    let mut text = text();
+    let label = "Autocorrect";
+    let width = (wide(&mut text, label) * 0.3).floor();
+    let f = fit(&mut text, label, &style(), width);
+    assert_eq!(f.size, SIZE);
+    assert!(f.text == cut(&mut text, label, &style(), SIZE, width).text);
+    assert!(f.text.ends_with('…'), "the name was not ellipsised");
+    assert!(f.text.chars().count() < label.chars().count() + 1);
+    assert!(line_count(&f) <= MAX_LINES);
     assert!(centred_in(&f, width), "a line is off centre");
 }
 

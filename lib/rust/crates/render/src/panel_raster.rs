@@ -26,14 +26,8 @@ impl Raster {
                 self.shadowed_box(r, style);
                 let mut r = inset(r, style.padding);
                 if item.element.ends_with("-tile") && !item.label.is_empty() {
-                    let size = item.text.size;
-                    let label = crate::tile_label::cut(
-                        &mut self.text,
-                        &item.label,
-                        &item.text,
-                        size,
-                        r.width(),
-                    );
+                    let label =
+                        crate::tile_label::fit(&mut self.text, &item.label, &item.text, r.width());
                     let label_height = label.layout.height().min(item.text.size * 2.4);
                     let total = item.icon_style.size + item.icon_style.margin[3] + label_height;
                     let top = r.top + (r.height() - total) / 2.0;
