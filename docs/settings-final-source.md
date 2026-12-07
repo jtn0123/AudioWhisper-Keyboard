@@ -21,7 +21,8 @@ learned words or clipboard contents.
 3. [Three modes that fail on this AVD (E124, E125)](#three-modes-that-fail-on-this-avd-e124-e125)
 4. [Preference bytes with one renderer](#preference-bytes-with-one-renderer)
 5. [Restoring after a reinstall on API 36 (E126)](#restoring-after-a-reinstall-on-api-36-e126)
-6. [The device afterwards](#the-device-afterwards)
+6. [E5: the 23 Jetpref nodes](#e5-the-23-jetpref-nodes)
+7. [The device afterwards](#the-device-afterwards)
 
 ## What had to change first
 
@@ -80,7 +81,7 @@ rest on the build with all three; the third changes only the editor walk.
 
 E2 asked for `ui`, `text`, `death` and `crash`, and those passed. The other modes of `all` ran
 too, one at a time, because `all` stops at its first failure. E2 also owed the retained Compose
-path's 23 unlabeled controls; they are E5's.
+path's 23 unlabeled controls; they are E5's, and [gone](#e5-the-23-jetpref-nodes).
 
 Of the 19 verifies after a mode, 7 passed and 12 failed with *Baseline mismatch: files*. The file
 diff after 11 of those found one changed key, `smartbar__shared_actions_expanded`, and no other
@@ -144,6 +145,37 @@ original keyboard did not start*. `ime set` to the IME already selected does not
 nothing starts the app's process. Opening the settings screen once with agent-device, `ime set`,
 closing agent-device and restoring again worked each of the four times. A restore that starts the
 process itself when its pid does not appear would remove that step; it is not built.
+
+## E5: the 23 Jetpref nodes
+
+The 23 were audit nodes on the Compose path, counted at every checkpoint that saw them, not 23
+controls ([stage4-followup3, A4](stage4-followup3.md#a4-the-23-unlabeled-controls)): 13 were the
+bare switch Jetpref's `ListPreference` draws beside a linked row, and 10 the Material `Slider` in
+`DialogSliderPreference`'s dialog. Follow-up 4 named three more shapes, all Compose's: Jetpref's
+list entries with no radio role, and FlorisBoard's `FlorisSimpleCard` and `FlorisHyperlinkText`
+with no role ([stage4-followup4, A4](stage4-followup4.md#a4-the-compose-accessibility-classification)).
+E2 owed them too, as the retained Compose path's unlabeled controls.
+
+None is left to fix or explain. Each went with the screens that drew it:
+
+* No file in `app/src/main` names `ListPreference`, `DialogSliderPreference`, `SwitchPreference`,
+  `JetPrefAlertDialog`, `FlorisSimpleCard` or `FlorisHyperlinkText` as a word, but for one comment
+  in `RendererAccessibility.kt`. The Compose screens that used them went in
+  [compose-removal](compose-removal.md) steps 2 to 11, and the Compose settings host in step 12.
+  The one Jetpref UI import left in the app is `ColorRepresentation`, an enum, in `AppPrefs.kt`.
+  `jetpref-datastore-ui` and `jetpref-material-ui` stay dependencies until step K, for
+  `observeAsState` and that enum.
+* The harness's named defects (`knownDefect`, and the role-less shapes) apply only to a screen with
+  no Rust settings view (`SettingsHarness.kt`, `!compose -> null`). E2's `ui` run met none, and
+  `settings-device-tests.py` fails a run that reports any.
+* Rust's counterparts are labelled and have their roles. E2's `ui` audited 1015 nodes at 102
+  checkpoints with no violation, among them 27 sliders (`SeekBar`), 213 radio buttons and 121
+  switches. `accessibility-result.json` now holds `passed`, `violations` (0) and
+  `picker_presented`, with `real_talkback_phone_session` still owed, and no `acceptance_complete`,
+  which only the Compose defects held false.
+
+Nothing here is Rust's, so nothing was changed in Rust. A real TalkBack session on the phone is
+still owed, as P6.
 
 ## The device afterwards
 

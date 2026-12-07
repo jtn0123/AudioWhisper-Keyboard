@@ -569,6 +569,7 @@ behind.
 * **Jetpref accessibility** ([A4](#a4-the-compose-accessibility-classification)). On the
   Compose path, list entries have no radio role, and the linked switch and the dialog slider
   have no labels. `acceptance_complete` stays false until Jetpref is forked or fixed upstream.
+  (Gone since, with the Compose screens: [settings-final-source](settings-final-source.md#e5-the-23-jetpref-nodes), E5.)
 * **The switch in a dialog title.** JetPrefAlertDialog's `trailingIconTitle` holds a
   `Switch(padding(start = 16.dp))`. It was owed as E7, and is closed by
   [dialog-title-switch](dialog-title-switch.md): it now sits on Compose's whole pixels, and its
@@ -591,7 +592,8 @@ behind.
 * **Roleless Compose controls on Typing.** FlorisSimpleCard's `Card(onClick)` and
   FlorisHyperlinkText's clickable `Text` carry no role. The walk names them
   `floris-card-no-role` and `floris-hyperlink-no-role` and reports them as owed. Rust gives
-  both nodes the button role (`53b7c640`).
+  both nodes the button role (`53b7c640`). (Gone since, with the Compose screens:
+  [settings-final-source](settings-final-source.md#e5-the-23-jetpref-nodes), E5.)
 * **Disabled rows.** On Compose a disabled row's node is clickable, as a disabled View is; on
   Rust it is not. Neither offers ACTION_CLICK, so TalkBack behaves the same, and the walk
   counts disabled nodes as rows on both.

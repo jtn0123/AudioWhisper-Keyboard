@@ -72,7 +72,6 @@ row says so.
 |---|---|---|
 | E3 | Final-source pictures: the 51 keyboard pairs and the group 1 gallery in light, dark and font scale 2, with the strict diff. | [stage4-followup2, item 1](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-followup3, A2](stage4-followup3.md#still-owed) |
 | E4 | Part B: the group 1 walk on both renderers, with the walk and preference comparison. | [stage4-followup3, still owed](stage4-followup3.md#still-owed) |
-| E5 | The 23 Jetpref nodes. The classification has not run on a device, and fixing them needs a Jetpref fork. | [stage4-followup3, A4](stage4-followup3.md#still-owed) |
 | E8 | Presented latency and jank: native SurfaceFrame and input-to-present timing, then a like-for-like comparison. Display-frame statistics from SurfaceFlinger are not enough. | [stage4-followup2, item 3](stage4-followup2.md#still-owed-before-prototype-acceptance); [stage4-settings-results, controlled baseline](stage4-settings-results.md#controlled-baseline-timing-and-memory) |
 | E9 | Warm PSS and Perfetto on the final source, then the post-reopen baseline check. Paired PSS is below +10 MiB now, and no newer numbers exist. | [stage4-followup2, item 4](stage4-followup2.md#still-owed-before-prototype-acceptance) |
 | E13 | TalkBack explore/lift on the keys: word entry, Shift, an accent and the smartbar. Since 2026-12-05 the settings route works and TalkBack binds on emulator-5558, and the replay as raw touch typed the same digests on both renderers. Explore/lift itself is still not run: agent-device's input, like `input swipe`, is raw touch that the touch explorer never sees (one tap activated a button under TalkBack). It needs real touch: the emulator's own input with leave to use it, or a person (P1 on the phone). Since E99, check three more things: whether a double tap on the focused Shift key speaks the key's own new label on top of the keyboard's spoken status; whether activating Shift twice for Caps lock is heard as *Shift enabled* then *Caps lock enabled* (agent-device's faster double tap lost the first in 2 of 4); and that swiping through the keys never lands on that status. | [stage3b, TalkBack through the settings route](stage3b-results.md#talkback-through-the-settings-route-e13-2026-12-05); [stage3b, TalkBack replay](stage3b-results.md#talkback-replay-and-limits); [keyboard-state-announce, what is left](keyboard-state-announce.md#what-is-left) |
@@ -115,7 +114,7 @@ These need no device. They are listed so they are not lost.
 
 ## Notes
 
-* This list has 4 confirm-on-the-phone items, 38 phone checks and 19 emulator checks.
+* This list has 4 confirm-on-the-phone items, 38 phone checks and 18 emulator checks.
 * `SettingsUiOp.ROUTES` is retired (4162584d9). Its tests read the route list from a fixture the
   render crate pins to `catalogue::native_routes()`, and `scripts/settings-routes-mutations.py`
   shows they catch a wrong list ([stage4-compose-host, owed](stage4-compose-host.md#owed)).
@@ -660,3 +659,9 @@ These need no device. They are listed so they are not lost.
   renderers has nothing left to compare. The closest check, against follow-up 4's files from its
   start, is E4's. The rest of `all` ran too: `entry`, `import` and `editor-add` fail on this AVD, as E124 and E125.
   The retained Compose path's 23 unlabeled controls are E5's.
+* E5 is closed by [settings-final-source, E5](settings-final-source.md#e5-the-23-jetpref-nodes).
+  The 23 Jetpref nodes, and the other Compose shapes follow-up 4 named, went with the screens that
+  drew them in compose-removal steps 2 to 12: nothing in `app/src/main` builds them, the harness's
+  named defects apply only to a screen with no Rust settings view, and E2's `ui` run audited 1015
+  Rust nodes at 102 checkpoints with no violation and no known defect. None is Rust's. The real
+  TalkBack session stays P6.

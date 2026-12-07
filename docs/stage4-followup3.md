@@ -401,7 +401,8 @@ Each item names what would close it.
   preference-byte parity, text, death and crash. (Run since on Rust, the only renderer left:
   [settings-final-source](settings-final-source.md#e2-the-suite), E2.)
 * **A4. The 23 Jetpref nodes.** They are named and owed by design, but the classification
-  has not run on a device yet. Fixing them needs a Jetpref fork.
+  has not run on a device yet. Fixing them needs a Jetpref fork. (Gone since, with the Compose
+  screens that drew them: [settings-final-source](settings-final-source.md#e5-the-23-jetpref-nodes), E5.)
 * **A5. Phone numbers.** The presenter breakdown (buffer wait, lock, copy, apply) on a device
   run, and the CPU raster's 1.7–2.0 ms headroom at 120 Hz confirmed on the phone.
 * **A6. Colour emoji.** Drawing one still makes vello_cpu 0.4.0's 64 MiB atlas page resident.
