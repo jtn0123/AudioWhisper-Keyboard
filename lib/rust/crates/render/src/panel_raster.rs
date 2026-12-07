@@ -1,6 +1,6 @@
 //! Paint panel items through the same colour-font path as keys and candidates.
 use crate::{raster::Raster, scene::Scene, smartbar::inset};
-use parley::{Alignment, AlignmentOptions, PositionedLayoutItem};
+use parley::PositionedLayoutItem;
 use vello_cpu::kurbo::{Affine, Rect};
 impl Raster {
     pub(crate) fn panel(&mut self, scene: &Scene) -> Result<(), String> {
@@ -26,8 +26,15 @@ impl Raster {
                 self.shadowed_box(r, style);
                 let mut r = inset(r, style.padding);
                 if item.element.ends_with("-tile") && !item.label.is_empty() {
-                    let label = self.panel_text_layout(&item.label, &item.text, r.width(), true);
-                    let label_height = label.height().min(item.text.size * 2.4);
+                    let size = item.text.size;
+                    let label = crate::tile_label::cut(
+                        &mut self.text,
+                        &item.label,
+                        &item.text,
+                        size,
+                        r.width(),
+                    );
+                    let label_height = label.layout.height().min(item.text.size * 2.4);
                     let total = item.icon_style.size + item.icon_style.margin[3] + label_height;
                     let top = r.top + (r.height() - total) / 2.0;
                     let label_bounds = keys::Rect {
@@ -35,7 +42,7 @@ impl Raster {
                         bottom: top + total,
                         ..r
                     };
-                    self.panel_text(&item.label, &item.text, label_bounds, true)?;
+                    self.panel_layout_text(&label.layout, &item.text, label_bounds)?;
                     r.top = top;
                     r.bottom = top + item.icon_style.size;
                 }
@@ -297,15 +304,30 @@ impl Raster {
         r: keys::Rect,
         center: bool,
     ) -> Result<(), String> {
-        let mut layout = self.panel_text_layout(text, style, r.width(), center);
-        layout.set_alignment(
-            if center {
-                Alignment::Center
-            } else {
-                Alignment::Start
-            },
-            AlignmentOptions::default(),
-        );
+        let layout = if center {
+            // Centred text keeps to two lines, the second ending in an ellipsis where it is cut.
+            crate::tile_label::cut(&mut self.text, text, style, style.size, r.width()).layout
+        } else {
+            let mut layout = self.text.layout_typography(
+                text,
+                style.size,
+                style.font,
+                style.weight,
+                style.italic,
+                [style.line_height, style.letter_spacing],
+            );
+            layout.break_all_lines(Some(r.width()));
+            layout
+        };
+        self.panel_layout_text(&layout, style, r)
+    }
+    /// `layout` drawn in `style`'s colour from `r`'s top left.
+    fn panel_layout_text(
+        &mut self,
+        layout: &parley::Layout<()>,
+        style: &crate::style::Style,
+        r: keys::Rect,
+    ) -> Result<(), String> {
         self.context
             .set_transform(Affine::translate((r.left as f64, r.top as f64)));
         self.context
@@ -355,42 +377,5 @@ impl Raster {
             }
         }
         Ok(())
-    }
-    fn panel_text_layout(
-        &mut self,
-        text: &str,
-        style: &crate::style::Style,
-        width: f32,
-        limit: bool,
-    ) -> parley::Layout<()> {
-        let mut layout = self.text.layout_typography(
-            text,
-            style.size,
-            style.font,
-            style.weight,
-            style.italic,
-            [style.line_height, style.letter_spacing],
-        );
-        layout.break_all_lines(Some(width));
-        if limit && layout.lines().count() > 2 {
-            let end = layout.lines().nth(1).map_or(0, |l| l.text_range().end);
-            let mut fitted = text[..end].trim_end().to_owned();
-            loop {
-                let candidate = format!("{fitted}…");
-                layout = self.text.layout_font(
-                    &candidate,
-                    style.size,
-                    style.font,
-                    style.weight,
-                    style.italic,
-                );
-                layout.break_all_lines(Some(width));
-                if layout.lines().count() <= 2 || fitted.is_empty() {
-                    break;
-                }
-                fitted.pop();
-            }
-        }
-        layout
     }
 }

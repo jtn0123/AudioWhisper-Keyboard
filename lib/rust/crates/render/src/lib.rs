@@ -45,6 +45,7 @@ mod text_direction;
 pub mod theme;
 pub mod theme_fonts;
 mod theme_scene;
+pub mod tile_label;
 pub mod touch;
 pub mod trail;
 mod velocity;
