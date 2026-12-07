@@ -74,6 +74,12 @@ focused field starting the keyboard. It made no difference.
 `SettingsDevice` now compares the preferences file without that line. Every other line, and every
 other file, must still match byte for byte.
 
+Since E4 it leaves out `smartbar__shared_actions_expand_with_animation` too. `NlpManager` sets it
+false in the same write, and `Smartbar` sets it true again when the strip next draws. A start file
+saved while the strip was drawn holds true, so its restore passed only when the keyboard's write
+came after the check. From follow-up 4's start, on emulator-5558 on 2026-12-06, it passed at 18:06
+and failed at 20:13 ([settings-final-source, E4](settings-final-source.md#e4-the-group-1-walk)).
+
 ## E20 and E23
 
 Run 5, at the E25 commit, passed on both clocks. Each clock's receipt:

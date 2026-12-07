@@ -122,5 +122,23 @@ class SettingsUiTests(unittest.TestCase):
         self.assertFalse(any('set' in c for c in calls))
 
 
+    def test_the_restore_check_leaves_out_the_strips_state_and_nothing_else(self):
+        """Both keys the keyboard writes from the strip at each start may differ after a restore (E4)."""
+        def line(key, value):
+            return f'b;{key};{value}'.encode()
+        keys = ('smartbar__shared_actions_expanded', 'smartbar__shared_actions_expand_with_animation',
+                'smartbar__enabled')
+        original = b'\n'.join(line(key, 'true') for key in keys) + b'\n'
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory)/'prefs').write_bytes(original)
+            device = object.__new__(api['SettingsDevice'])
+            device.baseline = Path(directory)
+            device.original = {'files': {api['PREFS']: {'file': 'prefs'}}}
+            for key, matches in zip(keys, (True, True, False)):
+                now = original.replace(line(key, 'true'), line(key, 'false'))
+                with patch.object(device, 'read_prefs', return_value=now):
+                    self.assertEqual(matches, device.prefs_match(), key)
+
+
 if __name__ == '__main__':
     unittest.main()

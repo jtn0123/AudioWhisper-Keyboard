@@ -14,11 +14,12 @@ import time
 PKG = 'com.jtn0123.audiowhisper.keyboard'
 PREFS = 'jetpref_datastore/florisboard-app-prefs.jetpref'
 IME = PKG + '/dev.patrickgold.florisboard.FlorisImeService'
-# Whether the strip's shared actions are expanded is the keyboard's state, not a choice: each time it
-# starts, NlpManager writes it from what the strip shows, whatever was restored. So no restore holds it
-# past the keyboard's start, and it is left out when the files are compared (docs/settings-device-runs.md).
-# Every other line, and every other file, must match exactly.
-KEYBOARD_STATE = (b';smartbar__shared_actions_expanded;',)
+# The strip's state, not choices: whether its shared actions are expanded, and whether the next
+# change animates. Each time the keyboard starts, NlpManager writes both from what the strip shows,
+# whatever was restored, and Smartbar sets the second again when it next draws. So no restore holds
+# them past the keyboard's start, and they are left out when the files are compared
+# (docs/settings-device-runs.md). Every other line, and every other file, must match exactly.
+KEYBOARD_STATE = (b';smartbar__shared_actions_expanded;', b';smartbar__shared_actions_expand_with_animation;')
 ROOT = Path(__file__).resolve().parents[2]
 # The baseline's own reading of what a failed step leaves behind (E91), so both check the same trees.
 SPEC = importlib.util.spec_from_file_location('settings_device_baseline', ROOT / 'scripts/settings-device-baseline.py')
