@@ -1,5 +1,6 @@
 """Settings runner regressions: nested Compose targets and stock-IME ownership."""
 from pathlib import Path
+import re
 import runpy
 import unittest
 import json
@@ -56,6 +57,19 @@ class SettingsUiTests(unittest.TestCase):
                         else:
                             with self.assertRaisesRegex(ValueError, 'AVD its baseline was taken on'):
                                 api['SettingsDevice'](base/'out', base)
+
+    def test_the_editor_walk_reads_the_saved_state_version_rust_writes(self):
+        # SettingsEditorDevice reads Rust's saved state by slot and pins its version, which Rust bumps
+        # when the layout changes. Only a device run checked the pin, so a bump failed `text` there,
+        # for weeks, on its first check (v6 pinned against v11).
+        root = Path(__file__).resolve().parents[2]
+        rust = (root / 'lib/rust/crates/awnative/src/render_settings_state.rs').read_text()
+        walk = (root / 'app/src/androidTest/kotlin/com/jtn0123/audiowhisper/settingsui/'
+                'SettingsEditorDevice.kt').read_text()
+        version = re.findall(r'^const VERSION: &str = "(\d+)";$', rust, re.M)
+        pinned = re.findall(r'^\s*const val SAVED_VERSION = "(\d+)"$', walk, re.M)
+        self.assertEqual(1, len(version))
+        self.assertEqual(version, pinned)
 
     def test_nested_compose_label_uses_specific_semantic_selector(self):
         device = object.__new__(api['SettingsDevice'])
