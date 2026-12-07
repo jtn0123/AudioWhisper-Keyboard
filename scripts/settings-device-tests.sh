@@ -1,5 +1,5 @@
 #!/bin/bash
-# Open aw_keyboard_ssd through T3 first; export its exact AGENT_DEVICE command.
+# Open aw_keyboard_ssd or aw_keyboard through T3 first; export its exact AGENT_DEVICE command.
 # Usage: scripts/settings-device-tests.sh emulator-5556 PRIVATE_BASELINE [ui|text|death|crash|all]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,7 +8,8 @@ baseline="${2:-.device-backup/settings-device-$(date +%Y%m%d-%H%M%S)}"
 mode="${3:-all}"
 : "${AGENT_DEVICE:?Use the command returned by T3 device_open}"
 [[ "$serial" != emulator-5554 ]]
-[[ "$(adb -s "$serial" emu avd name | head -1 | tr -d '\r')" == aw_keyboard_ssd ]]
+avd="$(adb -s "$serial" emu avd name | head -1 | tr -d '\r')"
+[[ "$avd" == aw_keyboard_ssd || "$avd" == aw_keyboard ]]
 export ANDROID_SERIAL="$serial"
 if [[ ! -f "$baseline/baseline.json" ]]; then
     python3 -I scripts/settings-device-baseline.py "$serial" "$baseline"

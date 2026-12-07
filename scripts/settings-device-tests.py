@@ -130,7 +130,7 @@ def main():
                                          'file-choice', 'label-fit', 'backup-saf'])
     args = parser.parse_args()
     d = MODULE.SettingsDevice(os.environ.get('SETTINGS_RECEIPTS', 'build/stage4-followup3/instrumentation'), args.baseline)
-    assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
+    assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == d.avd
     for stream, volume in [(1, 0), (2, 0), (3, 0), (5, 0), (4, 1), (10, 1)]:
         d.adb('shell', 'cmd', 'audio', 'set-volume', str(stream), str(volume))
         assert d.adb('shell', 'cmd', 'audio', 'get-stream-volume', str(stream)).decode().strip().endswith(f'-> {volume}')

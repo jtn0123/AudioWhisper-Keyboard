@@ -236,7 +236,7 @@ def main():
     args = parser.parse_args()
     base = args.output
     d = MODULE.SettingsDevice(base, args.baseline)
-    assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == 'aw_keyboard_ssd'
+    assert d.adb('emu', 'avd', 'name').decode().splitlines()[0] == d.avd
     # Muted, and verified, before any app runs.
     for stream, volume in [(1, 0), (2, 0), (3, 0), (5, 0), (4, 1), (10, 1)]:
         d.adb('shell', 'cmd', 'audio', 'set-volume', str(stream), str(volume))

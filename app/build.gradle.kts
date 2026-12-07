@@ -558,6 +558,18 @@ val testSettingsBaseline = tasks.register<Exec>("testSettingsBaseline") {
 }
 tasks.matching { it.name == "test" }.configureEach { dependsOn(testSettingsBaseline) }
 
+// Which device the settings runners take (scripts/render-benchmark/settings_ui_device.py): the serial and the AVD
+// their baseline was taken on. These tests of it, and of the walk's selectors, need no emulator, so the gate runs
+// them through `test`.
+val testSettingsUi = tasks.register<Exec>("testSettingsUi") {
+    group = "verification"
+    description = "Runs the unit tests of the settings runners' device choice and selectors."
+    workingDir(rootDir)
+    commandLine("python3", "-I", "-B", "-m", "unittest", "discover", "-s", "scripts/render-benchmark",
+        "-p", "test_settings_ui.py")
+}
+tasks.matching { it.name == "test" }.configureEach { dependsOn(testSettingsUi) }
+
 // The dictionary session's put-aside and put-back (E39): scripts/render-benchmark/store-session.py needs an
 // emulator, but its tests run it against a fake device, so the gate runs them through `test`.
 val testStoreSession = tasks.register<Exec>("testStoreSession") {

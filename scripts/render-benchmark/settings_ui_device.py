@@ -38,9 +38,14 @@ class SettingsDevice:
         STEADY['command']()  # AGENT_DEVICE must name the device_open command
         STEADY['report'](self.output)
         if self.serial == 'emulator-5554' or self.original['serial'] != self.serial:
-            raise ValueError('This proof requires the owned aw_keyboard_ssd runtime')
-        if self.adb('emu', 'avd', 'name').decode().splitlines()[0] != 'aw_keyboard_ssd':
-            raise ValueError('This proof requires the aw_keyboard_ssd AVD')
+            raise ValueError('This proof requires the owned aw_keyboard_ssd or aw_keyboard runtime')
+        # The AVD the baseline was taken on, as the baseline itself checks it: aw_keyboard_ssd or
+        # aw_keyboard, and aw_keyboard_ssd for a baseline that records none.
+        self.avd = self.original.get('avd', BASELINE.LEGACY_AVD)
+        if self.avd not in BASELINE.AVDS or \
+                self.adb('emu', 'avd', 'name').decode().splitlines()[0] != self.avd:
+            raise ValueError('This proof requires the aw_keyboard_ssd or aw_keyboard AVD its '
+                             'baseline was taken on')
 
     def adb(self, *args, input=None):
         return STEADY['adb'](self.serial, *args, input=input, timeout=40)

@@ -33,6 +33,30 @@ class SettingsUiTests(unittest.TestCase):
                     if serial == 'emulator-5554':
                         adb.assert_not_called()
 
+    def test_the_avd_must_be_the_one_its_baseline_was_taken_on(self):
+        # (what the baseline records, what the emulator reports, admitted)
+        cases = (
+            ({'avd': 'aw_keyboard'}, b'aw_keyboard\nOK\n', True),
+            ({'avd': 'aw_keyboard_ssd'}, b'aw_keyboard_ssd\nOK\n', True),
+            ({'avd': 'aw_keyboard'}, b'aw_keyboard_ssd\nOK\n', False),
+            ({'avd': 'aw_keyboard_ssd'}, b'aw_keyboard\nOK\n', False),
+            # A baseline that records none came from aw_keyboard_ssd.
+            ({}, b'aw_keyboard\nOK\n', False),
+            ({'avd': 'another_avd'}, b'another_avd\nOK\n', False),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            for recorded, reported, admitted in cases:
+                with self.subTest(recorded=recorded, reported=reported):
+                    (base/'baseline.json').write_text(json.dumps({'serial': 'emulator-5558', **recorded}))
+                    with patch.dict(os.environ, {'ANDROID_SERIAL': 'emulator-5558', 'AGENT_DEVICE': '/unused'}), \
+                         patch.object(api['SettingsDevice'], 'adb', return_value=reported):
+                        if admitted:
+                            self.assertEqual(recorded['avd'], api['SettingsDevice'](base/'out', base).avd)
+                        else:
+                            with self.assertRaisesRegex(ValueError, 'AVD its baseline was taken on'):
+                                api['SettingsDevice'](base/'out', base)
+
     def test_nested_compose_label_uses_specific_semantic_selector(self):
         device = object.__new__(api['SettingsDevice'])
         node = {'ref': 'e27', 'kind': 'text', 'label': 'Cancel'}
